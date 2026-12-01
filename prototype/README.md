@@ -20,6 +20,17 @@ Open http://localhost:8080/. The pages load the original CSS, JS, fonts and imag
 | `/semy-360/` | The SEMY 360 agent |
 | `/semy-360/?mode=pegawai` | Officer view: also shows the Secretariat remark for the Surat Syor |
 
+## Run it in GitHub Codespaces (works from a phone)
+
+The repo has a `.devcontainer/` setup that starts the server automatically whenever the codespace starts.
+
+1. Open https://github.com/codespaces (a phone browser works) and tap the codespace for this branch, or create one on `claude/affectionate-feynman-ixn7cw`.
+2. Wait for it to open. The server starts by itself on port 8080; there's no command to type.
+3. Open the **Ports** tab and use the address for port 8080, then add `/semy-360/`. To share it with people outside GitHub, set the port's visibility to **Public** (right-click or long-press the port).
+
+A codespace stops after 30 minutes without editor activity (up to 4 hours in your GitHub Codespaces settings).
+If the server didn't start, run `bash .devcontainer/start-server.sh` in the terminal.
+
 ## How the clone is built
 
 `prototype/build.py` turns the page snapshots in `prototype/snapshot/` into `prototype/site/`:
