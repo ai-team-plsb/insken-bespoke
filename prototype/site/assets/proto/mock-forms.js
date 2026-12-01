@@ -6,7 +6,8 @@
 (function () {
   'use strict';
   var FORMS = {
-    'login-form': { ok: function () { location.href = '/semy-360/'; } },
+    // Prototype: anyone can log in, with any details or none at all
+    'login-form': { tanpaSemakan: true, ok: function () { location.href = '/semy-360/'; } },
     'register-form': { ok: function () { location.href = '/log-masuk/?daftar=berjaya'; } },
     'forgot-form': {
       ok: function (form) {
@@ -47,12 +48,24 @@
     if (!form || !FORMS[form.id]) return;
     e.preventDefault();
     e.stopImmediatePropagation();
-    if (validate(form)) FORMS[form.id].ok(form);
+    if (FORMS[form.id].tanpaSemakan || validate(form)) FORMS[form.id].ok(form);
   }, true);
 
   document.addEventListener('submit', function (e) {
     if (FORMS[e.target.id]) e.preventDefault();
   }, true);
+
+  // Hint on the login page that any details work
+  function loginHint() {
+    var btn = document.querySelector('form#login-form .submit-btn');
+    if (!btn || document.querySelector('.s360-login-hint')) return;
+    var hint = document.createElement('p');
+    hint.className = 's360-login-hint';
+    hint.style.cssText = 'background:#E6F7F4;color:#04776A;padding:10px 14px;border-radius:8px;font-size:13px;margin:12px 0 0;text-align:center';
+    hint.textContent = 'Prototaip: tekan Log Masuk untuk masuk terus — tiada maklumat diperlukan.';
+    btn.parentNode.insertBefore(hint, btn.nextSibling);
+  }
+  if (document.readyState !== 'loading') loginHint(); else document.addEventListener('DOMContentLoaded', loginHint);
 
   // "Tahniah! Akaun Telah Berjaya Didaftarkan." popup after mock registration
   if (/[?&]daftar=berjaya/.test(location.search)) {
