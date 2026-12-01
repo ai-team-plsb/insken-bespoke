@@ -197,6 +197,7 @@
       .then(function (res) {
         if (id !== runId) return;
         busy = false;
+        keepOriginal(res);
         state.profil = res.values; state.profilMeta = res.meta;
         var miss = countStatus(res.meta);
         say('Langkah 1 selesai: ' + miss.diekstrak + ' medan diekstrak' +
@@ -245,10 +246,27 @@
     }
   }
 
+  function asalText(v) {
+    if (Array.isArray(v)) return v.join(', ');
+    if (typeof v === 'boolean') return v ? 'Ya' : 'Tidak';
+    if (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)) return U.tarikhBM(v);
+    return v;
+  }
+  // Remember what the agent extracted, so user edits can be shown as such
+  function keepOriginal(res) {
+    Object.keys(res.meta).forEach(function (k) { res.meta[k].asal = JSON.parse(JSON.stringify(res.values[k])); });
+    return res;
+  }
+
   function metaChip(meta, value) {
     if (!meta) return '';
     var filled = !U.isMissing(value);
-    if (meta.status === 'diekstrak') return '<span class="s360-src s360-src--ok" title="' + esc(meta.sumber) + '"><i class="fa-solid fa-wand-magic-sparkles"></i> Diekstrak: ' + esc(meta.sumber) + '</span>';
+    if (meta.status === 'diekstrak') {
+      if (JSON.stringify(value) !== JSON.stringify(meta.asal)) {
+        return '<span class="s360-src s360-src--user"><i class="fa-solid fa-user-pen"></i> Diubah oleh pengguna (asal: ' + esc(asalText(meta.asal)) + ')</span>';
+      }
+      return '<span class="s360-src s360-src--ok" title="' + esc(meta.sumber) + '"><i class="fa-solid fa-wand-magic-sparkles"></i> Diekstrak: ' + esc(meta.sumber) + '</span>';
+    }
     if (filled) return '<span class="s360-src s360-src--user"><i class="fa-solid fa-user-pen"></i> Diisi oleh pengguna</span>';
     if (meta.status === 'perlu_isi') return '<span class="s360-src s360-src--todo"><i class="fa-solid fa-pen"></i> Perlu diisi — ' + esc(meta.sumber) + '</span>';
     return '<span class="s360-src s360-src--missing"><i class="fa-solid fa-triangle-exclamation"></i> Tiada data — ' + esc(meta.sumber) + '</span>';
@@ -327,6 +345,7 @@
       .then(function (res) {
         if (id !== runId) return;
         busy = false;
+        keepOriginal(res);
         state.kewangan = res.values; state.kewanganMeta = res.meta;
         var flags = A.validateFinancials(state.kewangan, state.profil, state.dokumen);
         var warn = flags.filter(function (b) { return b.tahap === 'amaran'; }).length;
