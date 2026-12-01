@@ -53,6 +53,7 @@ Rules from the notes that are encoded:
 - Missing data is flagged as `TIADA DATA` and never guessed. Step 3 refuses to run until steps 1 and 2 are confirmed.
 - Tier 1 is named "Tunas Perusahaan Sosial (Aspiring SE)", as on the live site. SE.B shows RM0 (promotion until 31 Dec 2026, normally RM50).
 - The public view hides the Secretariat remark. `?mode=pegawai` shows it.
+- **No login and nothing stored.** The public use SEMY 360 without logging in. Assessments stay in memory only. Leaving, reloading or going Back to the page starts fresh, so a finished assessment can't be viewed again. The browser warns before the user leaves mid-assessment, and the results page tells them to print or save the PDF first. **Reset Permohonan** (in the agent panel and on the results page) clears everything at any step.
 
 **SEMY 360 score** = the average compliance % across the three tiers. This is a placeholder until INSKEN provides an official rubric.
 

@@ -319,3 +319,11 @@ body .elementor-element.elementor_theme_styling_button .elementor-button.s360-he
 /* The theme's select plugins hide native <select>s added after page load; keep ours visible */
 .s360 .s360-field select { display: block !important; appearance: auto; }
 .s360 .s360-field .nice-select { display: none !important; }
+
+/* Unsaved-assessment notices and reset */
+.s360-agent__reset { padding: 10px 16px; border-top: 1px solid var(--s360-line); text-align: center; }
+.s360-agent__reset .s360-link { font-size: 13.5px; }
+.s360-agent__note strong { color: var(--s360-navy); }
+.s360-unsaved { display: flex; gap: 10px; align-items: flex-start; margin-top: 24px; background: var(--s360-amber-l); color: #7A5212; border: 1px solid #F1D08A; border-radius: 10px; padding: 12px 16px; font-size: 14px; line-height: 1.55; }
+.s360-unsaved i { color: var(--s360-amber); margin-top: 3px; }
+@media print { .s360-unsaved { display: none !important; } }

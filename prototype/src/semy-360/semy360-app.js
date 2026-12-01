@@ -10,7 +10,8 @@
   var U = A.util;
 
   var PEGAWAI = /(?:\?|&)mode=pegawai\b/.test(location.search);
-  var STORE_KEY = 'semy360-state-v1';
+  // Assessments are never stored: leaving or reloading the page discards everything.
+  try { localStorage.removeItem('semy360-state-v1'); } catch (e) { /* storage unavailable */ } // data from older builds
 
   var LANGKAH = [
     { id: 0, label: 'Dokumen' },
@@ -20,8 +21,9 @@
     { id: 4, label: 'Syor Penarafan' }
   ];
 
-  var state = load() || fresh();
+  var state = fresh();
   var busy = false;
+  var runId = 0; // bumped on reset so pending analysis results are dropped
 
   function fresh() {
     return {
@@ -32,9 +34,14 @@
       bendera: []
     };
   }
-  function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) { /* storage unavailable */ } }
-  function load() {
-    try { var s = JSON.parse(localStorage.getItem(STORE_KEY)); return s && typeof s.langkah === 'number' ? s : null; } catch (e) { return null; }
+  function hasProgress() { return state.langkah > 0 || Object.keys(state.dokumen).length > 0; }
+
+  function reset(ask) {
+    if (ask && hasProgress() && !confirm('Reset permohonan? Semua dokumen, data dan keputusan penilaian akan dipadam dan tidak boleh dilihat semula.')) return;
+    runId++; busy = false; state = fresh();
+    render();
+    var top = document.getElementById('semy360');
+    if (top) window.scrollTo({ top: top.getBoundingClientRect().top + window.pageYOffset, behavior: 'smooth' });
   }
 
   // ---------------------------------------------------------------------------
@@ -71,11 +78,14 @@
           '<div class="s360-agent__head"><span class="s360-agent__avatar"><img src="https://semy.com.my/wp-content/uploads/2022/10/favicon.png" alt=""></span>' +
           '<div><strong>Ejen SEMY 360</strong><span class="s360-agent__state" id="s360-agent-state">' + (busy ? 'Sedang menganalisis…' : 'Sedia membantu') + '</span></div></div>' +
           '<div class="s360-agent__log" id="s360-log"></div>' +
-          '<p class="s360-agent__note"><i class="fa-solid fa-flask"></i> Prototaip: tiada AI sebenar digunakan. Fail anda kekal dalam pelayar dan tidak dihantar ke mana-mana pelayan.</p>' +
+          (hasProgress() ? '<div class="s360-agent__reset"><button type="button" class="s360-link" id="s360-reset"><i class="fa-solid fa-rotate-left"></i> Reset Permohonan</button></div>' : '') +
+          '<p class="s360-agent__note"><i class="fa-solid fa-lock"></i> Tiada log masuk diperlukan. Penilaian <strong>tidak disimpan</strong>: semua data dipadam apabila anda meninggalkan atau memuat semula halaman. Fail tidak dihantar ke mana-mana pelayan (prototaip, tiada AI sebenar).</p>' +
         '</aside>' +
         '<section class="s360-panel" id="s360-panel"></section>' +
       '</div>';
     renderLog();
+    var rb = $('#s360-reset');
+    if (rb) rb.addEventListener('click', function () { reset(true); });
     var panel = $('#s360-panel');
     [renderDokumen, renderProfil, renderKewangan, renderKadSkor, renderSyor][state.langkah](panel);
     if (PEGAWAI) panel.insertAdjacentHTML('afterbegin', '<div class="s360-mode">Mod pegawai: ulasan Sekretariat dipaparkan.</div>');
@@ -93,7 +103,7 @@
   }
 
   function goto(n) {
-    state.langkah = n; save(); render();
+    state.langkah = n; render();
     var top = document.getElementById('semy360');
     if (top) window.scrollTo({ top: top.getBoundingClientRect().top + window.pageYOffset + 280, behavior: 'smooth' });
   }
@@ -148,7 +158,7 @@
       b.addEventListener('click', function () {
         delete state.dokumen[b.getAttribute('data-remove')];
         if (state.senarioId) state.senarioId = null;
-        save(); render();
+        render();
       });
     });
     $('#s360-start', panel).addEventListener('click', startStep1);
@@ -161,7 +171,7 @@
     Object.keys(s.fail).forEach(function (k) { state.dokumen[k] = { name: s.fail[k], size: 0, contoh: true }; });
     state.log.push({ dari: 'pengguna', teks: 'Cuba contoh: ' + s.tajuk });
     state.log.push({ dari: 'ejen', teks: Object.keys(s.fail).length + ' dokumen contoh dimuatkan. Tekan "Mulakan Penilaian SEMY 360" apabila sedia.' });
-    save(); render();
+    render();
   }
 
   function addFile(slot, file) {
@@ -170,7 +180,7 @@
       Object.keys(state.dokumen).forEach(function (k) { if (state.dokumen[k].contoh) delete state.dokumen[k]; });
     }
     state.dokumen[slot] = { name: file.name, size: file.size };
-    save(); render();
+    render();
   }
 
   // ---------------------------------------------------------------------------
@@ -181,9 +191,11 @@
     state.log.push({ dari: 'pengguna', teks: 'Mulakan penilaian (' + n + ' dokumen).' });
     state.profilDisahkan = false; state.kewanganDisahkan = false;
     state.langkah = 1; state.profil = null;
-    busy = true; save(); render();
-    A.extractor.extractProfile(state.dokumen, state.senarioId, function (m) { if (m !== 'Selesai.') say(m); })
+    busy = true; render();
+    var id = runId;
+    A.extractor.extractProfile(state.dokumen, state.senarioId, function (m) { if (id === runId && m !== 'Selesai.') say(m); })
       .then(function (res) {
+        if (id !== runId) return;
         busy = false;
         state.profil = res.values; state.profilMeta = res.meta;
         var miss = countStatus(res.meta);
@@ -191,7 +203,7 @@
           (miss.tiada ? ', ' + miss.tiada + ' medan tiada data' : '') +
           (miss.perlu_isi ? ', ' + miss.perlu_isi + ' medan perlu diisi' : '') +
           '. Sila semak dan sahkan profil organisasi.');
-        save(); render();
+        render();
       });
   }
 
@@ -289,7 +301,6 @@
         var w = form.querySelector('[data-wrap="' + f.key + '"] .s360-field__src');
         if (w) w.innerHTML = metaChip(state.profilMeta[f.key], state.profil[f.key]);
       });
-      save();
     }
     form.addEventListener('input', refresh);
     form.addEventListener('change', refresh);
@@ -310,15 +321,17 @@
   // ---------------------------------------------------------------------------
   function startStep2() {
     state.langkah = 2; state.kewangan = null; state.kewanganDisahkan = false;
-    busy = true; save(); render();
-    A.extractor.extractFinancials(state.dokumen, state.senarioId, function (m) { if (m !== 'Selesai.') say(m); })
+    busy = true; render();
+    var id = runId;
+    A.extractor.extractFinancials(state.dokumen, state.senarioId, function (m) { if (id === runId && m !== 'Selesai.') say(m); })
       .then(function (res) {
+        if (id !== runId) return;
         busy = false;
         state.kewangan = res.values; state.kewanganMeta = res.meta;
         var flags = A.validateFinancials(state.kewangan, state.profil, state.dokumen);
         var warn = flags.filter(function (b) { return b.tahap === 'amaran'; }).length;
         say('Langkah 2 selesai. ' + (warn ? warn + ' amaran memerlukan perhatian anda' : 'Tiada amaran kritikal') + '. Sila semak angka kewangan sebelum saya menjana kad skor.');
-        save(); render();
+        render();
       });
   }
 
@@ -369,7 +382,7 @@
         w.querySelector('.s360-field__bar').innerHTML = thresholdBar(f, state.kewangan[f.key]);
       });
     }
-    function refresh() { readFields(form, state.kewangan); paint(); save(); }
+    function refresh() { readFields(form, state.kewangan); paint(); }
     form.addEventListener('input', refresh);
     form.addEventListener('change', refresh);
     paint();
@@ -380,15 +393,17 @@
       state.bendera = A.validateProfile(state.profil).map(function (b) { b.langkah = 1; return b; })
         .concat(A.validateFinancials(state.kewangan, state.profil, state.dokumen).map(function (b) { b.langkah = 2; return b; }));
       state.log.push({ dari: 'pengguna', teks: 'Data kewangan disahkan.' });
-      busy = true; state.langkah = 3; save(); render();
+      busy = true; state.langkah = 3; render();
       say('Langkah 3: menilai organisasi terhadap semua kriteria bagi ketiga-tiga tahap penarafan…');
+      var id = runId;
       setTimeout(function () {
+        if (id !== runId) return;
         busy = false;
         var card = A.scoreCriteria(state);
         say(card.tahapLayak
           ? 'Kad skor siap. Organisasi anda memenuhi semua kriteria ' + card.tahapLayak.nama + '. Skor SEMY 360: ' + card.skor360 + '/100.'
           : 'Kad skor siap. Organisasi anda belum memenuhi semua kriteria Aspiring SE. Skor SEMY 360: ' + card.skor360 + '/100.');
-        save(); render();
+        render();
       }, 1200);
     });
   }
@@ -501,18 +516,16 @@
         return '<li><span>' + esc(a.teks) + '</span><em>' + esc(a.kesan) + '</em></li>';
       }).join('') + '</ol>' : '<p class="s360-empty">Tiada tindakan wajib. Kekalkan pematuhan dan perbaharui penarafan sebelum tamat tempoh sah laku.</p>') +
       (rep.ulasanSekretariat ? '<div class="s360-remark"><h3 class="s360-h3">Ulasan Sekretariat (untuk Surat Syor)</h3><p>' + esc(rep.ulasanSekretariat) + '</p></div>' : '') +
+      '<div class="s360-unsaved"><i class="fa-solid fa-triangle-exclamation"></i> <span><strong>Keputusan ini tidak disimpan.</strong> Cetak atau simpan sebagai PDF sekarang — selepas anda meninggalkan halaman ini, penilaian tidak boleh dilihat semula.</span></div>' +
       '<div class="s360-actions s360-actions--wrap">' +
-        '<button type="button" class="s360-btn-ghost" id="s360-restart">Mula Semula</button>' +
+        '<button type="button" class="s360-btn-ghost" id="s360-restart"><i class="fa-solid fa-rotate-left"></i> Reset Permohonan</button>' +
         '<button type="button" class="s360-btn-ghost" id="s360-report-toggle"><i class="fa-solid fa-file-lines"></i> Lihat Laporan Penuh</button>' +
         '<button type="button" class="s360-btn-ghost" id="s360-print"><i class="fa-solid fa-print"></i> Cetak / Simpan PDF</button>' +
         '<a class="theme_styling_button s360-btn" href="/log-masuk/">Mohon Sekarang</a>' +
       '</div>' +
       '<div id="s360-report" class="s360-report" hidden>' + reportHtml(A.consolidatedReport(state, card, rep)) + '</div>';
 
-    $('#s360-restart', panel).addEventListener('click', function () {
-      if (!confirm('Mula semula penilaian? Data semasa akan dipadam.')) return;
-      state = fresh(); save(); render();
-    });
+    $('#s360-restart', panel).addEventListener('click', function () { reset(true); });
     $('#s360-report-toggle', panel).addEventListener('click', function () {
       var r = $('#s360-report', panel); r.hidden = !r.hidden;
       if (!r.hidden) r.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -552,10 +565,16 @@
   }
 
   // ---------------------------------------------------------------------------
-  // Resume a step that was interrupted mid-analysis (page reload)
+  // Leaving the page discards the assessment
   // ---------------------------------------------------------------------------
-  if (state.langkah === 1 && !state.profil) startStep1();
-  else if (state.langkah === 2 && !state.kewangan) startStep2();
-  else if (state.langkah >= 3 && !state.kewanganDisahkan) { state.langkah = 2; render(); }
-  else render();
+  window.addEventListener('beforeunload', function (e) {
+    if (!hasProgress()) return;
+    e.preventDefault();
+    e.returnValue = ''; // browser shows its own "leave site?" dialog
+  });
+  // Coming back with the Back button can restore the old page from cache: start fresh instead
+  window.addEventListener('pageshow', function (e) { if (e.persisted) reset(false); });
+  window.addEventListener('pagehide', function () { runId++; state = fresh(); busy = false; root.innerHTML = ''; });
+
+  render();
 })();
