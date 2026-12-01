@@ -15,7 +15,7 @@ Open http://localhost:8080/. The pages load the original CSS, JS, fonts and imag
 | Path | What it is |
 |---|---|
 | `/` | Homepage (identical to the live site, plus a "SEMY 360" menu item, hero button and floating launcher) |
-| `/log-masuk/`, `/pendaftaran/`, `/lupa-kata-laluan/` | Login / register / forgot password. Forms are mocked. Login needs no details: pressing "Log Masuk" goes straight to SEMY 360 |
+| `/log-masuk/`, `/pendaftaran/`, `/lupa-kata-laluan/` | Login / register / forgot password. Forms are mocked and never check fields: login goes straight to SEMY 360, register shows the success popup, forgot password shows a "sent" message |
 | `/permohonan/` | Redirects to `/log-masuk/`, as on the live site |
 | `/semy-360/` | The SEMY 360 agent |
 | `/semy-360/?mode=pegawai` | Officer view: also shows the Secretariat remark for the Surat Syor |

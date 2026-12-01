@@ -6,10 +6,11 @@
 (function () {
   'use strict';
   var FORMS = {
-    // Prototype: anyone can log in, with any details or none at all
+    // Prototype: no field checks on any form; anyone can log in, register or reset
     'login-form': { tanpaSemakan: true, ok: function () { location.href = '/semy-360/'; } },
-    'register-form': { ok: function () { location.href = '/log-masuk/?daftar=berjaya'; } },
+    'register-form': { tanpaSemakan: true, ok: function () { location.href = '/log-masuk/?daftar=berjaya'; } },
     'forgot-form': {
+      tanpaSemakan: true,
       ok: function (form) {
         var box = form.querySelector('.s360-proto-msg') || document.createElement('p');
         box.className = 's360-proto-msg';
