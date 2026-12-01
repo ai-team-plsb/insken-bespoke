@@ -1,0 +1,91 @@
+# SEMy2030 prototype + SEMY 360 agent
+
+A clone of [semy.com.my](https://semy.com.my/) (Penarafan Perusahaan Sosial, INSKEN) with an added
+**SEMY 360** self-assessment agent. Prototype only: no real AI and no backend.
+
+## Run it
+
+```bash
+python3 -m http.server 8080 -d prototype/site
+```
+
+Open http://localhost:8080/. The pages load the original CSS, JS, fonts and images from
+`https://semy.com.my/wp-content/...`, so an internet connection is needed for the site to look right.
+
+| Path | What it is |
+|---|---|
+| `/` | Homepage (identical to the live site, plus a "SEMY 360" menu item, hero button and floating launcher) |
+| `/log-masuk/`, `/pendaftaran/`, `/lupa-kata-laluan/` | Login / register / forgot password. Forms are mocked: login goes to SEMY 360 |
+| `/permohonan/` | Redirects to `/log-masuk/`, as on the live site |
+| `/semy-360/` | The SEMY 360 agent |
+| `/semy-360/?mode=pegawai` | Officer view: also shows the Secretariat remark for the Surat Syor |
+
+## How the clone is built
+
+`prototype/build.py` turns the page snapshots in `prototype/snapshot/` into `prototype/site/`:
+
+- removes Google Tag Manager and reCAPTCHA (replaced by a stub);
+- decodes Cloudflare-protected emails to plain `mailto:` links;
+- rewrites page links to local paths (asset URLs stay pointing at semy.com.my);
+- injects the SEMY 360 files from `prototype/src/semy-360/`.
+
+After editing anything in `src/`, run `python3 prototype/build.py`. To refresh a snapshot, save the
+live page's HTML over the file in `snapshot/` and rebuild.
+
+## SEMY 360 agent
+
+The agent follows the *SEMy2030 Accreditation Assessment — Workflow Notes*. Everything the user sees is in Bahasa Malaysia.
+
+| Step | Function (`semy360-agent.js`) | What it does |
+|---|---|---|
+| Dokumen | — | Upload the 4 required documents (+ optional impact report), or pick a demo organisation |
+| 1 Profil Organisasi | `extractor.extractProfile` | Name, registration, start date, status, mission, target groups, products, coverage |
+| 2 Data Kewangan | `extractor.extractFinancials` | Revenue, % trading income, profit, % profit / operating costs to mission, coop membership; cross-check with step 1; audited vs management account |
+| 3 Kad Skor Kriteria | `scoreCriteria` | LULUS / GAGAL / T/B / TIADA DATA per criterion per tier, % compliance per tier, SEMY 360 score |
+| 4 Syor Penarafan | `recommend` | Recommended tier, strengths, gaps with exact thresholds, ranked actions |
+| Laporan | `consolidatedReport` | Bahagian 1–4 in fixed order; printable; stamped *PENILAIAN KENDIRI — ANGGARAN, BUKAN KEPUTUSAN RASMI* |
+
+Rules from the notes that are encoded:
+
+- Thresholds come from the live site's "Tahap Penarafan" table (Aspiring SE / SE.B / SE.Ac).
+- SE.Ac penyaluran is **AND** (profit ≥51% *and* one operations criterion ≥51%). Aspiring SE and SE.B are **OR**.
+- Kriteria Keahlian applies only to koperasi (SKM); for everyone else it is T/B.
+- Missing data is flagged as `TIADA DATA` and never guessed. Step 3 refuses to run until steps 1 and 2 are confirmed.
+- Tier 1 is named "Tunas Perusahaan Sosial (Aspiring SE)", as on the live site. SE.B shows RM0 (promotion until 31 Dec 2026, normally RM50).
+- The public view hides the Secretariat remark. `?mode=pegawai` shows it.
+
+**SEMY 360 score** = the average compliance % across the three tiers. This is a placeholder until INSKEN provides an official rubric.
+
+### Demo organisations
+
+| Demo | Expected result |
+|---|---|
+| Kafe Harapan Sdn. Bhd. | SE.Ac, score 100 |
+| Koperasi Wanita Tani Kuala Pilah Berhad | SE.B, score 89, gaps to SE.Ac (includes Kriteria Keahlian) |
+| Pertubuhan Hijau Lestari Komuniti | Aspiring SE, score 60, missing data and a registration-number mismatch flagged |
+
+With real uploads the prototype cannot read files. Fields are marked "Perlu diisi" and the user types them in.
+
+### Plugging in real AI
+
+Only `MockExtractor` in `src/semy-360/semy360-agent.js` needs replacing. It must return
+`{ values, meta }` for `PROFILE_FIELDS` / `FINANCIAL_FIELDS`, where `meta[key].status` is
+`diekstrak` | `tiada` | `perlu_isi`. For example, send the files to an LLM and ask for those fields as JSON,
+with `null` for anything not found. Scoring and recommendations are deterministic and can stay
+as they are. An LLM could optionally rewrite the `recommend()` text.
+
+## Files
+
+```
+prototype/
+  build.py                 snapshot -> site
+  snapshot/                pages fetched from semy.com.my
+  src/semy-360/
+    app.html               SEMY 360 page body
+    semy360-agent.js       agent: criteria, scoring, recommendations, mock extraction
+    semy360-app.js         SEMY 360 page UI
+    semy360.css            styles (site colours, Open Sans)
+    launcher.js            menu item, hero button, floating launcher, PROTOTAIP badge
+    mock-forms.js          local mock of login/register/forgot-password forms
+  site/                    built output (serve this)
+```
