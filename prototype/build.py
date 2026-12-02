@@ -10,6 +10,7 @@ so the browser loads the original CSS, JS, fonts and images and the pages look
 identical to the live site. Only page links, trackers, reCAPTCHA and
 Cloudflare's email obfuscation are rewritten.
 """
+import hashlib
 import re
 import shutil
 from pathlib import Path
@@ -32,13 +33,19 @@ PAGE_MAP = {
     "komuniti/senarai-permohonan": "/semy-2030/",
 }
 
+def v(name: str) -> str:
+    """Content fingerprint for cache-busting: any change to the file gives it a new URL,
+    so browsers (and the Codespaces proxy) never reuse an old copy after an update."""
+    return hashlib.sha1((SRC / "semy-360" / name).read_bytes()).hexdigest()[:10]
+
+
 HEAD_INJECT = (
     '<meta name="robots" content="noindex, nofollow">\n'
-    '<link rel="stylesheet" href="/assets/proto/semy360.css?v=1">\n'
+    f'<link rel="stylesheet" href="/assets/proto/semy360.css?v={v("semy360.css")}">\n'
 )
 BODY_INJECT = (
-    '<script src="/assets/proto/mock-forms.js?v=1"></script>\n'
-    '<script src="/assets/proto/launcher.js?v=1"></script>\n'
+    f'<script src="/assets/proto/mock-forms.js?v={v("mock-forms.js")}"></script>\n'
+    f'<script src="/assets/proto/launcher.js?v={v("launcher.js")}"></script>\n'
 )
 
 # reCAPTCHA v3 stand-in so the original form scripts keep working offline
@@ -100,8 +107,8 @@ def semy360_page(home_html: str) -> str:
     html = html.replace('class="home page-template-default', 'class="semy360-page page-template-default', 1)
     html = html.replace(
         BODY_INJECT,
-        '<script src="/assets/proto/semy360-agent.js?v=1"></script>\n'
-        '<script src="/assets/proto/semy360-app.js?v=1"></script>\n' + BODY_INJECT)
+        f'<script src="/assets/proto/semy360-agent.js?v={v("semy360-agent.js")}"></script>\n'
+        f'<script src="/assets/proto/semy360-app.js?v={v("semy360-app.js")}"></script>\n' + BODY_INJECT)
     return html
 
 
