@@ -29,6 +29,8 @@ The repo has a `.devcontainer/` setup that starts the server automatically whene
 2. Wait for it to open. The server starts by itself on port 8080; there's no command to type.
 3. Open the **Ports** tab and use the address for port 8080, then add `/semy-2030/`. To share it with people outside GitHub, set the port's visibility to **Public** (right-click or long-press the port).
 
+Step-by-step guide for non-technical users (PDF): [`docs/SEMY2030-restart-server-guide.pdf`](docs/SEMY2030-restart-server-guide.pdf). To edit it, change `docs/make_restart_guide.py` and run `python3 prototype/docs/make_restart_guide.py prototype/docs/SEMY2030-restart-server-guide.pdf` (needs `reportlab`).
+
 A codespace stops after 30 minutes without editor activity (up to 4 hours in your GitHub Codespaces settings).
 If the server didn't start, run `bash .devcontainer/start-server.sh` in the terminal.
 
