@@ -1,13 +1,13 @@
 {
-  // Codespaces setup for the SEMy2030 / SEMY 360 prototype.
+  // Codespaces setup for the SEMy2030 site prototype with the SEMY 2030 agent.
   // The prototype server starts automatically every time the codespace starts,
   // so it can be brought back from a phone without typing any commands.
-  "name": "SEMY 360 prototype",
+  "name": "SEMY 2030 prototype",
   "image": "mcr.microsoft.com/devcontainers/python:3.12",
   "forwardPorts": [8080],
   "portsAttributes": {
     "8080": {
-      "label": "SEMY 360 prototype",
+      "label": "SEMY 2030 prototype",
       "onAutoForward": "silent"
     }
   },

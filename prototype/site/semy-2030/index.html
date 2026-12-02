@@ -1,0 +1,1317 @@
+<!DOCTYPE html>
+<html lang="ms-MY">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="profile" href="https://gmpg.org/xfn/11">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,300;1,400;1,500;1,600;1,700;1,800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.2.0/css/all.css"></link>
+
+<script data-cfasync="false" data-no-defer="1" data-no-minify="1" data-no-optimize="1">var ewww_webp_supported=!1;function check_webp_feature(A,e){var w;e=void 0!==e?e:function(){},ewww_webp_supported?e(ewww_webp_supported):((w=new Image).onload=function(){ewww_webp_supported=0<w.width&&0<w.height,e&&e(ewww_webp_supported)},w.onerror=function(){e&&e(!1)},w.src="data:image/webp;base64,"+{alpha:"UklGRkoAAABXRUJQVlA4WAoAAAAQAAAAAAAAAAAAQUxQSAwAAAARBxAR/Q9ERP8DAABWUDggGAAAABQBAJ0BKgEAAQAAAP4AAA3AAP7mtQAAAA=="}[A])}check_webp_feature("alpha");</script><script data-cfasync="false" data-no-defer="1" data-no-minify="1" data-no-optimize="1">var Arrive=function(c,w){"use strict";if(c.MutationObserver&&"undefined"!=typeof HTMLElement){var r,a=0,u=(r=HTMLElement.prototype.matches||HTMLElement.prototype.webkitMatchesSelector||HTMLElement.prototype.mozMatchesSelector||HTMLElement.prototype.msMatchesSelector,{matchesSelector:function(e,t){return e instanceof HTMLElement&&r.call(e,t)},addMethod:function(e,t,r){var a=e[t];e[t]=function(){return r.length==arguments.length?r.apply(this,arguments):"function"==typeof a?a.apply(this,arguments):void 0}},callCallbacks:function(e,t){t&&t.options.onceOnly&&1==t.firedElems.length&&(e=[e[0]]);for(var r,a=0;r=e[a];a++)r&&r.callback&&r.callback.call(r.elem,r.elem);t&&t.options.onceOnly&&1==t.firedElems.length&&t.me.unbindEventWithSelectorAndCallback.call(t.target,t.selector,t.callback)},checkChildNodesRecursively:function(e,t,r,a){for(var i,n=0;i=e[n];n++)r(i,t,a)&&a.push({callback:t.callback,elem:i}),0<i.childNodes.length&&u.checkChildNodesRecursively(i.childNodes,t,r,a)},mergeArrays:function(e,t){var r,a={};for(r in e)e.hasOwnProperty(r)&&(a[r]=e[r]);for(r in t)t.hasOwnProperty(r)&&(a[r]=t[r]);return a},toElementsArray:function(e){return e=void 0!==e&&("number"!=typeof e.length||e===c)?[e]:e}}),e=(l.prototype.addEvent=function(e,t,r,a){a={target:e,selector:t,options:r,callback:a,firedElems:[]};return this._beforeAdding&&this._beforeAdding(a),this._eventsBucket.push(a),a},l.prototype.removeEvent=function(e){for(var t,r=this._eventsBucket.length-1;t=this._eventsBucket[r];r--)e(t)&&(this._beforeRemoving&&this._beforeRemoving(t),(t=this._eventsBucket.splice(r,1))&&t.length&&(t[0].callback=null))},l.prototype.beforeAdding=function(e){this._beforeAdding=e},l.prototype.beforeRemoving=function(e){this._beforeRemoving=e},l),t=function(i,n){var o=new e,l=this,s={fireOnAttributesModification:!1};return o.beforeAdding(function(t){var e=t.target;e!==c.document&&e!==c||(e=document.getElementsByTagName("html")[0]);var r=new MutationObserver(function(e){n.call(this,e,t)}),a=i(t.options);r.observe(e,a),t.observer=r,t.me=l}),o.beforeRemoving(function(e){e.observer.disconnect()}),this.bindEvent=function(e,t,r){t=u.mergeArrays(s,t);for(var a=u.toElementsArray(this),i=0;i<a.length;i++)o.addEvent(a[i],e,t,r)},this.unbindEvent=function(){var r=u.toElementsArray(this);o.removeEvent(function(e){for(var t=0;t<r.length;t++)if(this===w||e.target===r[t])return!0;return!1})},this.unbindEventWithSelectorOrCallback=function(r){var a=u.toElementsArray(this),i=r,e="function"==typeof r?function(e){for(var t=0;t<a.length;t++)if((this===w||e.target===a[t])&&e.callback===i)return!0;return!1}:function(e){for(var t=0;t<a.length;t++)if((this===w||e.target===a[t])&&e.selector===r)return!0;return!1};o.removeEvent(e)},this.unbindEventWithSelectorAndCallback=function(r,a){var i=u.toElementsArray(this);o.removeEvent(function(e){for(var t=0;t<i.length;t++)if((this===w||e.target===i[t])&&e.selector===r&&e.callback===a)return!0;return!1})},this},i=new function(){var s={fireOnAttributesModification:!1,onceOnly:!1,existing:!1};function n(e,t,r){return!(!u.matchesSelector(e,t.selector)||(e._id===w&&(e._id=a++),-1!=t.firedElems.indexOf(e._id)))&&(t.firedElems.push(e._id),!0)}var c=(i=new t(function(e){var t={attributes:!1,childList:!0,subtree:!0};return e.fireOnAttributesModification&&(t.attributes=!0),t},function(e,i){e.forEach(function(e){var t=e.addedNodes,r=e.target,a=[];null!==t&&0<t.length?u.checkChildNodesRecursively(t,i,n,a):"attributes"===e.type&&n(r,i)&&a.push({callback:i.callback,elem:r}),u.callCallbacks(a,i)})})).bindEvent;return i.bindEvent=function(e,t,r){t=void 0===r?(r=t,s):u.mergeArrays(s,t);var a=u.toElementsArray(this);if(t.existing){for(var i=[],n=0;n<a.length;n++)for(var o=a[n].querySelectorAll(e),l=0;l<o.length;l++)i.push({callback:r,elem:o[l]});if(t.onceOnly&&i.length)return r.call(i[0].elem,i[0].elem);setTimeout(u.callCallbacks,1,i)}c.call(this,e,t,r)},i},o=new function(){var a={};function i(e,t){return u.matchesSelector(e,t.selector)}var n=(o=new t(function(){return{childList:!0,subtree:!0}},function(e,r){e.forEach(function(e){var t=e.removedNodes,e=[];null!==t&&0<t.length&&u.checkChildNodesRecursively(t,r,i,e),u.callCallbacks(e,r)})})).bindEvent;return o.bindEvent=function(e,t,r){t=void 0===r?(r=t,a):u.mergeArrays(a,t),n.call(this,e,t,r)},o};d(HTMLElement.prototype),d(NodeList.prototype),d(HTMLCollection.prototype),d(HTMLDocument.prototype),d(Window.prototype);var n={};return s(i,n,"unbindAllArrive"),s(o,n,"unbindAllLeave"),n}function l(){this._eventsBucket=[],this._beforeAdding=null,this._beforeRemoving=null}function s(e,t,r){u.addMethod(t,r,e.unbindEvent),u.addMethod(t,r,e.unbindEventWithSelectorOrCallback),u.addMethod(t,r,e.unbindEventWithSelectorAndCallback)}function d(e){e.arrive=i.bindEvent,s(i,e,"unbindArrive"),e.leave=o.bindEvent,s(o,e,"unbindLeave")}}(window,void 0),ewww_webp_supported=!1;function check_webp_feature(e,t){var r;ewww_webp_supported?t(ewww_webp_supported):((r=new Image).onload=function(){ewww_webp_supported=0<r.width&&0<r.height,t(ewww_webp_supported)},r.onerror=function(){t(!1)},r.src="data:image/webp;base64,"+{alpha:"UklGRkoAAABXRUJQVlA4WAoAAAAQAAAAAAAAAAAAQUxQSAwAAAARBxAR/Q9ERP8DAABWUDggGAAAABQBAJ0BKgEAAQAAAP4AAA3AAP7mtQAAAA==",animation:"UklGRlIAAABXRUJQVlA4WAoAAAASAAAAAAAAAAAAQU5JTQYAAAD/////AABBTk1GJgAAAAAAAAAAAAAAAAAAAGQAAABWUDhMDQAAAC8AAAAQBxAREYiI/gcA"}[e])}function ewwwLoadImages(e){if(e){for(var t=document.querySelectorAll(".batch-image img, .image-wrapper a, .ngg-pro-masonry-item a, .ngg-galleria-offscreen-seo-wrapper a"),r=0,a=t.length;r<a;r++)ewwwAttr(t[r],"data-src",t[r].getAttribute("data-webp")),ewwwAttr(t[r],"data-thumbnail",t[r].getAttribute("data-webp-thumbnail"));for(var i=document.querySelectorAll("div.woocommerce-product-gallery__image"),r=0,a=i.length;r<a;r++)ewwwAttr(i[r],"data-thumb",i[r].getAttribute("data-webp-thumb"))}for(var n=document.querySelectorAll("video"),r=0,a=n.length;r<a;r++)ewwwAttr(n[r],"poster",e?n[r].getAttribute("data-poster-webp"):n[r].getAttribute("data-poster-image"));for(var o,l=document.querySelectorAll("img.ewww_webp_lazy_load"),r=0,a=l.length;r<a;r++)e&&(ewwwAttr(l[r],"data-lazy-srcset",l[r].getAttribute("data-lazy-srcset-webp")),ewwwAttr(l[r],"data-srcset",l[r].getAttribute("data-srcset-webp")),ewwwAttr(l[r],"data-lazy-src",l[r].getAttribute("data-lazy-src-webp")),ewwwAttr(l[r],"data-src",l[r].getAttribute("data-src-webp")),ewwwAttr(l[r],"data-orig-file",l[r].getAttribute("data-webp-orig-file")),ewwwAttr(l[r],"data-medium-file",l[r].getAttribute("data-webp-medium-file")),ewwwAttr(l[r],"data-large-file",l[r].getAttribute("data-webp-large-file")),null!=(o=l[r].getAttribute("srcset"))&&!1!==o&&o.includes("R0lGOD")&&ewwwAttr(l[r],"src",l[r].getAttribute("data-lazy-src-webp"))),l[r].className=l[r].className.replace(/\bewww_webp_lazy_load\b/,"");for(var s=document.querySelectorAll(".ewww_webp"),r=0,a=s.length;r<a;r++)e?(ewwwAttr(s[r],"srcset",s[r].getAttribute("data-srcset-webp")),ewwwAttr(s[r],"src",s[r].getAttribute("data-src-webp")),ewwwAttr(s[r],"data-orig-file",s[r].getAttribute("data-webp-orig-file")),ewwwAttr(s[r],"data-medium-file",s[r].getAttribute("data-webp-medium-file")),ewwwAttr(s[r],"data-large-file",s[r].getAttribute("data-webp-large-file")),ewwwAttr(s[r],"data-large_image",s[r].getAttribute("data-webp-large_image")),ewwwAttr(s[r],"data-src",s[r].getAttribute("data-webp-src"))):(ewwwAttr(s[r],"srcset",s[r].getAttribute("data-srcset-img")),ewwwAttr(s[r],"src",s[r].getAttribute("data-src-img"))),s[r].className=s[r].className.replace(/\bewww_webp\b/,"ewww_webp_loaded");window.jQuery&&jQuery.fn.isotope&&jQuery.fn.imagesLoaded&&(jQuery(".fusion-posts-container-infinite").imagesLoaded(function(){jQuery(".fusion-posts-container-infinite").hasClass("isotope")&&jQuery(".fusion-posts-container-infinite").isotope()}),jQuery(".fusion-portfolio:not(.fusion-recent-works) .fusion-portfolio-wrapper").imagesLoaded(function(){jQuery(".fusion-portfolio:not(.fusion-recent-works) .fusion-portfolio-wrapper").isotope()}))}function ewwwWebPInit(e){ewwwLoadImages(e),ewwwNggLoadGalleries(e),document.arrive(".ewww_webp",function(){ewwwLoadImages(e)}),document.arrive(".ewww_webp_lazy_load",function(){ewwwLoadImages(e)}),document.arrive("videos",function(){ewwwLoadImages(e)}),"loading"==document.readyState?document.addEventListener("DOMContentLoaded",ewwwJSONParserInit):("undefined"!=typeof galleries&&ewwwNggParseGalleries(e),ewwwWooParseVariations(e))}function ewwwAttr(e,t,r){null!=r&&!1!==r&&e.setAttribute(t,r)}function ewwwJSONParserInit(){"undefined"!=typeof galleries&&check_webp_feature("alpha",ewwwNggParseGalleries),check_webp_feature("alpha",ewwwWooParseVariations)}function ewwwWooParseVariations(e){if(e)for(var t=document.querySelectorAll("form.variations_form"),r=0,a=t.length;r<a;r++){var i=t[r].getAttribute("data-product_variations"),n=!1;try{for(var o in i=JSON.parse(i))void 0!==i[o]&&void 0!==i[o].image&&(void 0!==i[o].image.src_webp&&(i[o].image.src=i[o].image.src_webp,n=!0),void 0!==i[o].image.srcset_webp&&(i[o].image.srcset=i[o].image.srcset_webp,n=!0),void 0!==i[o].image.full_src_webp&&(i[o].image.full_src=i[o].image.full_src_webp,n=!0),void 0!==i[o].image.gallery_thumbnail_src_webp&&(i[o].image.gallery_thumbnail_src=i[o].image.gallery_thumbnail_src_webp,n=!0),void 0!==i[o].image.thumb_src_webp&&(i[o].image.thumb_src=i[o].image.thumb_src_webp,n=!0));n&&ewwwAttr(t[r],"data-product_variations",JSON.stringify(i))}catch(e){}}}function ewwwNggParseGalleries(e){if(e)for(var t in galleries){var r=galleries[t];galleries[t].images_list=ewwwNggParseImageList(r.images_list)}}function ewwwNggLoadGalleries(e){e&&document.addEventListener("ngg.galleria.themeadded",function(e,t){window.ngg_galleria._create_backup=window.ngg_galleria.create,window.ngg_galleria.create=function(e,t){var r=$(e).data("id");return galleries["gallery_"+r].images_list=ewwwNggParseImageList(galleries["gallery_"+r].images_list),window.ngg_galleria._create_backup(e,t)}})}function ewwwNggParseImageList(e){for(var t in e){var r=e[t];if(void 0!==r["image-webp"]&&(e[t].image=r["image-webp"],delete e[t]["image-webp"]),void 0!==r["thumb-webp"]&&(e[t].thumb=r["thumb-webp"],delete e[t]["thumb-webp"]),void 0!==r.full_image_webp&&(e[t].full_image=r.full_image_webp,delete e[t].full_image_webp),void 0!==r.srcsets)for(var a in r.srcsets)nggSrcset=r.srcsets[a],void 0!==r.srcsets[a+"-webp"]&&(e[t].srcsets[a]=r.srcsets[a+"-webp"],delete e[t].srcsets[a+"-webp"]);if(void 0!==r.full_srcsets)for(var i in r.full_srcsets)nggFSrcset=r.full_srcsets[i],void 0!==r.full_srcsets[i+"-webp"]&&(e[t].full_srcsets[i]=r.full_srcsets[i+"-webp"],delete e[t].full_srcsets[i+"-webp"])}return e}check_webp_feature("alpha",ewwwWebPInit);</script><title>SEMY 2030 &#8211; SEMy2030</title>
+<meta name='robots' content='max-image-preview:large' />
+<link rel="alternate" hreflang="ms" href="/" />
+<link rel="alternate" hreflang="x-default" href="/" />
+<link rel='dns-prefetch' href='//fonts.googleapis.com' />
+<link rel='stylesheet' id='astra-theme-css-css' href='https://semy.com.my/wp-content/themes/astra/assets/css/minified/main.min.css?ver=3.9.2' media='all' />
+<style id='astra-theme-css-inline-css'>
+:root{--ast-container-default-xlg-padding:3em;--ast-container-default-lg-padding:3em;--ast-container-default-slg-padding:2em;--ast-container-default-md-padding:3em;--ast-container-default-sm-padding:3em;--ast-container-default-xs-padding:2.4em;--ast-container-default-xxs-padding:1.8em;}html{font-size:100%;}a{color:#00b8a2;}a:hover,a:focus{color:#2e3182;}body,button,input,select,textarea,.ast-button,.ast-custom-button{font-family:'Open Sans',sans-serif;font-weight:inherit;font-size:16px;font-size:1rem;}blockquote{color:#00001b;}h1,.entry-content h1,h2,.entry-content h2,h3,.entry-content h3,h4,.entry-content h4,h5,.entry-content h5,h6,.entry-content h6,.site-title,.site-title a{font-family:'Open Sans',sans-serif;}.site-title{font-size:35px;font-size:2.1875rem;display:none;}.ast-archive-description .ast-archive-title{font-size:40px;font-size:2.5rem;}.site-header .site-description{font-size:15px;font-size:0.9375rem;display:none;}.entry-title{font-size:30px;font-size:1.875rem;}h1,.entry-content h1{font-size:40px;font-size:2.5rem;font-family:'Open Sans',sans-serif;}h2,.entry-content h2{font-size:30px;font-size:1.875rem;font-family:'Open Sans',sans-serif;}h3,.entry-content h3{font-size:25px;font-size:1.5625rem;font-family:'Open Sans',sans-serif;}h4,.entry-content h4{font-size:20px;font-size:1.25rem;font-family:'Open Sans',sans-serif;}h5,.entry-content h5{font-size:18px;font-size:1.125rem;font-family:'Open Sans',sans-serif;}h6,.entry-content h6{font-size:15px;font-size:0.9375rem;font-family:'Open Sans',sans-serif;}.ast-single-post .entry-title,.page-title{font-size:30px;font-size:1.875rem;}::selection{background-color:#00b8a2;color:#ffffff;}body,h1,.entry-title a,.entry-content h1,h2,.entry-content h2,h3,.entry-content h3,h4,.entry-content h4,h5,.entry-content h5,h6,.entry-content h6{color:#2b2e66;}.tagcloud a:hover,.tagcloud a:focus,.tagcloud a.current-item{color:#ffffff;border-color:#00b8a2;background-color:#00b8a2;}input:focus,input[type="text"]:focus,input[type="email"]:focus,input[type="url"]:focus,input[type="password"]:focus,input[type="reset"]:focus,input[type="search"]:focus,textarea:focus{border-color:#00b8a2;}input[type="radio"]:checked,input[type=reset],input[type="checkbox"]:checked,input[type="checkbox"]:hover:checked,input[type="checkbox"]:focus:checked,input[type=range]::-webkit-slider-thumb{border-color:#00b8a2;background-color:#00b8a2;box-shadow:none;}.site-footer a:hover + .post-count,.site-footer a:focus + .post-count{background:#00b8a2;border-color:#00b8a2;}.single .nav-links .nav-previous,.single .nav-links .nav-next{color:#00b8a2;}.entry-meta,.entry-meta *{line-height:1.45;color:#00b8a2;}.entry-meta a:hover,.entry-meta a:hover *,.entry-meta a:focus,.entry-meta a:focus *,.page-links > .page-link,.page-links .page-link:hover,.post-navigation a:hover{color:#2e3182;}#cat option,.secondary .calendar_wrap thead a,.secondary .calendar_wrap thead a:visited{color:#00b8a2;}.secondary .calendar_wrap #today,.ast-progress-val span{background:#00b8a2;}.secondary a:hover + .post-count,.secondary a:focus + .post-count{background:#00b8a2;border-color:#00b8a2;}.calendar_wrap #today > a{color:#ffffff;}.page-links .page-link,.single .post-navigation a{color:#00b8a2;}.ast-archive-title{color:#2b2e66;}.widget-title{font-size:22px;font-size:1.375rem;color:#2b2e66;}.ast-single-post .entry-content a,.ast-comment-content a:not(.ast-comment-edit-reply-wrap a){text-decoration:underline;}.ast-single-post .wp-block-button .wp-block-button__link,.ast-single-post .elementor-button-wrapper .elementor-button,.ast-single-post .entry-content .uagb-tab a,.ast-single-post .entry-content .uagb-ifb-cta a,.ast-single-post .entry-content .wp-block-uagb-buttons a,.ast-single-post .entry-content .uabb-module-content a,.ast-single-post .entry-content .uagb-post-grid a,.ast-single-post .entry-content .uagb-timeline a,.ast-single-post .entry-content .uagb-toc__wrap a,.ast-single-post .entry-content .uagb-taxomony-box a,.ast-single-post .entry-content .woocommerce a,.entry-content .wp-block-latest-posts > li > a{text-decoration:none;}.ast-logo-title-inline .site-logo-img{padding-right:1em;}.site-logo-img img{ transition:all 0.2s linear;}.ast-page-builder-template .hentry {margin: 0;}.ast-page-builder-template .site-content > .ast-container {max-width: 100%;padding: 0;}.ast-page-builder-template .site-content #primary {padding: 0;margin: 0;}.ast-page-builder-template .no-results {text-align: center;margin: 4em auto;}.ast-page-builder-template .ast-pagination {padding: 2em;}.ast-page-builder-template .entry-header.ast-no-title.ast-no-thumbnail {margin-top: 0;}.ast-page-builder-template .entry-header.ast-header-without-markup {margin-top: 0;margin-bottom: 0;}.ast-page-builder-template .entry-header.ast-no-title.ast-no-meta {margin-bottom: 0;}.ast-page-builder-template.single .post-navigation {padding-bottom: 2em;}.ast-page-builder-template.single-post .site-content > .ast-container {max-width: 100%;}.ast-page-builder-template .entry-header {margin-top: 2em;margin-left: auto;margin-right: auto;}.ast-page-builder-template .ast-archive-description {margin: 2em auto 0;padding-left: 20px;padding-right: 20px;}.ast-page-builder-template .ast-row {margin-left: 0;margin-right: 0;}.single.ast-page-builder-template .entry-header + .entry-content {margin-bottom: 2em;}@media(min-width: 921px) {.ast-page-builder-template.archive.ast-right-sidebar .ast-row article,.ast-page-builder-template.archive.ast-left-sidebar .ast-row article {padding-left: 0;padding-right: 0;}}@media (max-width:921px){#ast-desktop-header{display:none;}}@media (min-width:921px){#ast-mobile-header{display:none;}}.wp-block-buttons.aligncenter{justify-content:center;}@media (max-width:921px){.ast-theme-transparent-header #primary,.ast-theme-transparent-header #secondary{padding:0;}}@media (max-width:921px){.ast-plain-container.ast-no-sidebar #primary{padding:0;}}.ast-plain-container.ast-no-sidebar #primary{margin-top:0;margin-bottom:0;}@media (min-width:1200px){.ast-plain-container.ast-no-sidebar #primary{margin-top:60px;margin-bottom:60px;}}.wp-block-button.is-style-outline .wp-block-button__link{border-color:#00b8a2;}.wp-block-button.is-style-outline > .wp-block-button__link:not(.has-text-color),.wp-block-button.wp-block-button__link.is-style-outline:not(.has-text-color){color:#00b8a2;}.wp-block-button.is-style-outline .wp-block-button__link:hover,.wp-block-button.is-style-outline .wp-block-button__link:focus{color:#ffffff !important;background-color:#2e3182;border-color:#2e3182;}.post-page-numbers.current .page-link,.ast-pagination .page-numbers.current{color:#ffffff;border-color:#00b8a2;background-color:#00b8a2;border-radius:2px;}h1.widget-title{font-weight:inherit;}h2.widget-title{font-weight:inherit;}h3.widget-title{font-weight:inherit;}#page{display:flex;flex-direction:column;min-height:100vh;}.ast-404-layout-1 h1.page-title{color:var(--ast-global-color-2);}.single .post-navigation a{line-height:1em;height:inherit;}.error-404 .page-sub-title{font-size:1.5rem;font-weight:inherit;}.search .site-content .content-area .search-form{margin-bottom:0;}#page .site-content{flex-grow:1;}.widget{margin-bottom:3.5em;}#secondary li{line-height:1.5em;}#secondary .wp-block-group h2{margin-bottom:0.7em;}#secondary h2{font-size:1.7rem;}.ast-separate-container .ast-article-post,.ast-separate-container .ast-article-single,.ast-separate-container .ast-comment-list li.depth-1,.ast-separate-container .comment-respond{padding:3em;}.ast-separate-container .ast-comment-list li.depth-1,.hentry{margin-bottom:2em;}.ast-separate-container .ast-archive-description,.ast-separate-container .ast-author-box{background-color:var(--ast-global-color-5);border-bottom:1px solid var(--ast-border-color);}.ast-separate-container .comments-title{padding:2em 2em 0 2em;}.ast-page-builder-template .comment-form-textarea,.ast-comment-formwrap .ast-grid-common-col{padding:0;}.ast-comment-formwrap{padding:0 20px;display:inline-flex;column-gap:20px;}.archive.ast-page-builder-template .entry-header{margin-top:2em;}.ast-page-builder-template .ast-comment-formwrap{width:100%;}.entry-title{margin-bottom:0.5em;}.ast-archive-description .ast-archive-title{margin-bottom:10px;text-transform:capitalize;}.ast-archive-description p{font-size:inherit;font-weight:inherit;line-height:inherit;}@media (min-width:921px){.ast-left-sidebar.ast-page-builder-template #secondary,.archive.ast-right-sidebar.ast-page-builder-template .site-main{padding-left:20px;padding-right:20px;}}@media (max-width:544px){.ast-comment-formwrap.ast-row{column-gap:10px;}}@media (min-width:1201px){.ast-separate-container .ast-article-post,.ast-separate-container .ast-article-single,.ast-separate-container .ast-archive-description,.ast-separate-container .ast-author-box,.ast-separate-container .ast-404-layout-1,.ast-separate-container .no-results{padding:3em;}}@media (max-width:921px){.ast-separate-container #primary,.ast-separate-container #secondary{padding:1.5em 0;}#primary,#secondary{padding:1.5em 0;margin:0;}.ast-left-sidebar #content > .ast-container{display:flex;flex-direction:column-reverse;width:100%;}}@media (min-width:922px){.ast-separate-container.ast-right-sidebar #primary,.ast-separate-container.ast-left-sidebar #primary{border:0;}.search-no-results.ast-separate-container #primary{margin-bottom:4em;}}.wp-block-button .wp-block-button__link{color:#ffffff;}.wp-block-button .wp-block-button__link:hover,.wp-block-button .wp-block-button__link:focus{color:#ffffff;background-color:#2e3182;border-color:#2e3182;}.wp-block-button .wp-block-button__link,.wp-block-search .wp-block-search__button,body .wp-block-file .wp-block-file__button{border-color:#00b8a2;background-color:#00b8a2;color:#ffffff;font-family:inherit;font-weight:inherit;line-height:1;border-radius:2px;padding-top:15px;padding-right:30px;padding-bottom:15px;padding-left:30px;}@media (max-width:921px){.wp-block-button .wp-block-button__link,.wp-block-search .wp-block-search__button,body .wp-block-file .wp-block-file__button{padding-top:14px;padding-right:28px;padding-bottom:14px;padding-left:28px;}}@media (max-width:544px){.wp-block-button .wp-block-button__link,.wp-block-search .wp-block-search__button,body .wp-block-file .wp-block-file__button{padding-top:12px;padding-right:24px;padding-bottom:12px;padding-left:24px;}}.menu-toggle,button,.ast-button,.ast-custom-button,.button,input#submit,input[type="button"],input[type="submit"],input[type="reset"],form[CLASS*="wp-block-search__"].wp-block-search .wp-block-search__inside-wrapper .wp-block-search__button,body .wp-block-file .wp-block-file__button,.search .search-submit{border-style:solid;border-top-width:0;border-right-width:0;border-left-width:0;border-bottom-width:0;color:#ffffff;border-color:#00b8a2;background-color:#00b8a2;border-radius:2px;padding-top:15px;padding-right:30px;padding-bottom:15px;padding-left:30px;font-family:inherit;font-weight:inherit;line-height:1;}button:focus,.menu-toggle:hover,button:hover,.ast-button:hover,.ast-custom-button:hover .button:hover,.ast-custom-button:hover ,input[type=reset]:hover,input[type=reset]:focus,input#submit:hover,input#submit:focus,input[type="button"]:hover,input[type="button"]:focus,input[type="submit"]:hover,input[type="submit"]:focus,form[CLASS*="wp-block-search__"].wp-block-search .wp-block-search__inside-wrapper .wp-block-search__button:hover,form[CLASS*="wp-block-search__"].wp-block-search .wp-block-search__inside-wrapper .wp-block-search__button:focus,body .wp-block-file .wp-block-file__button:hover,body .wp-block-file .wp-block-file__button:focus{color:#ffffff;background-color:#2e3182;border-color:#2e3182;}form[CLASS*="wp-block-search__"].wp-block-search .wp-block-search__inside-wrapper .wp-block-search__button.has-icon{padding-top:calc(15px - 3px);padding-right:calc(30px - 3px);padding-bottom:calc(15px - 3px);padding-left:calc(30px - 3px);}@media (min-width:544px){.ast-container{max-width:100%;}}@media (max-width:544px){.ast-separate-container .ast-article-post,.ast-separate-container .ast-article-single,.ast-separate-container .comments-title,.ast-separate-container .ast-archive-description{padding:1.5em 1em;}.ast-separate-container #content .ast-container{padding-left:0.54em;padding-right:0.54em;}.ast-separate-container .ast-comment-list li.depth-1{padding:1.5em 1em;margin-bottom:1.5em;}.ast-separate-container .ast-comment-list .bypostauthor{padding:.5em;}.ast-search-menu-icon.ast-dropdown-active .search-field{width:170px;}.menu-toggle,button,.ast-button,.button,input#submit,input[type="button"],input[type="submit"],input[type="reset"]{padding-top:12px;padding-right:24px;padding-bottom:12px;padding-left:24px;}}@media (max-width:921px){.menu-toggle,button,.ast-button,.button,input#submit,input[type="button"],input[type="submit"],input[type="reset"]{padding-top:14px;padding-right:28px;padding-bottom:14px;padding-left:28px;}.ast-mobile-header-stack .main-header-bar .ast-search-menu-icon{display:inline-block;}.ast-header-break-point.ast-header-custom-item-outside .ast-mobile-header-stack .main-header-bar .ast-search-icon{margin:0;}.ast-comment-avatar-wrap img{max-width:2.5em;}.ast-separate-container .ast-comment-list li.depth-1{padding:1.5em 2.14em;}.ast-separate-container .comment-respond{padding:2em 2.14em;}.ast-comment-meta{padding:0 1.8888em 1.3333em;}}@media (max-width:921px){.site-title{display:block;}.ast-archive-description .ast-archive-title{font-size:40px;}.site-header .site-description{display:none;}.entry-title{font-size:30px;}h1,.entry-content h1{font-size:30px;}h2,.entry-content h2{font-size:25px;}h3,.entry-content h3{font-size:20px;}.ast-single-post .entry-title,.page-title{font-size:30px;}}@media (max-width:544px){.site-title{display:block;}.ast-archive-description .ast-archive-title{font-size:40px;}.site-header .site-description{display:none;}.entry-title{font-size:30px;}h1,.entry-content h1{font-size:30px;}h2,.entry-content h2{font-size:25px;}h3,.entry-content h3{font-size:20px;}.ast-single-post .entry-title,.page-title{font-size:30px;}}@media (max-width:921px){html{font-size:91.2%;}}@media (max-width:544px){html{font-size:91.2%;}}@media (min-width:922px){.ast-container{max-width:1240px;}}@media (min-width:922px){.site-content .ast-container{display:flex;}}@media (max-width:921px){.site-content .ast-container{flex-direction:column;}}@media (min-width:922px){.main-header-menu .sub-menu .menu-item.ast-left-align-sub-menu:hover > .sub-menu,.main-header-menu .sub-menu .menu-item.ast-left-align-sub-menu.focus > .sub-menu{margin-left:-0px;}}blockquote,cite {font-style: initial;}.wp-block-file {display: flex;align-items: center;flex-wrap: wrap;justify-content: space-between;}.wp-block-pullquote {border: none;}.wp-block-pullquote blockquote::before {content: "\201D";font-family: "Helvetica",sans-serif;display: flex;transform: rotate( 180deg );font-size: 6rem;font-style: normal;line-height: 1;font-weight: bold;align-items: center;justify-content: center;}.has-text-align-right > blockquote::before {justify-content: flex-start;}.has-text-align-left > blockquote::before {justify-content: flex-end;}figure.wp-block-pullquote.is-style-solid-color blockquote {max-width: 100%;text-align: inherit;}html body {--wp--custom--ast-default-block-top-padding: 3em;--wp--custom--ast-default-block-right-padding: 3em;--wp--custom--ast-default-block-bottom-padding: 3em;--wp--custom--ast-default-block-left-padding: 3em;--wp--custom--ast-container-width: 1200px;--wp--custom--ast-content-width-size: 1200px;--wp--custom--ast-wide-width-size: calc(1200px + var(--wp--custom--ast-default-block-left-padding) + var(--wp--custom--ast-default-block-right-padding));}@media(max-width: 921px) {html body {--wp--custom--ast-default-block-top-padding: 3em;--wp--custom--ast-default-block-right-padding: 2em;--wp--custom--ast-default-block-bottom-padding: 3em;--wp--custom--ast-default-block-left-padding: 2em;}}@media(max-width: 544px) {html body {--wp--custom--ast-default-block-top-padding: 3em;--wp--custom--ast-default-block-right-padding: 1.5em;--wp--custom--ast-default-block-bottom-padding: 3em;--wp--custom--ast-default-block-left-padding: 1.5em;}}.entry-content > .wp-block-group,.entry-content > .wp-block-cover,.entry-content > .wp-block-columns {padding-top: var(--wp--custom--ast-default-block-top-padding);padding-right: var(--wp--custom--ast-default-block-right-padding);padding-bottom: var(--wp--custom--ast-default-block-bottom-padding);padding-left: var(--wp--custom--ast-default-block-left-padding);}.ast-plain-container.ast-no-sidebar .entry-content > .alignfull,.ast-page-builder-template .ast-no-sidebar .entry-content > .alignfull {margin-left: calc( -50vw + 50%);margin-right: calc( -50vw + 50%);max-width: 100vw;width: 100vw;}.ast-plain-container.ast-no-sidebar .entry-content .alignfull .alignfull,.ast-page-builder-template.ast-no-sidebar .entry-content .alignfull .alignfull,.ast-plain-container.ast-no-sidebar .entry-content .alignfull .alignwide,.ast-page-builder-template.ast-no-sidebar .entry-content .alignfull .alignwide,.ast-plain-container.ast-no-sidebar .entry-content .alignwide .alignfull,.ast-page-builder-template.ast-no-sidebar .entry-content .alignwide .alignfull,.ast-plain-container.ast-no-sidebar .entry-content .alignwide .alignwide,.ast-page-builder-template.ast-no-sidebar .entry-content .alignwide .alignwide,.ast-plain-container.ast-no-sidebar .entry-content .wp-block-column .alignfull,.ast-page-builder-template.ast-no-sidebar .entry-content .wp-block-column .alignfull,.ast-plain-container.ast-no-sidebar .entry-content .wp-block-column .alignwide,.ast-page-builder-template.ast-no-sidebar .entry-content .wp-block-column .alignwide {margin-left: auto;margin-right: auto;width: 100%;}[ast-blocks-layout] .wp-block-separator:not(.is-style-dots) {height: 0;}[ast-blocks-layout] .wp-block-separator {margin: 20px auto;}[ast-blocks-layout] .wp-block-separator:not(.is-style-wide):not(.is-style-dots) {max-width: 100px;}[ast-blocks-layout] .wp-block-separator.has-background {padding: 0;}.entry-content[ast-blocks-layout] > * {max-width: var(--wp--custom--ast-content-width-size);margin-left: auto;margin-right: auto;}.entry-content[ast-blocks-layout] > .alignwide {max-width: var(--wp--custom--ast-wide-width-size);}.entry-content[ast-blocks-layout] .alignfull {max-width: none;}.entry-content .wp-block-columns {margin-bottom: 0;}blockquote {margin: 1.5em;border: none;}.wp-block-quote:not(.has-text-align-right):not(.has-text-align-center) {border-left: 5px solid rgba(0,0,0,0.05);}.has-text-align-right > blockquote,blockquote.has-text-align-right {border-right: 5px solid rgba(0,0,0,0.05);}.has-text-align-left > blockquote,blockquote.has-text-align-left {border-left: 5px solid rgba(0,0,0,0.05);}.wp-block-site-tagline,.wp-block-latest-posts .read-more {margin-top: 15px;}.wp-block-loginout p label {display: block;}.wp-block-loginout p:not(.login-remember):not(.login-submit) input {width: 100%;}.wp-block-loginout input:focus {border-color: transparent;}.wp-block-loginout input:focus {outline: thin dotted;}.entry-content .wp-block-media-text .wp-block-media-text__content {padding: 0 0 0 8%;}.entry-content .wp-block-media-text.has-media-on-the-right .wp-block-media-text__content {padding: 0 8% 0 0;}.entry-content .wp-block-media-text.has-background .wp-block-media-text__content {padding: 8%;}.entry-content .wp-block-cover:not([class*="background-color"]) .wp-block-cover__inner-container,.entry-content .wp-block-cover:not([class*="background-color"]) .wp-block-cover-image-text,.entry-content .wp-block-cover:not([class*="background-color"]) .wp-block-cover-text,.entry-content .wp-block-cover-image:not([class*="background-color"]) .wp-block-cover__inner-container,.entry-content .wp-block-cover-image:not([class*="background-color"]) .wp-block-cover-image-text,.entry-content .wp-block-cover-image:not([class*="background-color"]) .wp-block-cover-text {color: var(--ast-global-color-5);}.wp-block-loginout .login-remember input {width: 1.1rem;height: 1.1rem;margin: 0 5px 4px 0;vertical-align: middle;}.wp-block-latest-posts > li > *:first-child,.wp-block-latest-posts:not(.is-grid) > li:first-child {margin-top: 0;}.wp-block-search__inside-wrapper .wp-block-search__input {padding: 0 10px;color: var(--ast-global-color-3);background: var(--ast-global-color-5);border-color: var(--ast-border-color);}.wp-block-latest-posts .read-more {margin-bottom: 1.5em;}.wp-block-search__no-button .wp-block-search__inside-wrapper .wp-block-search__input {padding-top: 5px;padding-bottom: 5px;}.wp-block-latest-posts .wp-block-latest-posts__post-date,.wp-block-latest-posts .wp-block-latest-posts__post-author {font-size: 1rem;}.wp-block-latest-posts > li > *,.wp-block-latest-posts:not(.is-grid) > li {margin-top: 12px;margin-bottom: 12px;}.ast-page-builder-template .entry-content[ast-blocks-layout] > *,.ast-page-builder-template .entry-content[ast-blocks-layout] > .alignfull > * {max-width: none;}.ast-page-builder-template .entry-content[ast-blocks-layout] > .alignwide > * {max-width: var(--wp--custom--ast-wide-width-size);}.ast-page-builder-template .entry-content[ast-blocks-layout] > .inherit-container-width > *,.ast-page-builder-template .entry-content[ast-blocks-layout] > * > *,.entry-content[ast-blocks-layout] > .wp-block-cover .wp-block-cover__inner-container {max-width: var(--wp--custom--ast-content-width-size);margin-left: auto;margin-right: auto;}.entry-content[ast-blocks-layout] .wp-block-cover:not(.alignleft):not(.alignright) {width: auto;}@media(max-width: 1200px) {.ast-separate-container .entry-content > .alignfull,.ast-separate-container .entry-content[ast-blocks-layout] > .alignwide,.ast-plain-container .entry-content[ast-blocks-layout] > .alignwide,.ast-plain-container .entry-content .alignfull {margin-left: calc(-1 * min(var(--ast-container-default-xlg-padding),20px)) ;margin-right: calc(-1 * min(var(--ast-container-default-xlg-padding),20px));}}@media(min-width: 1201px) {.ast-separate-container .entry-content > .alignfull {margin-left: calc(-1 * var(--ast-container-default-xlg-padding) );margin-right: calc(-1 * var(--ast-container-default-xlg-padding) );}.ast-separate-container .entry-content[ast-blocks-layout] > .alignwide,.ast-plain-container .entry-content[ast-blocks-layout] > .alignwide {margin-left: calc(-1 * var(--wp--custom--ast-default-block-left-padding) );margin-right: calc(-1 * var(--wp--custom--ast-default-block-right-padding) );}}@media(min-width: 921px) {.ast-separate-container .entry-content .wp-block-group.alignwide:not(.inherit-container-width) > :where(:not(.alignleft):not(.alignright)),.ast-plain-container .entry-content .wp-block-group.alignwide:not(.inherit-container-width) > :where(:not(.alignleft):not(.alignright)) {max-width: calc( var(--wp--custom--ast-content-width-size) + 80px );}.ast-plain-container.ast-right-sidebar .entry-content[ast-blocks-layout] .alignfull,.ast-plain-container.ast-left-sidebar .entry-content[ast-blocks-layout] .alignfull {margin-left: -60px;margin-right: -60px;}}@media(min-width: 544px) {.entry-content > .alignleft {margin-right: 20px;}.entry-content > .alignright {margin-left: 20px;}}@media (max-width:544px){.wp-block-columns .wp-block-column:not(:last-child){margin-bottom:20px;}.wp-block-latest-posts{margin:0;}}@media( max-width: 600px ) {.entry-content .wp-block-media-text .wp-block-media-text__content,.entry-content .wp-block-media-text.has-media-on-the-right .wp-block-media-text__content {padding: 8% 0 0;}.entry-content .wp-block-media-text.has-background .wp-block-media-text__content {padding: 8%;}}:root .has-ast-global-color-0-color{color:var(--ast-global-color-0);}:root .has-ast-global-color-0-background-color{background-color:var(--ast-global-color-0);}:root .wp-block-button .has-ast-global-color-0-color{color:var(--ast-global-color-0);}:root .wp-block-button .has-ast-global-color-0-background-color{background-color:var(--ast-global-color-0);}:root .has-ast-global-color-1-color{color:var(--ast-global-color-1);}:root .has-ast-global-color-1-background-color{background-color:var(--ast-global-color-1);}:root .wp-block-button .has-ast-global-color-1-color{color:var(--ast-global-color-1);}:root .wp-block-button .has-ast-global-color-1-background-color{background-color:var(--ast-global-color-1);}:root .has-ast-global-color-2-color{color:var(--ast-global-color-2);}:root .has-ast-global-color-2-background-color{background-color:var(--ast-global-color-2);}:root .wp-block-button .has-ast-global-color-2-color{color:var(--ast-global-color-2);}:root .wp-block-button .has-ast-global-color-2-background-color{background-color:var(--ast-global-color-2);}:root .has-ast-global-color-3-color{color:var(--ast-global-color-3);}:root .has-ast-global-color-3-background-color{background-color:var(--ast-global-color-3);}:root .wp-block-button .has-ast-global-color-3-color{color:var(--ast-global-color-3);}:root .wp-block-button .has-ast-global-color-3-background-color{background-color:var(--ast-global-color-3);}:root .has-ast-global-color-4-color{color:var(--ast-global-color-4);}:root .has-ast-global-color-4-background-color{background-color:var(--ast-global-color-4);}:root .wp-block-button .has-ast-global-color-4-color{color:var(--ast-global-color-4);}:root .wp-block-button .has-ast-global-color-4-background-color{background-color:var(--ast-global-color-4);}:root .has-ast-global-color-5-color{color:var(--ast-global-color-5);}:root .has-ast-global-color-5-background-color{background-color:var(--ast-global-color-5);}:root .wp-block-button .has-ast-global-color-5-color{color:var(--ast-global-color-5);}:root .wp-block-button .has-ast-global-color-5-background-color{background-color:var(--ast-global-color-5);}:root .has-ast-global-color-6-color{color:var(--ast-global-color-6);}:root .has-ast-global-color-6-background-color{background-color:var(--ast-global-color-6);}:root .wp-block-button .has-ast-global-color-6-color{color:var(--ast-global-color-6);}:root .wp-block-button .has-ast-global-color-6-background-color{background-color:var(--ast-global-color-6);}:root .has-ast-global-color-7-color{color:var(--ast-global-color-7);}:root .has-ast-global-color-7-background-color{background-color:var(--ast-global-color-7);}:root .wp-block-button .has-ast-global-color-7-color{color:var(--ast-global-color-7);}:root .wp-block-button .has-ast-global-color-7-background-color{background-color:var(--ast-global-color-7);}:root .has-ast-global-color-8-color{color:var(--ast-global-color-8);}:root .has-ast-global-color-8-background-color{background-color:var(--ast-global-color-8);}:root .wp-block-button .has-ast-global-color-8-color{color:var(--ast-global-color-8);}:root .wp-block-button .has-ast-global-color-8-background-color{background-color:var(--ast-global-color-8);}:root{--ast-global-color-0:#2e3182;--ast-global-color-1:#00b8a2;--ast-global-color-2:#2b2e66;--ast-global-color-3:#4B4F58;--ast-global-color-4:#F5F5F5;--ast-global-color-5:#FFFFFF;--ast-global-color-6:#F2F5F7;--ast-global-color-7:#424242;--ast-global-color-8:#000000;}:root {--ast-border-color : var(--ast-global-color-6);}.ast-breadcrumbs .trail-browse,.ast-breadcrumbs .trail-items,.ast-breadcrumbs .trail-items li{display:inline-block;margin:0;padding:0;border:none;background:inherit;text-indent:0;}.ast-breadcrumbs .trail-browse{font-size:inherit;font-style:inherit;font-weight:inherit;color:inherit;}.ast-breadcrumbs .trail-items{list-style:none;}.trail-items li::after{padding:0 0.3em;content:"\00bb";}.trail-items li:last-of-type::after{display:none;}h1,.entry-content h1,h2,.entry-content h2,h3,.entry-content h3,h4,.entry-content h4,h5,.entry-content h5,h6,.entry-content h6{color:#2b2e66;}.entry-title a{color:#2b2e66;}@media (max-width:921px){.ast-builder-grid-row-container.ast-builder-grid-row-tablet-3-firstrow .ast-builder-grid-row > *:first-child,.ast-builder-grid-row-container.ast-builder-grid-row-tablet-3-lastrow .ast-builder-grid-row > *:last-child{grid-column:1 / -1;}}@media (max-width:544px){.ast-builder-grid-row-container.ast-builder-grid-row-mobile-3-firstrow .ast-builder-grid-row > *:first-child,.ast-builder-grid-row-container.ast-builder-grid-row-mobile-3-lastrow .ast-builder-grid-row > *:last-child{grid-column:1 / -1;}}.ast-builder-layout-element[data-section="title_tagline"]{display:flex;}@media (max-width:921px){.ast-header-break-point .ast-builder-layout-element[data-section="title_tagline"]{display:flex;}}@media (max-width:544px){.ast-header-break-point .ast-builder-layout-element[data-section="title_tagline"]{display:flex;}}.ast-builder-menu-1{font-family:inherit;font-weight:inherit;}.ast-builder-menu-1 .sub-menu,.ast-builder-menu-1 .inline-on-mobile .sub-menu{border-top-width:2px;border-bottom-width:0;border-right-width:0;border-left-width:0;border-color:#00b8a2;border-style:solid;border-radius:0;}.ast-builder-menu-1 .main-header-menu > .menu-item > .sub-menu,.ast-builder-menu-1 .main-header-menu > .menu-item > .astra-full-megamenu-wrapper{margin-top:0;}.ast-desktop .ast-builder-menu-1 .main-header-menu > .menu-item > .sub-menu:before,.ast-desktop .ast-builder-menu-1 .main-header-menu > .menu-item > .astra-full-megamenu-wrapper:before{height:calc( 0px + 5px );}.ast-desktop .ast-builder-menu-1 .menu-item .sub-menu .menu-link{border-style:none;}@media (max-width:921px){.ast-header-break-point .ast-builder-menu-1 .menu-item.menu-item-has-children > .ast-menu-toggle{top:0;}.ast-builder-menu-1 .menu-item-has-children > .menu-link:after{content:unset;}}@media (max-width:544px){.ast-header-break-point .ast-builder-menu-1 .menu-item.menu-item-has-children > .ast-menu-toggle{top:0;}}.ast-builder-menu-1{display:flex;}@media (max-width:921px){.ast-header-break-point .ast-builder-menu-1{display:flex;}}@media (max-width:544px){.ast-header-break-point .ast-builder-menu-1{display:flex;}}.site-below-footer-wrap{padding-top:20px;padding-bottom:20px;}.site-below-footer-wrap[data-section="section-below-footer-builder"]{background-color:#eeeeee;;min-height:80px;}.site-below-footer-wrap[data-section="section-below-footer-builder"] .ast-builder-grid-row{max-width:1200px;margin-left:auto;margin-right:auto;}.site-below-footer-wrap[data-section="section-below-footer-builder"] .ast-builder-grid-row,.site-below-footer-wrap[data-section="section-below-footer-builder"] .site-footer-section{align-items:flex-start;}.site-below-footer-wrap[data-section="section-below-footer-builder"].ast-footer-row-inline .site-footer-section{display:flex;margin-bottom:0;}.ast-builder-grid-row-full .ast-builder-grid-row{grid-template-columns:1fr;}@media (max-width:921px){.site-below-footer-wrap[data-section="section-below-footer-builder"].ast-footer-row-tablet-inline .site-footer-section{display:flex;margin-bottom:0;}.site-below-footer-wrap[data-section="section-below-footer-builder"].ast-footer-row-tablet-stack .site-footer-section{display:block;margin-bottom:10px;}.ast-builder-grid-row-container.ast-builder-grid-row-tablet-full .ast-builder-grid-row{grid-template-columns:1fr;}}@media (max-width:544px){.site-below-footer-wrap[data-section="section-below-footer-builder"].ast-footer-row-mobile-inline .site-footer-section{display:flex;margin-bottom:0;}.site-below-footer-wrap[data-section="section-below-footer-builder"].ast-footer-row-mobile-stack .site-footer-section{display:block;margin-bottom:10px;}.ast-builder-grid-row-container.ast-builder-grid-row-mobile-full .ast-builder-grid-row{grid-template-columns:1fr;}}.site-below-footer-wrap[data-section="section-below-footer-builder"]{display:grid;}@media (max-width:921px){.ast-header-break-point .site-below-footer-wrap[data-section="section-below-footer-builder"]{display:grid;}}@media (max-width:544px){.ast-header-break-point .site-below-footer-wrap[data-section="section-below-footer-builder"]{display:grid;}}.ast-footer-copyright{text-align:center;}.ast-footer-copyright {color:#2b2e66;}@media (max-width:921px){.ast-footer-copyright{text-align:center;}}@media (max-width:544px){.ast-footer-copyright{text-align:center;}}.ast-footer-copyright.ast-builder-layout-element{display:flex;}@media (max-width:921px){.ast-header-break-point .ast-footer-copyright.ast-builder-layout-element{display:flex;}}@media (max-width:544px){.ast-header-break-point .ast-footer-copyright.ast-builder-layout-element{display:flex;}}.elementor-widget-heading .elementor-heading-title{margin:0;}.elementor-post.elementor-grid-item.hentry{margin-bottom:0;}.woocommerce div.product .elementor-element.elementor-products-grid .related.products ul.products li.product,.elementor-element .elementor-wc-products .woocommerce[class*='columns-'] ul.products li.product{width:auto;margin:0;float:none;}.elementor-toc__list-wrapper{margin:0;}.ast-left-sidebar .elementor-section.elementor-section-stretched,.ast-right-sidebar .elementor-section.elementor-section-stretched{max-width:100%;left:0 !important;}.elementor-template-full-width .ast-container{display:block;}@media (max-width:544px){.elementor-element .elementor-wc-products .woocommerce[class*="columns-"] ul.products li.product{width:auto;margin:0;}.elementor-element .woocommerce .woocommerce-result-count{float:none;}}.ast-header-break-point .main-header-bar{border-bottom-width:1px;}@media (min-width:922px){.main-header-bar{border-bottom-width:1px;}}.main-header-menu .menu-item, #astra-footer-menu .menu-item, .main-header-bar .ast-masthead-custom-menu-items{-js-display:flex;display:flex;-webkit-box-pack:center;-webkit-justify-content:center;-moz-box-pack:center;-ms-flex-pack:center;justify-content:center;-webkit-box-orient:vertical;-webkit-box-direction:normal;-webkit-flex-direction:column;-moz-box-orient:vertical;-moz-box-direction:normal;-ms-flex-direction:column;flex-direction:column;}.main-header-menu > .menu-item > .menu-link, #astra-footer-menu > .menu-item > .menu-link{height:100%;-webkit-box-align:center;-webkit-align-items:center;-moz-box-align:center;-ms-flex-align:center;align-items:center;-js-display:flex;display:flex;}.ast-header-break-point .main-navigation ul .menu-item .menu-link .icon-arrow:first-of-type svg{top:.2em;margin-top:0px;margin-left:0px;width:.65em;transform:translate(0, -2px) rotateZ(270deg);}.ast-mobile-popup-content .ast-submenu-expanded > .ast-menu-toggle{transform:rotateX(180deg);}.ast-separate-container .blog-layout-1, .ast-separate-container .blog-layout-2, .ast-separate-container .blog-layout-3{background-color:transparent;background-image:none;}.ast-separate-container .ast-article-post{background-color:var(--ast-global-color-5);;background-image:none;;}@media (max-width:921px){.ast-separate-container .ast-article-post{background-color:var(--ast-global-color-5);;background-image:none;;}}@media (max-width:544px){.ast-separate-container .ast-article-post{background-color:var(--ast-global-color-5);;background-image:none;;}}.ast-separate-container .ast-article-single:not(.ast-related-post), .ast-separate-container .comments-area .comment-respond,.ast-separate-container .comments-area .ast-comment-list li, .ast-separate-container .ast-woocommerce-container, .ast-separate-container .error-404, .ast-separate-container .no-results, .single.ast-separate-container .site-main .ast-author-meta, .ast-separate-container .related-posts-title-wrapper, .ast-separate-container.ast-two-container #secondary .widget,.ast-separate-container .comments-count-wrapper, .ast-box-layout.ast-plain-container .site-content,.ast-padded-layout.ast-plain-container .site-content, .ast-separate-container .comments-area .comments-title{background-color:var(--ast-global-color-5);;background-image:none;;}@media (max-width:921px){.ast-separate-container .ast-article-single:not(.ast-related-post), .ast-separate-container .comments-area .comment-respond,.ast-separate-container .comments-area .ast-comment-list li, .ast-separate-container .ast-woocommerce-container, .ast-separate-container .error-404, .ast-separate-container .no-results, .single.ast-separate-container .site-main .ast-author-meta, .ast-separate-container .related-posts-title-wrapper, .ast-separate-container.ast-two-container #secondary .widget,.ast-separate-container .comments-count-wrapper, .ast-box-layout.ast-plain-container .site-content,.ast-padded-layout.ast-plain-container .site-content, .ast-separate-container .comments-area .comments-title{background-color:var(--ast-global-color-5);;background-image:none;;}}@media (max-width:544px){.ast-separate-container .ast-article-single:not(.ast-related-post), .ast-separate-container .comments-area .comment-respond,.ast-separate-container .comments-area .ast-comment-list li, .ast-separate-container .ast-woocommerce-container, .ast-separate-container .error-404, .ast-separate-container .no-results, .single.ast-separate-container .site-main .ast-author-meta, .ast-separate-container .related-posts-title-wrapper, .ast-separate-container.ast-two-container #secondary .widget,.ast-separate-container .comments-count-wrapper, .ast-box-layout.ast-plain-container .site-content,.ast-padded-layout.ast-plain-container .site-content, .ast-separate-container .comments-area .comments-title{background-color:var(--ast-global-color-5);;background-image:none;;}}.ast-plain-container, .ast-page-builder-template{background-color:var(--ast-global-color-5);;background-image:none;;}@media (max-width:921px){.ast-plain-container, .ast-page-builder-template{background-color:var(--ast-global-color-5);;background-image:none;;}}@media (max-width:544px){.ast-plain-container, .ast-page-builder-template{background-color:var(--ast-global-color-5);;background-image:none;;}}.ast-mobile-header-content > *,.ast-desktop-header-content > * {padding: 10px 0;height: auto;}.ast-mobile-header-content > *:first-child,.ast-desktop-header-content > *:first-child {padding-top: 10px;}.ast-mobile-header-content > .ast-builder-menu,.ast-desktop-header-content > .ast-builder-menu {padding-top: 0;}.ast-mobile-header-content > *:last-child,.ast-desktop-header-content > *:last-child {padding-bottom: 0;}.ast-mobile-header-content .ast-search-menu-icon.ast-inline-search label,.ast-desktop-header-content .ast-search-menu-icon.ast-inline-search label {width: 100%;}.ast-desktop-header-content .main-header-bar-navigation .ast-submenu-expanded > .ast-menu-toggle::before {transform: rotateX(180deg);}#ast-desktop-header .ast-desktop-header-content,.ast-mobile-header-content .ast-search-icon,.ast-desktop-header-content .ast-search-icon,.ast-mobile-header-wrap .ast-mobile-header-content,.ast-main-header-nav-open.ast-popup-nav-open .ast-mobile-header-wrap .ast-mobile-header-content,.ast-main-header-nav-open.ast-popup-nav-open .ast-desktop-header-content {display: none;}.ast-main-header-nav-open.ast-header-break-point #ast-desktop-header .ast-desktop-header-content,.ast-main-header-nav-open.ast-header-break-point .ast-mobile-header-wrap .ast-mobile-header-content {display: block;}.ast-desktop .ast-desktop-header-content .astra-menu-animation-slide-up > .menu-item > .sub-menu,.ast-desktop .ast-desktop-header-content .astra-menu-animation-slide-up > .menu-item .menu-item > .sub-menu,.ast-desktop .ast-desktop-header-content .astra-menu-animation-slide-down > .menu-item > .sub-menu,.ast-desktop .ast-desktop-header-content .astra-menu-animation-slide-down > .menu-item .menu-item > .sub-menu,.ast-desktop .ast-desktop-header-content .astra-menu-animation-fade > .menu-item > .sub-menu,.ast-desktop .ast-desktop-header-content .astra-menu-animation-fade > .menu-item .menu-item > .sub-menu {opacity: 1;visibility: visible;}.ast-hfb-header.ast-default-menu-enable.ast-header-break-point .ast-mobile-header-wrap .ast-mobile-header-content .main-header-bar-navigation {width: unset;margin: unset;}.ast-mobile-header-content.content-align-flex-end .main-header-bar-navigation .menu-item-has-children > .ast-menu-toggle,.ast-desktop-header-content.content-align-flex-end .main-header-bar-navigation .menu-item-has-children > .ast-menu-toggle {left: calc( 20px - 0.907em);}.ast-mobile-header-content .ast-search-menu-icon,.ast-mobile-header-content .ast-search-menu-icon.slide-search,.ast-desktop-header-content .ast-search-menu-icon,.ast-desktop-header-content .ast-search-menu-icon.slide-search {width: 100%;position: relative;display: block;right: auto;transform: none;}.ast-mobile-header-content .ast-search-menu-icon.slide-search .search-form,.ast-mobile-header-content .ast-search-menu-icon .search-form,.ast-desktop-header-content .ast-search-menu-icon.slide-search .search-form,.ast-desktop-header-content .ast-search-menu-icon .search-form {right: 0;visibility: visible;opacity: 1;position: relative;top: auto;transform: none;padding: 0;display: block;overflow: hidden;}.ast-mobile-header-content .ast-search-menu-icon.ast-inline-search .search-field,.ast-mobile-header-content .ast-search-menu-icon .search-field,.ast-desktop-header-content .ast-search-menu-icon.ast-inline-search .search-field,.ast-desktop-header-content .ast-search-menu-icon .search-field {width: 100%;padding-right: 5.5em;}.ast-mobile-header-content .ast-search-menu-icon .search-submit,.ast-desktop-header-content .ast-search-menu-icon .search-submit {display: block;position: absolute;height: 100%;top: 0;right: 0;padding: 0 1em;border-radius: 0;}.ast-hfb-header.ast-default-menu-enable.ast-header-break-point .ast-mobile-header-wrap .ast-mobile-header-content .main-header-bar-navigation ul .sub-menu .menu-link {padding-left: 30px;}.ast-hfb-header.ast-default-menu-enable.ast-header-break-point .ast-mobile-header-wrap .ast-mobile-header-content .main-header-bar-navigation .sub-menu .menu-item .menu-item .menu-link {padding-left: 40px;}.ast-mobile-popup-drawer.active .ast-mobile-popup-inner{background-color:#ffffff;;}.ast-mobile-header-wrap .ast-mobile-header-content, .ast-desktop-header-content{background-color:#ffffff;;}.ast-mobile-popup-content > *, .ast-mobile-header-content > *, .ast-desktop-popup-content > *, .ast-desktop-header-content > *{padding-top:0;padding-bottom:0;}.content-align-flex-start .ast-builder-layout-element{justify-content:flex-start;}.content-align-flex-start .main-header-menu{text-align:left;}.ast-mobile-popup-drawer.active .menu-toggle-close{color:#3a3a3a;}.ast-mobile-header-wrap .ast-primary-header-bar,.ast-primary-header-bar .site-primary-header-wrap{min-height:80px;}.ast-desktop .ast-primary-header-bar .main-header-menu > .menu-item{line-height:80px;}@media (max-width:921px){#masthead .ast-mobile-header-wrap .ast-primary-header-bar,#masthead .ast-mobile-header-wrap .ast-below-header-bar{padding-left:20px;padding-right:20px;}}.ast-header-break-point .ast-primary-header-bar{border-bottom-width:1px;border-bottom-color:#eaeaea;border-bottom-style:solid;}@media (min-width:922px){.ast-primary-header-bar{border-bottom-width:1px;border-bottom-color:#eaeaea;border-bottom-style:solid;}}.ast-primary-header-bar{background-color:#ffffff;;}.ast-primary-header-bar{display:block;}@media (max-width:921px){.ast-header-break-point .ast-primary-header-bar{display:grid;}}@media (max-width:544px){.ast-header-break-point .ast-primary-header-bar{display:grid;}}[data-section="section-header-mobile-trigger"] .ast-button-wrap .ast-mobile-menu-trigger-minimal{color:#00b8a2;border:none;background:transparent;}[data-section="section-header-mobile-trigger"] .ast-button-wrap .mobile-menu-toggle-icon .ast-mobile-svg{width:20px;height:20px;fill:#00b8a2;}[data-section="section-header-mobile-trigger"] .ast-button-wrap .mobile-menu-wrap .mobile-menu{color:#00b8a2;}.ast-builder-menu-mobile .main-navigation .menu-item > .menu-link{font-family:inherit;font-weight:inherit;}.ast-builder-menu-mobile .main-navigation .menu-item.menu-item-has-children > .ast-menu-toggle{top:0;}.ast-builder-menu-mobile .main-navigation .menu-item-has-children > .menu-link:after{content:unset;}.ast-hfb-header .ast-builder-menu-mobile .main-header-menu, .ast-hfb-header .ast-builder-menu-mobile .main-navigation .menu-item .menu-link, .ast-hfb-header .ast-builder-menu-mobile .main-navigation .menu-item .sub-menu .menu-link{border-style:none;}.ast-builder-menu-mobile .main-navigation .menu-item.menu-item-has-children > .ast-menu-toggle{top:0;}@media (max-width:921px){.ast-builder-menu-mobile .main-navigation .menu-item.menu-item-has-children > .ast-menu-toggle{top:0;}.ast-builder-menu-mobile .main-navigation .menu-item-has-children > .menu-link:after{content:unset;}}@media (max-width:544px){.ast-builder-menu-mobile .main-navigation .menu-item.menu-item-has-children > .ast-menu-toggle{top:0;}}.ast-builder-menu-mobile .main-navigation{display:block;}@media (max-width:921px){.ast-header-break-point .ast-builder-menu-mobile .main-navigation{display:block;}}@media (max-width:544px){.ast-header-break-point .ast-builder-menu-mobile .main-navigation{display:block;}}:root{--e-global-color-astglobalcolor0:#2e3182;--e-global-color-astglobalcolor1:#00b8a2;--e-global-color-astglobalcolor2:#2b2e66;--e-global-color-astglobalcolor3:#4B4F58;--e-global-color-astglobalcolor4:#F5F5F5;--e-global-color-astglobalcolor5:#FFFFFF;--e-global-color-astglobalcolor6:#F2F5F7;--e-global-color-astglobalcolor7:#424242;--e-global-color-astglobalcolor8:#000000;}
+</style>
+<link rel='stylesheet' id='astra-google-fonts-css' href='https://fonts.googleapis.com/css?family=Open+Sans%3A400%2C&#038;display=fallback&#038;ver=3.9.2' media='all' />
+<link rel='stylesheet' id='wpml-legacy-horizontal-list-0-css' href='https://semy.com.my/wp-content/plugins/sitepress-multilingual-cms/templates/language-switchers/legacy-list-horizontal/style.min.css?ver=510000' media='all' />
+<link rel='stylesheet' id='e-sticky-css' href='https://semy.com.my/wp-content/plugins/elementor-pro/assets/css/modules/sticky.min.css?ver=3.35.1' media='all' />
+<link rel='stylesheet' id='elementor-icons-css' href='https://semy.com.my/wp-content/plugins/elementor/assets/lib/eicons/css/elementor-icons.min.css?ver=5.47.0' media='all' />
+<link rel='stylesheet' id='elementor-frontend-css' href='https://semy.com.my/wp-content/plugins/elementor/assets/css/frontend.min.css?ver=3.35.1' media='all' />
+<link rel='stylesheet' id='elementor-post-5-css' href='https://semy.com.my/wp-content/uploads/elementor/css/post-5.css?ver=1791733152' media='all' />
+<link rel='stylesheet' id='font-awesome-5-all-css' href='https://semy.com.my/wp-content/plugins/elementor/assets/lib/font-awesome/css/all.min.css?ver=3.35.1' media='all' />
+<link rel='stylesheet' id='font-awesome-4-shim-css' href='https://semy.com.my/wp-content/plugins/elementor/assets/lib/font-awesome/css/v4-shims.min.css?ver=3.35.1' media='all' />
+<link rel='stylesheet' id='e-animation-fadeInLeft-css' href='https://semy.com.my/wp-content/plugins/elementor/assets/lib/animations/styles/fadeInLeft.min.css?ver=3.35.1' media='all' />
+<link rel='stylesheet' id='widget-heading-css' href='https://semy.com.my/wp-content/plugins/elementor/assets/css/widget-heading.min.css?ver=3.35.1' media='all' />
+<link rel='stylesheet' id='e-animation-zoomIn-css' href='https://semy.com.my/wp-content/plugins/elementor/assets/lib/animations/styles/zoomIn.min.css?ver=3.35.1' media='all' />
+<link rel='stylesheet' id='e-animation-fadeInUp-css' href='https://semy.com.my/wp-content/plugins/elementor/assets/lib/animations/styles/fadeInUp.min.css?ver=3.35.1' media='all' />
+<link rel='stylesheet' id='e-animation-fadeInRight-css' href='https://semy.com.my/wp-content/plugins/elementor/assets/lib/animations/styles/fadeInRight.min.css?ver=3.35.1' media='all' />
+<link rel='stylesheet' id='e-animation-fadeIn-css' href='https://semy.com.my/wp-content/plugins/elementor/assets/lib/animations/styles/fadeIn.min.css?ver=3.35.1' media='all' />
+<link rel='stylesheet' id='widget-image-css' href='https://semy.com.my/wp-content/plugins/elementor/assets/css/widget-image.min.css?ver=3.35.1' media='all' />
+<link rel='stylesheet' id='elementor-post-44-css' href='https://semy.com.my/wp-content/uploads/elementor/css/post-44.css?ver=1792390862' media='all' />
+<link rel='stylesheet' id='elementor-post-15-css' href='https://semy.com.my/wp-content/uploads/elementor/css/post-15.css?ver=1791733152' media='all' />
+<link rel='stylesheet' id='elementor-post-190-css' href='https://semy.com.my/wp-content/uploads/elementor/css/post-190.css?ver=1791733152' media='all' />
+<link rel='stylesheet' id='astra-child-theme-css-css' href='https://semy.com.my/wp-content/themes/astra-child/style.css?ver=1.0.0' media='all' />
+<link rel='stylesheet' id='multiselect-css-css' href='https://semy.com.my/wp-content/themes/astra-child/assets/js/multiselect/jquery.multiselect.css' media='all' />
+<link rel='stylesheet' id='nice-select-css-css' href='https://semy.com.my/wp-content/themes/astra-child/assets/js/niceselect/css/nice-select.css?v=2' media='all' />
+<link rel='stylesheet' id='highcharts-css-css' href='https://semy.com.my/wp-content/themes/astra-child/assets/css/chart/highcharts.css' media='all' />
+<link rel='stylesheet' id='semy-css-9-css' href='https://semy.com.my/wp-content/themes/astra-child/assets/css/semy5.css?ver=1796131596' media='all' />
+<link rel='stylesheet' id='semy-css-10-css' href='https://semy.com.my/wp-content/themes/astra-child/assets/css/semy-media5.css?ver=1796131596' media='all' />
+<link rel='stylesheet' id='semy-css-7-css' href='https://semy.com.my/wp-content/themes/astra-child/assets/css/semy4.css?ver=1796131596' media='all' />
+<link rel='stylesheet' id='semy-css-8-css' href='https://semy.com.my/wp-content/themes/astra-child/assets/css/semy-media4.css?ver=1796131596' media='all' />
+<link rel='stylesheet' id='semy-css-5-css' href='https://semy.com.my/wp-content/themes/astra-child/assets/css/semy3.css?ver=1796131596' media='all' />
+<link rel='stylesheet' id='semy-css-6-css' href='https://semy.com.my/wp-content/themes/astra-child/assets/css/semy-media3.css?ver=1796131596' media='all' />
+<link rel='stylesheet' id='semy-css-3-css' href='https://semy.com.my/wp-content/themes/astra-child/assets/css/semy2.css?ver=1796131596' media='all' />
+<link rel='stylesheet' id='semy-css-4-css' href='https://semy.com.my/wp-content/themes/astra-child/assets/css/semy-media2.css?ver=1796131596' media='all' />
+<link rel='stylesheet' id='semy-css-1-css' href='https://semy.com.my/wp-content/themes/astra-child/assets/css/semy1.css?ver=1796131596' media='all' />
+<link rel='stylesheet' id='semy-css-2-css' href='https://semy.com.my/wp-content/themes/astra-child/assets/css/semy-media1.css?ver=1796131596' media='all' />
+<link rel='stylesheet' id='semy-tujuan-perusahaan-sosial-css-css' href='https://semy.com.my/wp-content/themes/astra-child/assets/css/semy-tps.css?ver=1796131596' media='all' />
+<link rel='stylesheet' id='tooltips-css-css' href='https://semy.com.my/wp-content/themes/astra-child/assets/js/tooltipster/css/tooltipster.bundle.min.css' media='all' />
+<link rel='stylesheet' id='fancybox-css-css' href='https://semy.com.my/wp-content/themes/astra-child/assets/js/fancybox/fancybox.css' media='all' />
+<link rel='stylesheet' id='datetimepicker-min-css-css' href='https://semy.com.my/wp-content/themes/astra-child/assets/boostrap/bootstrap-datetimepicker.min.css' media='all' />
+<link rel='stylesheet' id='datetimepicker-standalone-css-css' href='https://semy.com.my/wp-content/themes/astra-child/assets/boostrap/bootstrap-datetimepicker-standalone.css' media='all' />
+<link rel='stylesheet' id='datatable-css-css' href='https://semy.com.my/wp-content/themes/astra-child/assets/library/DataTables/datatables.min.css' media='all' />
+<link rel='stylesheet' id='semy2024-css-1-css' href='https://semy.com.my/wp-content/themes/astra-child/assets/css/semy2024-1.css?ver=1796131596' media='all' />
+<link rel='stylesheet' id='semy2024-css-2-css' href='https://semy.com.my/wp-content/themes/astra-child/assets/css/semy2024-2.css?ver=1796131596' media='all' />
+<link rel='stylesheet' id='elementor-gf-opensans-css' href='https://fonts.googleapis.com/css?family=Open+Sans:100,100italic,200,200italic,300,300italic,400,400italic,500,500italic,600,600italic,700,700italic,800,800italic,900,900italic&#038;display=auto' media='all' />
+<script id="wpml-cookie-js-extra">
+var wpml_cookies = {"wp-wpml_current_language":{"value":"ms","expires":"Wed, 02 Dec 2026 13:26:35 GMT","path":"\/"}};
+</script>
+<script src="https://semy.com.my/wp-content/plugins/sitepress-multilingual-cms/res/js/cookies/language-cookie.js?ver=510000" id="wpml-cookie-js" defer data-wp-strategy="defer"></script>
+<!--[if IE]>
+<script src="https://semy.com.my/wp-content/themes/astra/assets/js/minified/flexibility.min.js?ver=3.9.2" id="astra-flexibility-js"></script>
+<script id="astra-flexibility-js-after">
+flexibility(document.documentElement);
+</script>
+<![endif]-->
+<script src="https://semy.com.my/wp-includes/js/dist/vendor/react.min.js?ver=18.3.1" id="react-js"></script>
+<script src="https://semy.com.my/wp-includes/js/dist/vendor/react-jsx-runtime.min.js?ver=18.3.1" id="react-jsx-runtime-js"></script>
+<script src="https://semy.com.my/wp-includes/js/dist/autop.min.js?ver=9fb50649848277dd318d" id="wp-autop-js"></script>
+<script src="https://semy.com.my/wp-includes/js/dist/blob.min.js?ver=9113eed771d446f4a556" id="wp-blob-js"></script>
+<script src="https://semy.com.my/wp-includes/js/dist/block-serialization-default-parser.min.js?ver=051b89cd335656a56d4e" id="wp-block-serialization-default-parser-js"></script>
+<script src="https://semy.com.my/wp-includes/js/dist/hooks.min.js?ver=2810c76e705dd1a53b18" id="wp-hooks-js"></script>
+<script src="https://semy.com.my/wp-includes/js/dist/deprecated.min.js?ver=e1f84915c5e8ae38964c" id="wp-deprecated-js"></script>
+<script src="https://semy.com.my/wp-includes/js/dist/dom.min.js?ver=4ecffbffba91b10c5c7a" id="wp-dom-js"></script>
+<script src="https://semy.com.my/wp-includes/js/dist/vendor/react-dom.min.js?ver=18.3.1" id="react-dom-js"></script>
+<script src="https://semy.com.my/wp-includes/js/dist/escape-html.min.js?ver=6561a406d2d232a6fbd2" id="wp-escape-html-js"></script>
+<script src="https://semy.com.my/wp-includes/js/dist/element.min.js?ver=cb762d190aebbec25b27" id="wp-element-js"></script>
+<script src="https://semy.com.my/wp-includes/js/dist/is-shallow-equal.min.js?ver=e0f9f1d78d83f5196979" id="wp-is-shallow-equal-js"></script>
+<script src="https://semy.com.my/wp-includes/js/dist/i18n.min.js?ver=5e580eb46a90c2b997e6" id="wp-i18n-js"></script>
+<script id="wp-i18n-js-after">
+wp.i18n.setLocaleData( { 'text direction\u0004ltr': [ 'ltr' ] } );
+</script>
+<script id="wp-keycodes-js-translations">
+( function( domain, translations ) {
+	var localeData = translations.locale_data[ domain ] || translations.locale_data.messages;
+	localeData[""].domain = domain;
+	wp.i18n.setLocaleData( localeData, domain );
+} )( "default", {"translation-revision-date":"2022-10-14 06:23:42+0000","generator":"WPML String Translation 3.2.2","domain":"messages","locale_data":{"messages":{"":{"domain":"messages","plural-forms":"nplurals=2; plural=n != 1;","lang":"ms_MY"},"Backtick":["Tanda belakang"],"Period":["Noktah"],"Comma":["Koma"]}}} );
+</script>
+<script src="https://semy.com.my/wp-includes/js/dist/keycodes.min.js?ver=034ff647a54b018581d3" id="wp-keycodes-js"></script>
+<script src="https://semy.com.my/wp-includes/js/dist/priority-queue.min.js?ver=9c21c957c7e50ffdbf48" id="wp-priority-queue-js"></script>
+<script src="https://semy.com.my/wp-includes/js/dist/compose.min.js?ver=b8d54449305350b51869" id="wp-compose-js"></script>
+<script src="https://semy.com.my/wp-includes/js/dist/private-apis.min.js?ver=17a2e640b653d742da6e" id="wp-private-apis-js"></script>
+<script src="https://semy.com.my/wp-includes/js/dist/redux-routine.min.js?ver=a0a172871afaeb261566" id="wp-redux-routine-js"></script>
+<script src="https://semy.com.my/wp-includes/js/dist/data.min.js?ver=7c62e39de0308c73d50c" id="wp-data-js"></script>
+<script id="wp-data-js-after">
+( function() {
+	var userId = 0;
+	var storageKey = "WP_DATA_USER_" + userId;
+	wp.data
+		.use( wp.data.plugins.persistence, { storageKey: storageKey } );
+} )();
+</script>
+<script src="https://semy.com.my/wp-includes/js/dist/html-entities.min.js?ver=2cd3358363e0675638fb" id="wp-html-entities-js"></script>
+<script src="https://semy.com.my/wp-includes/js/dist/dom-ready.min.js?ver=f77871ff7694fffea381" id="wp-dom-ready-js"></script>
+<script id="wp-a11y-js-translations">
+( function( domain, translations ) {
+	var localeData = translations.locale_data[ domain ] || translations.locale_data.messages;
+	localeData[""].domain = domain;
+	wp.i18n.setLocaleData( localeData, domain );
+} )( "default", {"translation-revision-date":"2022-10-14 06:23:42+0000","generator":"WPML String Translation 3.2.2","domain":"messages","locale_data":{"messages":{"":{"domain":"messages","plural-forms":"nplurals=2; plural=n != 1;","lang":"ms_MY"},"Notifications":["Pemberitahuan"]}}} );
+</script>
+<script src="https://semy.com.my/wp-includes/js/dist/a11y.min.js?ver=d90eebea464f6c09bfd5" id="wp-a11y-js"></script>
+<script src="https://semy.com.my/wp-includes/js/dist/rich-text.min.js?ver=4021b9e4e9ef4d3cd868" id="wp-rich-text-js"></script>
+<script src="https://semy.com.my/wp-includes/js/dist/shortcode.min.js?ver=b7747eee0efafd2f0c3b" id="wp-shortcode-js"></script>
+<script id="wp-blocks-js-translations">
+( function( domain, translations ) {
+	var localeData = translations.locale_data[ domain ] || translations.locale_data.messages;
+	localeData[""].domain = domain;
+	wp.i18n.setLocaleData( localeData, domain );
+} )( "default", {"translation-revision-date":"2022-10-14 06:23:42+0000","generator":"WPML String Translation 3.2.2","domain":"messages","locale_data":{"messages":{"":{"domain":"messages","plural-forms":"nplurals=2; plural=n != 1;","lang":"ms_MY"},"Embeds":["Benaman"],"%1$s Block. %2$s":["Blok %1$s. %2$s"],"%1$s Block. Column %2$d":["Blok %1$s. Lajur %2$d"],"%1$s Block. Column %2$d. %3$s":["Blok %1$s. Lajur %2$d. %3$s"],"%1$s Block. Row %2$d":["Blok %1$s. Baris %2$d"],"%1$s Block. Row %2$d. %3$s":["Blok %1$s. Baris %2$d. %3$s"],"%s Block":["Blok %s"],"Reusable blocks":["Blok boleh diguna semula"],"Media":["Media"],"Text":["Teks"],"Widgets":["Widget"]}}} );
+</script>
+<script src="https://semy.com.my/wp-includes/js/dist/blocks.min.js?ver=0d232d232463200f5cfd" id="wp-blocks-js"></script>
+<script src="https://semy.com.my/wp-includes/js/dist/url.min.js?ver=36ae0e4dd9043bb8749b" id="wp-url-js"></script>
+<script id="wp-api-fetch-js-translations">
+( function( domain, translations ) {
+	var localeData = translations.locale_data[ domain ] || translations.locale_data.messages;
+	localeData[""].domain = domain;
+	wp.i18n.setLocaleData( localeData, domain );
+} )( "default", {"translation-revision-date":"2022-10-14 06:23:42+0000","generator":"WPML String Translation 3.2.2","domain":"messages","locale_data":{"messages":{"":{"domain":"messages","plural-forms":"nplurals=2; plural=n != 1;","lang":"ms_MY"},"You are probably offline.":["Anda mungkin di luar talian."],"The response is not a valid JSON response.":["Gerak balas bukanlah gerak balas JSON yang sah."],"Media upload failed. If this is a photo or a large image, please scale it down and try again.":["Muat naik media gagal. Jika ini adalah gambar atau imej yang besar, sila kecilkan dan cuba semula."],"An unknown error occurred.":["Ralat yang tidak diketahui berlaku."]}}} );
+</script>
+<script src="https://semy.com.my/wp-includes/js/dist/api-fetch.min.js?ver=4c185334c5ec26e149cc" id="wp-api-fetch-js"></script>
+<script id="wp-api-fetch-js-after">
+wp.apiFetch.use( wp.apiFetch.createRootURLMiddleware( "https://semy.com.my/wp-json/" ) );
+wp.apiFetch.nonceMiddleware = wp.apiFetch.createNonceMiddleware( "b4dc57fc2d" );
+wp.apiFetch.use( wp.apiFetch.nonceMiddleware );
+wp.apiFetch.use( wp.apiFetch.mediaUploadMiddleware );
+wp.apiFetch.nonceEndpoint = "https://semy.com.my/wp-admin/admin-ajax.php?action=rest-nonce";
+</script>
+<script src="https://semy.com.my/wp-includes/js/dist/vendor/moment.min.js?ver=2.29.4" id="moment-js"></script>
+<script id="moment-js-after">
+moment.updateLocale( 'ms_MY', {"months":["Januari","Februari","Mac","April","Mei","Jun","Julai","Ogos","September","Oktober","November","Disember"],"monthsShort":["Jan","Feb","Mac","Apr","Mei","Jun","Jul","Ogo","Sep","Okt","Nov","Dis"],"weekdays":["Ahad","Isnin","Selasa","Rabu","Khamis","Jumaat","Sabtu"],"weekdaysShort":["Aha","Isn","Sel","Rab","Kha","Jum","Sab"],"week":{"dow":1},"longDateFormat":{"LT":"g:i a","LTS":null,"L":null,"LL":"F j, Y","LLL":"F j, Y g:i a","LLLL":null}} );
+</script>
+<script src="https://semy.com.my/wp-includes/js/dist/date.min.js?ver=aaca6387d1cf924acc51" id="wp-date-js"></script>
+<script id="wp-date-js-after">
+wp.date.setSettings( {"l10n":{"locale":"ms_MY","months":["Januari","Februari","Mac","April","Mei","Jun","Julai","Ogos","September","Oktober","November","Disember"],"monthsShort":["Jan","Feb","Mac","Apr","Mei","Jun","Jul","Ogo","Sep","Okt","Nov","Dis"],"weekdays":["Ahad","Isnin","Selasa","Rabu","Khamis","Jumaat","Sabtu"],"weekdaysShort":["Aha","Isn","Sel","Rab","Kha","Jum","Sab"],"meridiem":{"am":"am","pm":"pm","AM":"AM","PM":"PM"},"relative":{"future":"%s dari sekarang","past":"%s yang lalu","s":"a second","ss":"%d seconds","m":"a minute","mm":"%d minutes","h":"an hour","hh":"%d hours","d":"a day","dd":"%d days","M":"a month","MM":"%d months","y":"a year","yy":"%d years"},"startOfWeek":1},"formats":{"time":"g:i a","date":"F j, Y","datetime":"F j, Y g:i a","datetimeAbbreviated":"M j, Y g:i a"},"timezone":{"offset":8,"offsetFormatted":"8","string":"","abbr":""}} );
+</script>
+<script src="https://semy.com.my/wp-includes/js/dist/primitives.min.js?ver=aef2543ab60c8c9bb609" id="wp-primitives-js"></script>
+<script src="https://semy.com.my/wp-includes/js/dist/warning.min.js?ver=ed7c8b0940914f4fe44b" id="wp-warning-js"></script>
+<script id="wp-components-js-translations">
+( function( domain, translations ) {
+	var localeData = translations.locale_data[ domain ] || translations.locale_data.messages;
+	localeData[""].domain = domain;
+	wp.i18n.setLocaleData( localeData, domain );
+} )( "default", {"translation-revision-date":"2022-10-14 06:26:23+0000","generator":"WPML String Translation 3.2.2","domain":"messages","locale_data":{"messages":{"":{"domain":"messages","plural-forms":"nplurals=2; plural=n != 1;","lang":"ms_MY"},"Type":["Jenis"],"All":["Semua"],"Custom":["Tersuai"],"Hours":["Waktu"],"Item added.":["Butir ditambah."],"%1$s (%2$s of %3$s)":["%1$s (%2$s daripada %3$s)"],"%d result found, use up and down arrow keys to navigate.":["%d keputusan dijumpai, gunakan kekunci anak panah atas dan bawah untuk navigasi."],"A \u2192 Z":["A \t Z"],"Color value in HSLA":["Nilai warna dalam HSLA"],"Color value in RGBA":["Nilai warna dalam RGBA"],"Z \u2192 A":["Z \u2192 A"],"Vertical pos.":["Kedudukan menegak"],"Use your arrow keys to change the base color. Move up to lighten the color, down to darken, left to decrease saturation, and right to increase saturation.":["Gunakan kekunci anak panah anda untuk menukar warna dasar. Gerakkan ke atas untuk menerangkan warna, ke bawah untuk menggelapkan, kiri untuk mengurangkan ketepuan, dan kanan untuk meningkatkan ketepuan. "],"Use your left or right arrow keys or drag and drop with the mouse to change the gradient position. Press the button to change the color or remove the control point.":["Gunakan kekunci anak panah kiri atau kanan anda, atau tarik dan lepas menggunakan tetikus untuk menukar kedudukan gradien. Tekan butang untuk menukar warna atau membuang titik kawalan."],"Unlink Sides":["Nyahpaut Tepian"],"Up and Down Arrows":["Anak Panah Atas dan Bawah"],"Top Center":["Atas Tengah"],"Small":["Kecil"],"Separate with commas or the Enter key.":["Pisahkan dengan koma atau kekunci Enter."],"Separate with commas, spaces, or the Enter key.":["Pisahkan dengan koma, ruang, atau kekunci Enter."],"Select the date in focus.":["Piih tarikh dalam fokus."],"RGB mode active":["Mod RGB aktif"],"Reset":["Tetapkan Semula"],"Remove Control Point":["Buang Titik Kawalan"],"Remove item":["Buang butir"],"Radial Gradient":["Gradien Pusaran"],"Preset size":["Saiz pratetapan"],"PgUp\/PgDn":["PgUp\/PgDn"],"Page Up and Page Down":["Page Up dan Page Down"],"Page %1$d of %2$d":["Halaman %1$d daripada %2$d"],"Order by":["Atur mengikut"],"Oldest to newest":["Paling lama ke paling baharu"],"Number of items":["Bilangan butiran"],"No results.":["Tiada keputusan."],"Newest to oldest":["Paling baharu ke paling lama"],"Navigating with a keyboard":["Mengemudi dengan papan kunci"],"Move the arrow left or right to change hue.":["Alih anak panah ke kiri atau kanan untuk menukar rona."],"Move backward (left) or forward (right) by one day.":["Alih ke belakang (kiri) atau ke hadapan (kanan) sebanyak sehari."],"Move backward (PgUp) or forward (PgDn) by one month.":["Alih ke belakang (PgUp) atau ke hadapan (PgDn) sebanyak sebulan."],"Move backward (up) or forward (down) by one week.":["Alih ke belakang (atas) atau ke hadapan (bawah) sebanyak seminggu."],"Mixed":["Bercampur"],"Minutes":["Minit"],"Link Sides":["Tepian Pautan"],"Linear Gradient":["Gradien Linear"],"Left and Right Arrows":["Anak Panah Kiri dan Kanan"],"Item removed.":["Butir dibuang."],"Hue value in degrees, from 0 to 359.":["Nilai rona, dari 0 ke 359."],"Hue\/saturation\/lightness mode active":["Rona\/ketepuan\/keterangan mod adalah aktif"],"Home and End":["Utama dan Tamat"],"Home\/End":["Utama\/Tamat"],"Horizontal pos.":["Kedudukan mendatar"],"Hex color mode active":["Mod warna hex adalah aktif"],"Guide controls":["Kawalan panduan"],"Go to the first (home) or last (end) day of a week.":["Pergi ke hari pertama (home) atau terakhir (end) sesuatu minggu."],"Gradient code: %s":["Kod gradien: %s"],"Gradient control point at position %1$s with color code %2$s.":["Titik kawalan gradien pada kedudukan %1$s dengan kod warna %2$s."],"Gradient: %s":["Gradien: %s"],"Font size":["Saiz fon"],"Finish":["Habis"],"Extra Large":["Lebih Besar"],"Add item":["Tambah butir"],"Alignment Matrix Control":["Kawalan Matriks Penjajaran"],"Alpha value, from 0 (transparent) to 1 (fully opaque).":["Nilai alpha, dari 0 (lut sinar) ke 1 (legap sepenuhnya)."],"Angle":["Sudut"],"Bottom Center":["Bawah Tengah"],"Box Control":["Kawalan Kotak"],"Calendar Help":["Bantuan Kalendar"],"Category":["Kategori"],"Center Center":["Tengah Tengah"],"Center Left":["Tengah Kiri"],"Center Right":["Tengah Kanan"],"Author":["Pengarang"],"Custom color":["Warna tersuai"],"Default":["Lalai"],"January":["Januari"],"February":["Februari"],"March":["Mac"],"April":["April"],"May":["Mei"],"June":["Jun"],"July":["Julai"],"August":["Ogos"],"September":["September"],"October":["October"],"November":["November"],"December":["Disember"],"Top":["Atas"],"Bottom":["Bawah"],"AM":["AM"],"PM":["PM"],"Year":["Tahun"],"Top Left":["Atas Kiri"],"Top Right":["Atas Kanan"],"Bottom Left":["Bawah Kiri"],"Bottom Right":["Bawah Kanan"],"Date":["Tarikh"],"Day":["Hari"],"Month":["Bulan"],"Time":["Masa"],"Medium":["Sederhana"],"Right":["Kekanan"],"Clear":["Kosongkan"],"Large":["Besar"],"Drop files to upload":["Lepaskan fail untuk dimuat naik"],"Custom Size":["Saiz Tersuai"],"Close dialog":["Tutup tetingkap"],"Left":["Kiri"],"Categories":["Kategori"],"Next":["Seterusnya"],"Previous":["Sebelumnya"],"None":["Tiada"],"Close":["Tutup"],"(opens in a new tab)":["(dibuka dalam tab baharu)"]}}} );
+</script>
+<script src="https://semy.com.my/wp-includes/js/dist/components.min.js?ver=36b97398bf090476214e" id="wp-components-js"></script>
+<script id="wp-server-side-render-js-translations">
+( function( domain, translations ) {
+	var localeData = translations.locale_data[ domain ] || translations.locale_data.messages;
+	localeData[""].domain = domain;
+	wp.i18n.setLocaleData( localeData, domain );
+} )( "default", {"translation-revision-date":"2022-10-14 06:23:42+0000","generator":"WPML String Translation 3.2.2","domain":"messages","locale_data":{"messages":{"":{"domain":"messages","plural-forms":"nplurals=2; plural=n != 1;","lang":"ms_MY"},"Error loading block: %s":["Ralat memuat blok: %s"],"Block rendered as empty.":["Blok diproses sebagai kosong."]}}} );
+</script>
+<script src="https://semy.com.my/wp-includes/js/dist/server-side-render.min.js?ver=1e0f25c205ebeb30bcd2" id="wp-server-side-render-js"></script>
+<script src="https://semy.com.my/wp-includes/js/dist/keyboard-shortcuts.min.js?ver=32686e58e84193ce808b" id="wp-keyboard-shortcuts-js"></script>
+<script src="https://semy.com.my/wp-includes/js/dist/commands.min.js?ver=73d702f6367f60b06d89" id="wp-commands-js"></script>
+<script src="https://semy.com.my/wp-includes/js/dist/notices.min.js?ver=673a68a7ac2f556ed50b" id="wp-notices-js"></script>
+<script src="https://semy.com.my/wp-includes/js/dist/preferences-persistence.min.js?ver=9307a8c9e3254140a223" id="wp-preferences-persistence-js"></script>
+<script src="https://semy.com.my/wp-includes/js/dist/preferences.min.js?ver=e7b06b8f8bdd714600e9" id="wp-preferences-js"></script>
+<script id="wp-preferences-js-after">
+( function() {
+				var serverData = false;
+				var userId = "0";
+				var persistenceLayer = wp.preferencesPersistence.__unstableCreatePersistenceLayer( serverData, userId );
+				var preferencesStore = wp.preferences.store;
+				wp.data.dispatch( preferencesStore ).setPersistenceLayer( persistenceLayer );
+			} ) ();
+</script>
+<script src="https://semy.com.my/wp-includes/js/dist/style-engine.min.js?ver=86ba6721a03e5b921dfe" id="wp-style-engine-js"></script>
+<script src="https://semy.com.my/wp-includes/js/dist/token-list.min.js?ver=05f8a6df6258f0081718" id="wp-token-list-js"></script>
+<script src="https://semy.com.my/wp-includes/js/dist/wordcount.min.js?ver=55d8c2bf3dc99e7ea5ec" id="wp-wordcount-js"></script>
+<script id="wp-block-editor-js-translations">
+( function( domain, translations ) {
+	var localeData = translations.locale_data[ domain ] || translations.locale_data.messages;
+	localeData[""].domain = domain;
+	wp.i18n.setLocaleData( localeData, domain );
+} )( "default", {"translation-revision-date":"2022-10-14 06:23:42+0000","generator":"WPML String Translation 3.2.2","domain":"messages","locale_data":{"messages":{"":{"domain":"messages","plural-forms":"nplurals=2; plural=n != 1;","lang":"ms_MY"},"All":["Semua"],"Submit":["Hantar"],"Upload":["Muat Naik"],"Styles":["Gaya"],"Search Results":["Keputusan Carian"],"Text Color":["Warna Teks"],"%d result found, use up and down arrow keys to navigate.":["%d keputusan dijumpai, gunakan kekunci anak panah atas dan bawah untuk navigasi."],"You are currently in edit mode. To return to the navigation mode, press Escape.":["Anda sedang dalam mod sunting. Untuk kembali ke mod navigasi, tekan Escape."],"You are currently in navigation mode. Navigate blocks using the Tab key and Arrow keys. Use Left and Right Arrow keys to move between nesting levels. To exit navigation mode and edit the selected block, press Enter.":["Anda sedang dalam mod navigasi. Kemudi blok menggunakan kekunci Tab dan Anak Panah. Gunakan kekunci Kiri dan Kanan untuk bergerak antara paras bersarang. Untuk keluar dari mod navigasi dan menyunting blok yang dipilih, tekan Enter."],"While writing, you can press <kbd>\/<\/kbd> to quickly insert new blocks.":["Semasa menulis, anda boleh menekan <kbd>\/<\/kbd> untuk menyisipkan blok baharu dengan cepat."],"Wide width":["Kelebaran Lebar"],"Vivid red":["Merah terang"],"Vivid cyan blue":["Biru sian terang"],"Vivid cyan blue to vivid purple":["Biru sian terang ke ungu terang"],"Vivid green cyan":["Hijau sian terang"],"Vivid purple":["Ungu terang"],"Block vertical alignment setting\u0004Vertically Align Bottom":["Jajar Bawah Secara Menegak"],"Block vertical alignment setting\u0004Vertically Align Middle":["Jajar Tengah Secara Menegak"],"Block vertical alignment setting\u0004Vertically Align Top":["Jajar Atas Secara Menegak"],"Very light gray to cyan bluish gray":["Kelabu muda ke kelabu kebiru-biruan sian"],"Use the same %s on all screensizes.":["Gunakan %s yang sama pada semua saiz skrin."],"Use the Tab key and Arrow keys to choose new block location. Use Left and Right Arrow keys to move between nesting levels. Once location is selected press Enter or Space to move the block.":["Gunakan kekunci Tab dan Anak Panah untuk memlih lokasi blok baharu. Gunakan kekunci Anak Panah Kiri dan Kanan untuk bergerak antara paras bersarang. Setelah lokasi dipilih, tekan Enter atau Space untuk menggerakkan blok."],"Upload a media file or pick one from your media library.":["Muat naik fail media atau pilih satu dari pustaka media anda."],"Upload a video file, pick one from your media library, or add one with a URL.":["Muat naik fail video, pilih satu dari pustaka media anda, atau tambah satu dengan URL."],"Upload an audio file, pick one from your media library, or add one with a URL.":["Muat naik fail audio, pilih satu dari pustaka media anda, atau tambah satu dengan URL."],"Upload an image file, pick one from your media library, or add one with a URL.":["Muat naik fail imej, pilih satu dari pustaka media anda, atau tambah satu dengan URL."],"%d word":["%d perkataan"],"directly add the only allowed block\u0004Add %s":["Tambah %s"],"%d block":["%d blok"],"%d block added.":["%d blok ditambah."],"%d result found.":["%d keputusan dijumpai."],"%s block added":["%s blok ditambah"],"%s block selected.":["%s blok dipilih."],"Typography":["Tipografi"],"Transform to":["Ubah kepada"],"Tools":["Alatan"],"Tools offer different interactions for block selection & editing. To select, press Escape, to go back to editing, press Enter.":["Alatan menawarkan interaksi berlainan bagi pemilihan & penyuntingan blok. Untuk memilih, tekan Escape, untuk pergi balik ke penyuntingan, tekan Enter."],"To edit this block, you need permission to upload media.":["Untuk menyunting blok ini, anda perlu keizinan untuk memuat naik media."],"Toggle between using the same value for all screen sizes or using a unique value per screen size.":["Togol antara menggunakan nilai yang sama bagi semua saiz skrin atau menggunakan nilai unik bagi setiap saiz skrin."],"This color combination may be hard for people to read.":["Gabungan warna ini mungkin susah dibaca oleh orang ramai. "],"This color combination may be hard for people to read. Try using a brighter background color and\/or a darker text color.":["Gabungan warna ini mungkin susah dibaca oleh orang ramai. Cuba gunakan warna latar belakang yang lebih terang dan\/atau warna teks yang lebih gelap."],"This color combination may be hard for people to read. Try using a darker background color and\/or a brighter text color.":["Gabungan warna ini mungkin susah dibaca oleh orang ramai. Cuba gunakan warna latar belakang yang lebih gelap dan\/atau warna teks yang lebih terang."],"This block contains unexpected or invalid content.":["Blok ini mengandungi kandungan yang tidak dijangka atau tidak sah."],"This block has encountered an error and cannot be previewed.":["Blok ini mengalami ralat dan tidak boleh dipratonton."],"The media file has been replaced":["Fail media telah diganti."],"Tablet":["Tablet"],"Start writing or type \/ to choose a block":["Mula menulis atau taipkan \/ untuk memilih blok"],"Spacing":["Ruangan"],"font size name\u0004Small":["Kecil"],"Small screens":["Skrin kecil"],"Solid":["Pejal"],"Skip":["Langkau"],"Skip to the selected block":["Langkau ke blok yang dipilih"],"Select parent (%s)":["Pilih induk (%s)"],"Separate multiple classes with spaces.":["Pisahkan kelas berbilang dengan ruang."],"Select a variation to start with.":["Pilih keragaman untuk dimulakan."],"Select all text when typing. Press again to select all blocks.":["Pilih semua teks bila menaip. Tekan lagi untuk memilih semua blok."],"Search for a block":["Cari blok"],"Search or type url":["Cari atau taip url"],"Search results for \"%s\"":["Keputusan carian bagi \"%s\""],"Reusable":["Boleh diguna semula"],"Reusable blocks":["Blok boleh diguna semula"],"Reset":["Tetapkan Semula"],"Reset search":["Tetapkan semula carian"],"imperative verb\u0004Resolve":["Selesai"],"Resolve Block":["Selesaikan Blok"],"Remove the selected block(s).":["Buang blok yang dipilih."],"Remove block":["Buang blok"],"Remove blocks":["Buang blok"],"Remove multiple selected blocks.":["Buang blok berbilang yang dipilih."],"Recently updated":["Baru sahaja dikemas kini"],"Press ENTER to add this link":["Tekan ENTER untuk menambah pautan ini"],"Paste or type URL":["Tampal atau taip URL"],"Pattern \"%s\" inserted.":["Corak \"%s\" disisip."],"Patterns":["Corak"],"Pale cyan blue":["Biru sian pucat"],"Pale ocean":["Laut pucat"],"Pale pink":["Merah jambu pucat"],"Outdent a list by pressing <kbd>backspace<\/kbd> at the beginning of a line.":["Engsot keluar senarai dengan menekan <kbd>backspace<\/kbd> pada permulaan baris."],"Padding":["Penebal"],"Open Colors Selector":["Buka Pemilih Warna"],"Open in new tab":["Buka di tab baharu"],"Open Media Library":["Buka Pustaka Media"],"font size name\u0004Normal":["Biasa"],"Not set":["Tidak ditetapkan"],"No Preview Available.":["Tiada Pratonton Tersedia."],"No results.":["Tiada keputusan."],"No block selected.":["Tiada blok dipilih."],"New page: <mark>%s<\/mark>":["Halaman baharu: <mark>%s<\/mark>"],"Navigate to the nearest toolbar.":["Kemudi ke palang alatan yang terdekat."],"Navigation item":["Butir navigasi"],"Moved %d block to clipboard.":["Blok %d dialihkan ke papan keratan."],"Moved \"%s\" to clipboard.":["\"%s\" dialih ke papan keratan."],"Multiple selected blocks":["Berbilang blok dipilih"],"Move left":["Alih kiri"],"Move right":["Alih kanan"],"Move the selected block(s) down.":["Alih blok yang dipilih ke bawah."],"Move the selected block(s) up.":["Alih blok yang dipilih ke atas."],"Move To":["Alih Ke"],"blocks\u0004Most used":["Paling kerap digunakan"],"Move %1$d block from position %2$d down by one place":["Alih blok %1$d dari kedudukan %2$d ke bawah sebanyak satu tempat"],"Move %1$d block from position %2$d up by one place":["Alih blok %1$d dari kedudukan %2$d ke atas sebanyak satu tempat"],"Move %1$s block from position %2$d down to position %3$d":["Alih blok %1$s dari kedudukan %2$d bawah ke kedudukan %3$d"],"Move %1$s block from position %2$d left to position %3$d":["Alih blok %1$s dari kedudukan %2$d kiri ke kedudukan %3$d"],"Move %1$s block from position %2$d right to position %3$d":["Alih blok %1$s dari kedudukan %2$d kanan ke kedudukan %3$d"],"Move %1$s block from position %2$d up to position %3$d":["Alih blok %1$s dari kedudukan %2$d atas ke kedudukan %3$d"],"Mobile":["Mudah Alih"],"More options":["Kawalan selanjutnya"],"More rich text controls":["Kawalan teks kaya selanjutnya"],"Midnight":["Tengah Malam"],"Medium screens":["Skrin sederhana"],"font size name\u0004Medium":["Sederhana"],"Manage all reusable blocks":["Urus semua blok yang boleh diguna semula"],"Luminous dusk":["Senja berkilau"],"Luminous vivid amber":["Ambar terang berkilau"],"Luminous vivid amber to luminous vivid orange":["Ambar terang berkilau ke jingga terang berkilau"],"Luminous vivid orange":["Jingga terang berkilau"],"Luminous vivid orange to vivid red":["Jingga terang berkilau ke merah terang"],"Link settings":["Tetapan pautan"],"Line height":["Tinggi baris"],"Link Color":["Warna Pautan"],"Light green cyan":["Hijau sian muda"],"Light green cyan to vivid green cyan":["Hijau sian muda ke hijau sian terang"],"Learn more about anchors":["Pelajari lebih lanjut mengenai pelabuh"],"font size name\u0004Large":["Besar"],"Large screens":["Skrin besar"],"Insert a new block after the selected block(s).":["Sisip blok baharu selepas blok yang dipilih."],"Insert a new block before the selected block(s).":["Sisip blok baharu sebelum blok yang dipilih."],"Insert After":["Sisip Selepas"],"Insert Before":["Sisip Sebelum"],"Indent a list by pressing <kbd>space<\/kbd> at the beginning of a line.":["Engsot senarai dengan menekan <kbd>space<\/kbd> pada permulaan baris."],"Image dimensions":["Dimensi imej"],"Image size":["Saiz imej"],"Image size presets":["Pratetapan saiz imej"],"font size name\u0004Huge":["Amat Besar"],"HTML anchor":["Pelabuh HTML"],"Go to block":["Pergi ke blok"],"Gradient":["Gradien"],"Gradient Presets":["Pratetapan Gradien"],"Full width":["Kelebaran penuh"],"(%s: color %s)":["(%s: warna %s)"],"(%s: gradient %s)":["(%s: kecerunan %s)"],"(Color: %s)":["(Warna: %s)"],"(Gradient: %s)":["(Kecerunan: %s)"],"(selected block)":["(blok dipilih)"],"A tip for using the block editor":["Petua untuk menggunakan penyunting blok"],"Add a block":["Tambah blok"],"Add block":["Tambah blok"],"Generic label for block inserter button\u0004Add block":["Tambah blok"],"Add block at position %1$d, Level %2$d":["Tambah blok pada kedudukan %1$d, Paras %2$d"],"Additional CSS class(es)":["Kelas CSS tambahan"],"After Conversion":["Selepas Penukaran"],"Align text center":["Jajar teks ke tengah"],"Align text left":["Jajar teks ke kiri"],"Align text right":["Jajar teks ke kanan"],"An unknown error occurred during creation. Please try again.":["Ralat tidak diketahui berlaku semasa ciptaan. Sila cuba lagi."],"Attempt Block Recovery":["Cubaan Pemulihan Blok"],"Block %1$d of %2$d, Level %3$d":["Blok %1$d daripada %2$d, Paras %3$d"],"Block %1$s is at the beginning of the content and can\u2019t be moved left":["Blok %1$s adalah pada permulaan kandungan dan tidak boleh dipindah ke kiri"],"Block %1$s is at the beginning of the content and can\u2019t be moved right":["Blok %1$s adalah pada permulaan kandungan dan tidak boleh dipindah ke kanan"],"Block %1$s is at the beginning of the content and can\u2019t be moved up":["Blok %1$s adalah pada pengakhiran kandungan dan tidak boleh dipindah ke atas"],"Block %1$s is at the end of the content and can\u2019t be moved down":["Blok %1$s adalah pada pengakhiran kandungan dan tidak boleh dipindah ke bawah"],"Block %1$s is at the end of the content and can\u2019t be moved left":["Blok %1$s adalah pada pengakhiran kandungan dan tidak boleh dipindah ke kiri"],"Block %1$s is at the end of the content and can\u2019t be moved right":["Blok %1$s adalah pada pengakhiran kandungan dan tidak boleh dipindah ke kanan"],"Block %s is the only block, and cannot be moved":["Blok  %s adalah blok tunggal, dan tidak boleh dipindahkan"],"Block breadcrumb":["Tinggalan blok"],"Block icon":["Ikon blok"],"Block navigation":["Navigasi blok"],"Block navigation structure":["Struktur navigasi blok"],"Block tools":["Alatan blok"],"Block variations":["Variasi blok"],"Block: %s":["Blok: %s"],"Blocks":["Blok"],"Blocks cannot be moved down as they are already at the bottom":["Blok tidak boleh dipindah ke bawah kerana ianya sudah di bahagian bawah."],"Blocks cannot be moved up as they are already at the top":["Blok tidak boleh dipindah ke atas kerana ianya sudah di bahagian atas."],"Blush bordeaux":["Blush bordeaux"],"Blush light purple":["Blush ungu terang"],"Browse all":["Layar semua"],"Browse all. This will open the main inserter panel in the editor toolbar.":["Layar semua. Ini akan membuka panel penyisip utama dalam palang alatan penyunting."],"Change a block's type by pressing the block icon on the toolbar.":["Tukar jenis blok dengan menekan ikon blok pada palang alatan."],"Change alignment":["Tukar penjajaran"],"Change block type or style":["Tukar jenis atau gaya blok"],"Copy":["Salin"],"Advanced":["Lanjutan"],"Background Color":["Warna Latar Belakang"],"Align right":["Jajar kanan"],"Align center":["Jajar tengah"],"Paste URL or type to search":["Letakkan URL atau taip untuk carian"],"Edit":["Sunting"],"Remove link":["Buang pautan"],"Align left":["Jajar kiri"],"Apply":["Buat"],"Media":["Media"],"Uncategorized":["Pelbagai"],"Select":["Pilih"],"Insert from URL":["Masukkan dari URL"],"Media Library":["Perpustakaan Media"],"Move down":["Alih ke bawah"],"Move up":["Alih ke atas"],"Thumbnail":["Imej kecil"],"Medium":["Sederhana"],"Black":["Hitam"],"White":["Putih"],"Full Size":["Saiz Penuh"],"Preview":["Pratonton"],"Large":["Besar"],"Replace":["Ganti"],"Attachment Page":["Halaman Lampiran"],"Media File":["Fail Media"],"Width":["Lebar"],"Height":["Tinggi"],"Link Rel":["Hubungan Pautan"],"Video":["Video"],"Audio":["Audio"],"Link CSS Class":["Kelas CSS Link"],"URL":["URL"],"Cancel":["Batal"],"Close":["Tutup"],"Image":["Imej"],"No results found.":["Tiada keputusan dijumpai."],"Insert link":["Sisip pautan"],"Link selected.":["Pautan dipilih."]}}} );
+</script>
+<script src="https://semy.com.my/wp-includes/js/dist/block-editor.min.js?ver=7ab6a9fdca1a0386ea66" id="wp-block-editor-js"></script>
+<script id="wp-core-data-js-translations">
+( function( domain, translations ) {
+	var localeData = translations.locale_data[ domain ] || translations.locale_data.messages;
+	localeData[""].domain = domain;
+	wp.i18n.setLocaleData( localeData, domain );
+} )( "default", {"translation-revision-date":"2022-10-14 06:23:42+0000","generator":"WPML String Translation 3.2.2","domain":"messages","locale_data":{"messages":{"":{"domain":"messages","plural-forms":"nplurals=2; plural=n != 1;","lang":"ms_MY"},"Widget area":["Kawasan Widget"],"Menu Item":["Butir Menu"],"Comment":["Ulasan"],"Post Type":["Jenis Kiriman"],"Site":["Laman"],"Taxonomy":["Taksonomi"],"Menu Location":["Lokasi Menu"],"Media":["Media"],"User":["Pengguna"],"Site Title":["Tajuk Laman"],"Menu":["Menu"]}}} );
+</script>
+<script src="https://semy.com.my/wp-includes/js/dist/core-data.min.js?ver=5b4014ad1a7e08b84d2a" id="wp-core-data-js"></script>
+<script id="wp-media-utils-js-translations">
+( function( domain, translations ) {
+	var localeData = translations.locale_data[ domain ] || translations.locale_data.messages;
+	localeData[""].domain = domain;
+	wp.i18n.setLocaleData( localeData, domain );
+} )( "default", {"translation-revision-date":"2022-10-14 06:23:42+0000","generator":"WPML String Translation 3.2.2","domain":"messages","locale_data":{"messages":{"":{"domain":"messages","plural-forms":"nplurals=2; plural=n != 1;","lang":"ms_MY"},"This file exceeds the maximum upload size for this site.":["Fail ini melebihi saiz muat naik maksimum untuk laman ini."],"Error while uploading file %s to the media library.":["Ralat semasa memuat naik fail %s ke pustaka media."],"This file is empty.":["Fail ini kosong."],"Select or Upload Media":["Pilih atau Muat Naik Media"],"Sorry, this file type is not supported here.":["Maaf, jenis fail ini tidak disokong di sini."],"Sorry, this file type is not permitted for security reasons.":["Maaf, jenis fail ini tidak dibenarkan atas sebab-sebab keselamatan."]}}} );
+</script>
+<script src="https://semy.com.my/wp-includes/js/dist/media-utils.min.js?ver=1cf582d3c080c8694c8c" id="wp-media-utils-js"></script>
+<script src="https://semy.com.my/wp-includes/js/dist/patterns.min.js?ver=74acf014a3907af88267" id="wp-patterns-js"></script>
+<script src="https://semy.com.my/wp-includes/js/dist/plugins.min.js?ver=ef6da4a9b2747b62c09c" id="wp-plugins-js"></script>
+<script src="https://semy.com.my/wp-includes/js/dist/viewport.min.js?ver=829c9a30d366e1e5054c" id="wp-viewport-js"></script>
+<script id="wp-editor-js-translations">
+( function( domain, translations ) {
+	var localeData = translations.locale_data[ domain ] || translations.locale_data.messages;
+	localeData[""].domain = domain;
+	wp.i18n.setLocaleData( localeData, domain );
+} )( "default", {"translation-revision-date":"2022-10-14 06:23:43+0000","generator":"WPML String Translation 3.2.2","domain":"messages","locale_data":{"messages":{"":{"domain":"messages","plural-forms":"nplurals=2; plural=n != 1;","lang":"ms_MY"},"Add new tag":["Tambah label baru"],"Password Protected":["Dilindungi Kata Laluan"],"Replace Image":["Ganti Imej"],"Set featured image":["Tetapkan imej yang diketengahkan"],"Schedule":["Jadual"],"Submit for Review":["Hantar untuk Kaji Semula"],"Order":["Aturan"],"Status":["Status"],"Autosaving":["Menyimpan secara automatik"],"There is an autosave of this post that is more recent than the version below.":["Terdapat autosimpan kiriman ini yang lebih terkini daripada versi di bawah."],"View the autosave":["Lihat autosimpan"],"%d Revision":["%d Semakan"],"term\u0004%s added":["%s ditambah"],"term\u0004%s removed":["%s dibuang"],"Slug":["Slug"],"Your work will be published at the specified date and time.":["Kerja anda akan diterbitkan pada tarikh dan masa yang ditetapkan."],"Your theme uses post formats to highlight different kinds of content, like images or videos. Apply a post format to see this special styling.":["Tema anda menggunakan format kiriman untuk menyerlahkan jenis kandungan yang berlainan, seperti imej dan video. Kenakan format kiriman untuk melihat penggayaan khas ini."],"You have unsaved changes. If you proceed, they will be lost.":["Anda mempunyai perubahan yang belum disimpan. Jika anda teruskan, ianya akan hilang."],"Words":["Perkataan"],"Would you like to privately publish this post now?":["Adakah anda ingin terbitkan secara sulit kiriman ini sekarang? "],"Write an excerpt (optional)":["Tulis petikan (tidak wajib)"],"When you\u2019re ready, submit your work for review, and an Editor will be able to approve it for you.":["Apabila anda sedia, hantar kerja anda untuk dikaji semula, dan seorang Penyunting akan dapat meluluskannya untuk anda."],"What\u2019s next?":["Apakah seterusnya?"],"Visibility:":["Keterlihatan:"],"Visible to everyone.":["Kelihatan kepada semua."],"Use a post format":["Guna format kiriman"],"Use a secure password":["Guna kata laluan yang terjamin"],"Updating failed.":["Mengemas kini gagal."],"Updating\u2026":["Mengemas kini..."],"Update\u2026":["Kemas Kini\u2026"],"Untitled Reusable Block":["Blok Boleh Guna Semula Tanpa Tajuk"],"Undo your last changes.":["Buat asal perubahan terakhir anda."],"Ungrouping blocks from within a Group block back into individual blocks within the Editor \u0004Ungroup":["Nyahkumpul"],"Avatar":["Avatar"],"%d result found.":["%d keputusan dijumpai."],"%s address":["Alamat %s"],"%s is currently working on this post, which means you cannot make changes, unless you take over.":["%s sedang mengusahakan kiriman ini, bermaksud anda tidak boleh membuat perubahan, melainkan anda ambil alih."],"Type text or HTML":["Taip teks atau HTML"],"Trashing failed":["Penyampahan gagal"],"To edit the featured image, you need permission to upload media.":["Untuk menyunting imej terencana, anda perlu keizinan untuk memuat naik media."],"This post is already being edited.":["Kiriman ini sudah sedang disunting."],"There are no changes.":["Tiada perubahan."],"The editor has encountered an unexpected error.":["Penyunting mengalami ralat yang tidak dijangka."],"The content of your post doesn\u2019t match the template assigned to your post type.":["Kandungan kiriman anda tidak sepadan dengan templat yang ditugaskan kepada jenis kiriman anda."],"The backup of this post in your browser is different from the version below.":["Sandaran kiriman ini dalam pelayar anda adalah berlainan daripada versi di bawah."],"Terms":["Istilah"],"template":["templat"],"template part":["bahagian templat"],"Template:":["Templat:"],"Term":["Istilah"],"Tags help users and search engines navigate your site and find your content. Add a few keywords to describe your post.":["Tag membantu pengguna dan enjin cari mengemudi laman anda dan mencari kandungan anda. Tambah beberapa kata kunci untuk menerangkan kiriman anda."],"Take Over":["Ambil alih"],"Switch to draft":["Tukar ke draf"],"Tag":["Tag"],"Submit for Review\u2026":["Hantar untuk Semakan..."],"Suggestion:":["Cadangan:"],"Stick to the top of the blog":["Lekat ke bahagian atas blog"],"Standard":["Standard"],"Start writing with text or HTML":["Mula menulis dengan teks atau HTML"],"Someone else has taken over this post.":["Seseorang yang lain telah mengambil alih kiriman ini."],"site":["laman"],"Selected":["Dipilih"],"Search Terms":["Pilih Istilah"],"Scheduling failed.":["Penjadualan gagal."],"Scheduling\u2026":["Menjadual..."],"Save as pending":["Simpan sebagai belum selesai"],"Save draft":["Simpan draf"],"Save your changes.":["Simpan perubahan anda."],"Saving":["Menyimpan"],"Schedule\u2026":["Jadual"],"Restore the backup":["Pulihkan sandaran"],"Review changes.":["Semak perubahan."],"Reset the template":["Tetapkan semula templat"],"Resetting the template may result in loss of content, do you want to continue?":["Menetap semula templat boleh menyebabkan kehilangan kandungan, anda pasti ingin teruskan?"],"term\u0004Remove %s":["Buang %s"],"Remove from Reusable blocks":["Buang dari blok Boleh Diguna Semula"],"Redo your last undo.":["Buat semua tindakan yang dikembalikan ke asal."],"Public":["Awam"],"Publish:":["Terbit:"],"Publishing failed.":["Penerbitan gagal."],"Publishing\u2026":["Menerbit..."],"Protected with a password you choose. Only those with the password can view this post.":["Dilindungi dengan kata laluan pilihan anda. Hanya mereka dengan kata laluan boleh melihat kiriman ini."],"imperative verb\u0004Preview":["Pratonton"],"Post Visibility":["Keterlihatan Kiriman"],"post":["kiriman"],"Post Format":["Format Kiriman"],"Pending review":["Menunggu semakan"],"Paragraphs":["Perenggan"],"Parent Term":["Istilah Induk"],"page":["halaman"],"Only visible to site admins and editors.":["Hanya kelihatan kepada pentadbir dan penyunting laman."],"no parent":["tiada induk"],"no title":["tiada tajuk"],"Move to trash":["Alih ke sampah"],"Learn more about manual excerpts":["Pelajari lebih lanjut mengenai petikan manual"],"Keep it as is":["Kekal seperti sedia ada"],"is now scheduled. It will go live on":["kini dijadualkan. Ia akan bersiaran langsung pada"],"is now live.":["kini bersiaran langsung."],"Immediately":["Serta merta"],"https:\/\/wordpress.org\/support\/article\/excerpt\/":["https:\/\/wordpress.org\/support\/article\/excerpt\/"],"Hide changes.":["Sembunyi perubahan."],"Headings":["Tajuk"],"verb\u0004Group":["Kumpulan"],"Generating preview\u2026":["Menjana pratonton..."],"Featured image":["Imej terencana"],"Exit the Editor":["Keluar dari Penyunting"],"%s now has editing control of this post. Don\u2019t worry, your changes up to this moment have been saved.":["%s kini mempunyai kawalan menyunting pada kiriman ini. Jangan risau, perubahan anda sehingga waktu ini telah pun disimpan."],"(Empty heading)":["(Pengepala kosong)"],"(Incorrect heading level)":["(Paras pengepala tidak betul)"],"(Multiple H1 headings are not recommended)":["(Pengepala H1 berbilang tidak digalakkan)"],"(Your theme may already use a H1 for the post title)":["(Tema anda mungkin telah pun menggunakan H1 untuk tajuk kiriman)"],"Add new category":["Tambah kategori baharu"],"Add new Term":["Tambah Istilah baharu"],"Add new term":["Tambah istilah baharu"],"Add tags":["Tambah tag"],"Add title":["Tambah tajuk"],"Add to Reusable blocks":["Tambah ke Blok Boleh Diguna Semula"],"Allow comments":["Benarkan ulasan"],"Allow pingbacks & trackbacks":["Benarkan ping balik & jejak balik"],"Always show pre-publish checks.":["Selalu tunjukkan pemeriksaan pra-terbit."],"Another user is currently working on this post, which means you cannot make changes, unless you take over.":["Seorang pengguna yang lain sedang melakukan kerja pada kiriman ini, bermaksud anda tidak boleh membuat perubahan, melainkan anda mengambil alih."],"Another user now has editing control of this post. Don\u2019t worry, your changes up to this moment have been saved.":["Seorang pengguna yang lain kini mempunyai kawalan menyunting pada kiriman ini. Jangan risau, perubahan anda sehingga waktu ini telah pun disimpan."],"Apply the \"%1$s\" format.":["Kenakan format \"%1$s\"."],"Are you ready to publish?":["Anda sedia untuk menerbit?"],"Are you ready to save?":["Anda sedia untuk menyimpan?"],"Are you ready to schedule?":["Anda sedia untuk menjadual?"],"Are you ready to submit for review?":["Anda sedia menghantar untuk kaji semula?"],"Are you sure you want to unpublish this post?":["Anda pasti anda ingin menyah-terbit kiriman ini?"],"Are you sure you want to unschedule this post?":["Anda pasti anda ingin menyah-jadual kiriman ini?"],"Aside":["Sisipan"],"Attempt Recovery":["Cubaan Pemulihan"],"Block created.":["Blok dicipta."],"Block deleted.":["Blok dihapuskan."],"Blocks":["Blok"],"Category":["Kategori"],"Author":["Pengarang"],"Save":["Simpan"],"Redo":["Buat semula"],"Parent Category":["Kategori Induk"],"Undo":["Buat asal"],"Link":["Pautan"],"Select":["Pilih"],"Untitled":["Tanpa Tajuk"],"Remove image":["Buang imej"],"Title":["Tajuk"],"Draft":["Draf"],"Private":["Peribadi"],"Block updated.":["Blok dikemas kini."],"Quote":["Petikan"],"Video":["Video"],"Audio":["Audio"],"Word count type. Do not translate!\u0004words":["perkataan"],"Gallery":["Galeri"],"Publish":["Terbit"],"Cancel":["Batal"],"(no title)":["(tiada tajuk)"],"Image":["Imej"],"Update":["Kemas kini"],"Saved":["Disimpan"],"(opens in a new tab)":["(dibuka dalam tab baharu)"]}}} );
+</script>
+<script src="https://semy.com.my/wp-includes/js/dist/editor.min.js?ver=dc788b46a25981aaadc6" id="wp-editor-js"></script>
+<script id="wp-editor-js-after">
+Object.assign( window.wp.editor, window.wp.oldEditor );
+</script>
+<script id="uc-gutenberg-blocks-js-extra">
+var uc_block = {"title":"UpdraftCentral","description":"Manage your WordPress sites from a central dashboard","settings":"Dashboard Settings","layout":"Layout","require_role":"Require role","fill_content":"Fill entire content area","roles":{"administrator":{"name":"Administrator","capabilities":{"switch_themes":true,"edit_themes":true,"activate_plugins":true,"edit_plugins":true,"edit_users":true,"edit_files":true,"manage_options":true,"moderate_comments":true,"manage_categories":true,"manage_links":true,"upload_files":true,"import":true,"unfiltered_html":true,"edit_posts":true,"edit_others_posts":true,"edit_published_posts":true,"publish_posts":true,"edit_pages":true,"read":true,"level_10":true,"level_9":true,"level_8":true,"level_7":true,"level_6":true,"level_5":true,"level_4":true,"level_3":true,"level_2":true,"level_1":true,"level_0":true,"edit_others_pages":true,"edit_published_pages":true,"publish_pages":true,"delete_pages":true,"delete_others_pages":true,"delete_published_pages":true,"delete_posts":true,"delete_others_posts":true,"delete_published_posts":true,"delete_private_posts":true,"edit_private_posts":true,"read_private_posts":true,"delete_private_pages":true,"edit_private_pages":true,"read_private_pages":true,"delete_users":true,"create_users":true,"unfiltered_upload":true,"edit_dashboard":true,"update_plugins":true,"delete_plugins":true,"install_plugins":true,"update_themes":true,"install_themes":true,"update_core":true,"list_users":true,"remove_users":true,"promote_users":true,"edit_theme_options":true,"delete_themes":true,"export":true,"create_notes_elementor-pro":true,"edit_notes_elementor-pro":true,"delete_notes_elementor-pro":true,"read_notes_elementor-pro":true,"edit_others_notes_elementor-pro":true,"delete_others_notes_elementor-pro":true,"read_others_private_notes_elementor-pro":true,"rank_math_edit_htaccess":true,"rank_math_titles":true,"rank_math_general":true,"rank_math_sitemap":true,"rank_math_404_monitor":true,"rank_math_link_builder":true,"rank_math_redirections":true,"rank_math_role_manager":true,"rank_math_analytics":true,"rank_math_site_analysis":true,"rank_math_onpage_analysis":true,"rank_math_onpage_general":true,"rank_math_onpage_advanced":true,"rank_math_onpage_snippet":true,"rank_math_onpage_social":true,"rank_math_content_ai":true,"rank_math_admin_bar":true,"wf2fa_activate_2fa_self":true,"wf2fa_activate_2fa_others":true,"wf2fa_manage_settings":true,"wpml_manage_translation_management":true,"wpml_manage_languages":true,"wpml_manage_theme_and_plugin_localization":true,"wpml_manage_support":true,"wpml_manage_woocommerce_multilingual":true,"wpml_operate_woocommerce_multilingual":true,"wpml_manage_media_translation":true,"wpml_manage_navigation":true,"wpml_manage_sticky_links":true,"wpml_manage_string_translation":true,"wpml_manage_translation_analytics":true,"wpml_manage_wp_menus_sync":true,"wpml_manage_taxonomy_translation":true,"wpml_manage_translation_options":true,"manage_translations":true,"manage_admin_columns":true,"duplicator_pro_basic":true,"duplicator_pro_create":true,"duplicator_pro_schedule":true,"duplicator_pro_storage":true,"duplicator_pro_backup_restore":true,"duplicator_pro_import":true,"duplicator_pro_export":true,"duplicator_pro_settings":true,"duplicator_pro_license":true}},"editor":{"name":"Editor","capabilities":{"moderate_comments":true,"manage_categories":true,"manage_links":true,"upload_files":true,"unfiltered_html":true,"edit_posts":true,"edit_others_posts":true,"edit_published_posts":true,"publish_posts":true,"edit_pages":true,"read":true,"level_7":true,"level_6":true,"level_5":true,"level_4":true,"level_3":true,"level_2":true,"level_1":true,"level_0":true,"edit_others_pages":true,"edit_published_pages":true,"publish_pages":true,"delete_pages":true,"delete_others_pages":true,"delete_published_pages":true,"delete_posts":true,"delete_others_posts":true,"delete_published_posts":true,"delete_private_posts":true,"edit_private_posts":true,"read_private_posts":true,"delete_private_pages":true,"edit_private_pages":true,"read_private_pages":true,"rank_math_site_analysis":true,"rank_math_onpage_analysis":true,"rank_math_onpage_general":true,"rank_math_onpage_snippet":true,"rank_math_onpage_social":true}},"author":{"name":"Author","capabilities":{"upload_files":true,"edit_posts":true,"edit_published_posts":true,"publish_posts":true,"read":true,"level_2":true,"level_1":true,"level_0":true,"delete_posts":true,"delete_published_posts":true,"rank_math_onpage_analysis":true,"rank_math_onpage_general":true,"rank_math_onpage_snippet":true,"rank_math_onpage_social":true}},"contributor":{"name":"Contributor","capabilities":{"edit_posts":true,"read":true,"level_1":true,"level_0":true,"delete_posts":true}},"subscriber":{"name":"Subscriber","capabilities":{"read":true,"level_0":true}},"organisation":{"name":"Organisation","capabilities":{"level_0":true}},"committee":{"name":"Committee","capabilities":{"level_0":true}},"auditor":{"name":"Auditor","capabilities":{"level_0":true}}}};
+</script>
+<script src="https://semy.com.my/wp-content/plugins/updraftcentral/js/uc-block.min.js?ver=0.8.32" id="uc-gutenberg-blocks-js"></script>
+<script src="https://semy.com.my/wp-includes/js/jquery/jquery.min.js?ver=3.7.1" id="jquery-core-js"></script>
+<script src="https://semy.com.my/wp-content/plugins/elementor/assets/lib/font-awesome/js/v4-shims.min.js?ver=3.35.1" id="font-awesome-4-shim-js"></script>
+<link rel="canonical" href="/" />
+<meta name="generator" content="WPML ver:5.1.0 stt:1,62;" />
+<script type="text/javascript">
+(function(url){
+	if(/(?:Chrome\/26\.0\.1410\.63 Safari\/537\.31|WordfenceTestMonBot)/.test(navigator.userAgent)){ return; }
+	var addEvent = function(evt, handler) {
+		if (window.addEventListener) {
+			document.addEventListener(evt, handler, false);
+		} else if (window.attachEvent) {
+			document.attachEvent('on' + evt, handler);
+		}
+	};
+	var removeEvent = function(evt, handler) {
+		if (window.removeEventListener) {
+			document.removeEventListener(evt, handler, false);
+		} else if (window.detachEvent) {
+			document.detachEvent('on' + evt, handler);
+		}
+	};
+	var evts = 'contextmenu dblclick drag dragend dragenter dragleave dragover dragstart drop keydown keypress keyup mousedown mousemove mouseout mouseover mouseup mousewheel scroll'.split(' ');
+	var logHuman = function() {
+		if (window.wfLogHumanRan) { return; }
+		window.wfLogHumanRan = true;
+		var wfscr = document.createElement('script');
+		wfscr.type = 'text/javascript';
+		wfscr.async = true;
+		wfscr.src = url + '&r=' + Math.random();
+		(document.getElementsByTagName('head')[0]||document.getElementsByTagName('body')[0]).appendChild(wfscr);
+		for (var i = 0; i < evts.length; i++) {
+			removeEvent(evts[i], logHuman);
+		}
+	};
+	for (var i = 0; i < evts.length; i++) {
+		addEvent(evts[i], logHuman);
+	}
+})('//semy.com.my/?wordfence_lh=1&hid=495839B4009CB1DE0BB376EFB5591969');
+</script><meta name="generator" content="Elementor 3.35.1; features: additional_custom_breakpoints; settings: css_print_method-external, google_font-enabled, font_display-auto">
+			<style>
+				.e-con.e-parent:nth-of-type(n+4):not(.e-lazyloaded):not(.e-no-lazyload),
+				.e-con.e-parent:nth-of-type(n+4):not(.e-lazyloaded):not(.e-no-lazyload) * {
+					background-image: none !important;
+				}
+				@media screen and (max-height: 1024px) {
+					.e-con.e-parent:nth-of-type(n+3):not(.e-lazyloaded):not(.e-no-lazyload),
+					.e-con.e-parent:nth-of-type(n+3):not(.e-lazyloaded):not(.e-no-lazyload) * {
+						background-image: none !important;
+					}
+				}
+				@media screen and (max-height: 640px) {
+					.e-con.e-parent:nth-of-type(n+2):not(.e-lazyloaded):not(.e-no-lazyload),
+					.e-con.e-parent:nth-of-type(n+2):not(.e-lazyloaded):not(.e-no-lazyload) * {
+						background-image: none !important;
+					}
+				}
+			</style>
+			<noscript><style>.lazyload[data-src]{display:none !important;}</style></noscript><style>.lazyload{background-image:none !important;}.lazyload:before{background-image:none !important;}</style><style>.wp-block-gallery.is-cropped .blocks-gallery-item picture{height:100%;width:100%;}</style><link rel="icon" href="https://semy.com.my/wp-content/uploads/2022/10/cropped-favicon-32x32.png" sizes="32x32" />
+<link rel="icon" href="https://semy.com.my/wp-content/uploads/2022/10/cropped-favicon-192x192.png" sizes="192x192" />
+<link rel="apple-touch-icon" href="https://semy.com.my/wp-content/uploads/2022/10/cropped-favicon-180x180.png" />
+<meta name="msapplication-TileImage" content="https://semy.com.my/wp-content/uploads/2022/10/cropped-favicon-270x270.png" />
+<style>.uhi-section.committee-uhi-sec {display: none !important;}</style>
+   <style>
+	#new-temp {
+		/* display: none !important;
+		opacity: 0 !important; */
+	}
+	/* .new-temp2 {
+		display: none !important;
+		opacity: 0 !important;
+	} */
+	</style>
+
+<style>
+	#new-temp .special_border_body_bg ul li.bigger-space {
+		padding-bottom: 24px;
+	}
+	#new-temp .special_border_body_bg ul li.bigger-space2 {
+		padding-bottom: 38px;
+		padding-top: 39px;
+	}
+	#new-temp .special_border_body_bg ul li.bigger-space3 {
+		padding-top: 25px;
+	}
+
+#new-temp .elementor-element.special_border_head_bg.sb_red_bg {
+  background-color: #EE3E80;
+}
+#new-temp .elementor-element.special_border_body_bg {
+    padding: 47px 12px 28px 12px;
+	 height: auto;
+}
+#new-temp .algrey-col .elementor-element.special_border_body_bg {
+	padding-top: 0;
+}
+#new-temp #tahap-tb {
+    overflow-x: visible;
+    overflow-y: visible;
+}
+#new-temp #tahap-tb > .elementor-container {
+    width: 1140px;
+}
+#new-temp #green-holder {
+	visibility: hidden !important;
+	opacity: 0 !important;
+}
+#new-temp .elementor-element.special_border_head_bg {
+    padding: 8px 28px;
+	 width: 100%;
+	 max-width: calc(100% - 20px);
+	 margin-bottom: -46px;
+}
+#new-temp .elementor-element.special_border_head_bg {
+	min-height: 62px;
+	display: flex;
+   align-items: center;
+	justify-content: center;
+}
+body #new-temp .alspecgrey {
+	background: transparent !important;
+	border-radius: 0 !important;
+	border-left: 0 !important;
+	border-right: 0 !important;
+	margin-bottom: 4px;
+	padding-left: 0 !important;
+	padding-right: 0 !important;
+}
+#new-temp .alspecgrey > .elementor-widget-container {
+	background-color: #F2F2F2 !important;
+	padding-left: 12px;
+	padding-right: 12px;
+	padding-bottom: 10px;
+	border-top: 1px solid #D7D7D7 !important;
+	border-bottom: 1px solid #D7D7D7 !important;
+}
+#new-temp .special_border_body_bg ul li,
+#new-temp .special_border_body_bg ol li {
+	border-bottom: 1px solid #D9D9D9;
+	padding-bottom: 11px;
+	padding-top: 11px;
+	line-height: 1.31;
+	padding-left: 0;
+	text-align: center;
+	font-weight: 600;
+}
+#new-temp .special_border_body_bg ul li:last-child {
+	border-bottom: 0 !important;
+}
+#new-temp .special_border_body_bg ul li:before {
+	display: none;
+}
+#new-temp .new-grey-wrap {
+	margin-top: 69px;
+}
+#new-temp .alspecgrey ul li {
+	font-weight: 400;
+	text-align: left;
+	padding-left: 10px;
+}
+#new-temp .new-grey-left {
+	writing-mode: tb-rl;
+   transform: rotate(-180deg);
+	text-align: center;
+	border-right: 1px solid #D7D7D7;
+	border-top: 1px solid #D7D7D7;
+	border-bottom: 1px solid #D7D7D7;
+	border-bottom-right-radius: 26px;
+	border-top-right-radius: 26px;
+	width: 100%;
+	font-weight: 600;
+	font-size: 14px;
+	display: flex;
+   align-items: center;
+   justify-content: center;
+}
+#new-temp .gr-1 {
+	height: 262px;
+}
+#new-temp .gr-2 {
+	height: 196px;
+}
+#new-temp .gr-3 {
+	height: 273px;
+}
+
+#new-temp .grr-1 li {
+	border-bottom: 1px solid #B6B8DB !important;
+}
+#new-temp .grr-2 li {
+	border-bottom: 1px solid #ADD1CE !important;
+}
+#new-temp .grr-3 li {
+	border-bottom: 1px solid #DABEC7 !important;
+}
+#new-temp .special_border_body_bg.sb_red_bg {
+	background-color: #FAEEF2;
+}
+
+#new-temp .algrey-col > .elementor-widget-wrap {
+	border-radius: 0;
+}
+#new-temp span.alequal {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	min-height: 41.906px;
+}
+#new-temp span.alequal3 {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	min-height: 62.859px;
+}
+#new-temp span.alequal4 {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	min-height: 130px;
+}
+#new-temp span.alequal4 span{
+	display: block;
+	border-bottom: 1px solid #DABEC7;
+	width: 100%;
+}
+#new-temp span.alequal4 span:last-child{
+	border-bottom: 0;
+}
+.tooltipster-sidetip.tooltipster-left .tooltipster-arrow-border {
+	border-left-color: #2B2E66 !important;
+}
+.tooltipster-sidetip.tooltipster-left .tooltipster-arrow-background {
+    border-left-color: #2B2E66 !important;
+}
+.taraf-select {
+	display: none;
+}
+
+@media (max-width: 1200px) {
+
+	#new-temp span.alequal4 {
+		min-height: 121px;
+	}
+
+	#new-temp .grr-2 {
+		display: none;
+	}
+	#new-temp .grr-3 {
+		display: none;
+	}
+	#new-temp .grr-1, #new-temp .grr-2, #new-temp .grr-3 {
+		width: 265px;
+	}
+	.taraf-select {
+		display: flex;
+		justify-content: center;
+		text-align: center;
+	}
+	#new-temp #tahap-tb {
+   	overflow-x: visible;
+   	overflow-y: visible;
+	}
+	.grr-1.animated, .grr-2.animated, .grr-3.animated, .algrey-col.animated {
+		animation-duration: 0s !important;
+		opacity: 1 !important;
+	}
+	#new-temp .fadeInUp {
+		/* animation-name: none !important; */
+	}
+	.taraf-select ul.list {
+		margin-left: 0;
+	}
+	.taraf-select .nice-select {
+		width: 330px;
+	}
+	#new-temp #tahap-tb > .elementor-container {
+		justify-content: center;
+		width: 100%;
+	}
+	#new-temp .special_border_body_bg ul li {
+		font-size: 14px;
+	}
+	#new-temp .algrey-col .special_border_body_bg ul li br {
+		display: none;
+	}
+	#new-temp .algrey-col > .elementor-widget-wrap {
+		margin-top: 30px;
+	}
+	#new-temp span.alequal {
+		min-height: 37.086px;
+	}
+	#new-temp .algrey-col {
+		width: 220px;
+	}
+	#new-temp span.alequal3 {
+		min-height: 55.008px;
+	}
+	body #new-temp span.alequalextra {
+		/* min-height: 73.344px; */
+	}
+	#new-temp .gr-1 {
+		height: 245px;
+	}
+	#new-temp .gr-2 {
+		height: 183px;
+	}
+	#new-temp .gr-3 {
+		height: 232px;
+	}
+}
+@media (max-width: 991px) {
+	#new-temp .grr-2 > .elementor-widget-wrap {
+		margin-bottom: 9px !important;
+	}
+	#new-temp .new-grey-left {
+		font-size: 12px;
+	}
+}
+@media (max-width: 767px) {
+
+	#new-temp .new-grey-left {
+		font-size: 10px;
+	}
+	/* #new-temp .algrey-col {
+		width: 22.7%;
+	}
+	#new-temp .grr-1 {
+		width: 24.5%;
+	}
+	#new-temp .grr-2 {
+		width: 24.5%;
+	}
+	#new-temp .grr-3 {
+		width: 23.639%;
+	} */
+	#new-temp .special_border_head_bg h6 {
+		font-size: 13px;
+		line-height: 1.2;
+	}
+	#new-temp #tahap-tb .al-first-up {
+		width: 25px;
+	}
+	#new-temp .elementor-element.special_border_head_bg {
+		max-width: 100%;
+	}
+	#new-temp .special_border_head_bg {
+		padding-left: 10px !important;
+		padding-right: 10px !important;
+	}
+	#new-temp .grr-1, #new-temp .grr-2, #new-temp .grr-3 {
+		width: 160px;
+	}
+	#new-temp .algrey-col {
+		width: 175px
+	}
+	#new-temp .algrey-col > .elementor-widget-wrap {
+		margin: 53px 0px 15px 0px
+	}
+	#new-temp .elementor-element.special_border_body_bg {
+		padding-top: 54px;
+	}
+	#new-temp > div > div > .elementor-widget-wrap {
+		padding-left: 5px;
+		padding-right: 5px;
+	}
+	body #new-temp span.alequalextra2 {
+		/* min-height: 55.008px; */
+	}
+	body #new-temp span.alequalextra {
+		min-height: 72.680px;
+	}
+	#new-temp .alspecgrey > .elementor-widget-container {
+		padding-left: 10px;
+		padding-right: 10px;
+	}
+	#new-temp .alspecgrey ul li {
+		padding-left: 0;
+	}
+	#new-temp .gr-2 {
+		height: 198px;
+	}
+	#new-temp .gr-3 {
+		height: 253px;
+	}
+	#new-temp .grr-3 > .elementor-widget-wrap {
+		height: 100%;
+	}
+	#new-temp .new-grey-left
+	{
+		border-bottom-right-radius: 20px;
+    border-top-right-radius: 20px;
+	}
+	    
+}
+</style>
+
+   <style>
+		#new-temp li.bigger-space3 {
+			padding-top: 55px !important;
+			position: relative;
+		}
+		#new-temp li.bigger-space3::before {
+			content: "";
+			display: block !important;
+			position: absolute !important;
+			width: calc(100% + 24px);
+			background: #fff;
+			left: -12px !important;
+			height: 32px;
+			top: -2px;
+			border-top: 1px solid #D7D7D7;
+			border-bottom: 1px solid #D7D7D7;
+		}
+		#new-temp .new-grey-left.gr-2 {
+			margin-top: 30px;
+		}
+		#new-temp li.bigger-space5, #new-temp li.bigger-space6 {
+			padding-top: 22px !important;
+			padding-bottom: 21px !important;
+		}
+
+		@media (max-width: 1200px) {
+			#new-temp li.bigger-space3::before {
+				top: -3px;
+			}
+			#new-temp li.bigger-space5{
+				padding-top: 20px !important;
+    			padding-bottom: 20px !important;
+			}
+			#new-temp li.bigger-space5{
+				padding-top: 20px !important;
+    			padding-bottom: 20px !important;
+			}
+			#new-temp li.bigger-space6{
+				padding-top: 12px !important;
+    			padding-bottom: 11px !important;
+			}
+			#new-temp .special_border_body_bg ul li.bigger-space2{
+				padding-bottom: 26px;
+    			padding-top: 26px;
+			}
+		}
+		@media (max-width: 767px) { 
+			#new-temp li.bigger-space3::before {
+				top: -1px;
+			}
+			#new-temp li.bigger-space6{
+				padding-top: 21px !important;
+    			padding-bottom: 20px !important;
+			}
+			#new-temp .special_border_body_bg ul li.bigger-space2{
+				padding-bottom: 35px;
+    			padding-top: 36px
+			}
+		}
+	</style>
+
+
+
+
+<meta name="robots" content="noindex, nofollow">
+<link rel="stylesheet" href="/assets/proto/semy360.css?v=1">
+</head>
+
+<body itemtype='https://schema.org/WebPage' itemscope='itemscope' class="semy360-page page-template-default page page-id-44 wp-custom-logo ast-single-post ast-inherit-site-logo-transparent ast-hfb-header ast-desktop ast-page-builder-template ast-no-sidebar astra-3.9.2 elementor-default elementor-kit-5 elementor-page elementor-page-44">
+
+
+ 
+
+<a
+	class="skip-link screen-reader-text"
+	href="#content"
+	role="link"
+	title="Skip to content">
+		Skip to content</a>
+
+<div
+class="hfeed site" id="page">
+
+
+
+
+			<header data-elementor-type="header" data-elementor-id="15" class="elementor elementor-15 elementor-location-header" data-elementor-post-type="elementor_library">
+					<section class="elementor-section elementor-top-section elementor-element elementor-element-c2f989b header_sec elementor-reverse-tablet elementor-section-full_width elementor-section-height-default elementor-section-height-default" data-id="c2f989b" data-element_type="section" data-e-type="section" data-settings="{&quot;background_background&quot;:&quot;classic&quot;,&quot;sticky&quot;:&quot;top&quot;,&quot;sticky_effects_offset&quot;:10,&quot;sticky_on&quot;:[&quot;desktop&quot;,&quot;tablet&quot;,&quot;mobile&quot;],&quot;sticky_offset&quot;:0,&quot;sticky_anchor_link_offset&quot;:0}">
+						<div class="elementor-container elementor-column-gap-no">
+					<div class="elementor-column elementor-col-100 elementor-top-column elementor-element elementor-element-2f6a3ca" data-id="2f6a3ca" data-element_type="column" data-e-type="column">
+			<div class="elementor-widget-wrap elementor-element-populated">
+						<div class="elementor-element elementor-element-2e74f7d elementor-widget elementor-widget-shortcode" data-id="2e74f7d" data-element_type="widget" data-e-type="widget" data-widget_type="shortcode.default">
+				<div class="elementor-widget-container">
+							<div class="elementor-shortcode">		<div data-elementor-type="section" data-elementor-id="507" class="elementor elementor-507 elementor-location-header" data-elementor-post-type="elementor_library">
+					<section class="elementor-section elementor-top-section elementor-element elementor-element-a610179 elementor-section-boxed elementor-section-height-default elementor-section-height-default" data-id="a610179" data-element_type="section" data-e-type="section" data-settings="{&quot;background_background&quot;:&quot;classic&quot;,&quot;sticky&quot;:&quot;top&quot;,&quot;sticky_effects_offset&quot;:10,&quot;sticky_on&quot;:[&quot;desktop&quot;,&quot;tablet&quot;,&quot;mobile&quot;],&quot;sticky_offset&quot;:0,&quot;sticky_anchor_link_offset&quot;:0}">
+						<div class="elementor-container elementor-column-gap-extended">
+					<div class="elementor-column elementor-col-50 elementor-top-column elementor-element elementor-element-7725374" data-id="7725374" data-element_type="column" data-e-type="column">
+			<div class="elementor-widget-wrap elementor-element-populated">
+						<div class="elementor-element elementor-element-22e409e elementor-widget elementor-widget-theme-site-logo elementor-widget-image" data-id="22e409e" data-element_type="widget" data-e-type="widget" data-widget_type="theme-site-logo.default">
+				<div class="elementor-widget-container">
+											<a href="/">
+			<picture><source srcset="https://semy.com.my/wp-content/uploads/2022/10/favicon.png.webp 902w, https://semy.com.my/wp-content/uploads/2022/10/favicon-280x300.png.webp 280w, https://semy.com.my/wp-content/uploads/2022/10/favicon-768x823.png.webp 768w" sizes='(max-width: 902px) 100vw, 902px' type="image/webp"><img fetchpriority="high" width="902" height="967" src="https://semy.com.my/wp-content/uploads/2022/10/favicon.png" class="attachment-full size-full wp-image-25" alt="" srcset="https://semy.com.my/wp-content/uploads/2022/10/favicon.png 902w, https://semy.com.my/wp-content/uploads/2022/10/favicon-280x300.png 280w, https://semy.com.my/wp-content/uploads/2022/10/favicon-768x823.png 768w" sizes="(max-width: 902px) 100vw, 902px" data-eio="p" /></picture>				</a>
+											</div>
+				</div>
+					</div>
+		</div>
+				<div class="elementor-column elementor-col-50 elementor-top-column elementor-element elementor-element-0d13eeb" data-id="0d13eeb" data-element_type="column" data-e-type="column">
+			<div class="elementor-widget-wrap elementor-element-populated">
+						<div class="elementor-element elementor-element-e4d41d9 elementor-widget__width-auto elementor-hidden-tablet elementor-hidden-mobile elementor-nav-menu--dropdown-tablet elementor-nav-menu__text-align-aside elementor-nav-menu--toggle elementor-nav-menu--burger elementor-widget elementor-widget-nav-menu" data-id="e4d41d9" data-element_type="widget" data-e-type="widget" data-settings="{&quot;layout&quot;:&quot;horizontal&quot;,&quot;submenu_icon&quot;:{&quot;value&quot;:&quot;&lt;i class=\&quot;fas fa-caret-down\&quot; aria-hidden=\&quot;true\&quot;&gt;&lt;\/i&gt;&quot;,&quot;library&quot;:&quot;fa-solid&quot;},&quot;toggle&quot;:&quot;burger&quot;}" data-widget_type="nav-menu.default">
+				<div class="elementor-widget-container">
+								<nav aria-label="Menu" class="elementor-nav-menu--main elementor-nav-menu__container elementor-nav-menu--layout-horizontal e--pointer-underline e--animation-fade">
+				<ul id="menu-1-e4d41d9" class="elementor-nav-menu"><li class="hash_exist menu-item menu-item-type-custom menu-item-object-custom current-menu-item current_page_item menu-item-home menu-item-34"><a href="/#tahap-penarafan" aria-current="page" class="elementor-item elementor-item-anchor menu-link">Tahap Penarafan</a></li>
+<li class="hash_exist menu-item menu-item-type-custom menu-item-object-custom current-menu-item current_page_item menu-item-home menu-item-35"><a href="/#dokumen" aria-current="page" class="elementor-item elementor-item-anchor menu-link">Dokumen</a></li>
+<li class="hash_exist menu-item menu-item-type-custom menu-item-object-custom current-menu-item current_page_item menu-item-home menu-item-36"><a href="/#perusahaan-social" aria-current="page" class="elementor-item elementor-item-anchor menu-link">Perusahaan Sosial</a></li>
+<li class="hash_exist menu-item menu-item-type-custom menu-item-object-custom current-menu-item current_page_item menu-item-home menu-item-37"><a href="/#matlamat" aria-current="page" class="elementor-item elementor-item-anchor menu-link">Matlamat</a></li>
+<li class="hash_exist menu-item menu-item-type-custom menu-item-object-custom current-menu-item current_page_item menu-item-home menu-item-38"><a href="/#kumpulan-sasar" aria-current="page" class="elementor-item elementor-item-anchor menu-link">Kumpulan Sasar</a></li>
+</ul>			</nav>
+					<div class="elementor-menu-toggle" role="button" tabindex="0" aria-label="Menu Toggle" aria-expanded="false">
+			<i aria-hidden="true" role="presentation" class="elementor-menu-toggle__icon--open eicon-menu-bar"></i><i aria-hidden="true" role="presentation" class="elementor-menu-toggle__icon--close eicon-close"></i>		</div>
+					<nav class="elementor-nav-menu--dropdown elementor-nav-menu__container" aria-hidden="true">
+				<ul id="menu-2-e4d41d9" class="elementor-nav-menu"><li class="hash_exist menu-item menu-item-type-custom menu-item-object-custom current-menu-item current_page_item menu-item-home menu-item-34"><a href="/#tahap-penarafan" aria-current="page" class="elementor-item elementor-item-anchor menu-link" tabindex="-1">Tahap Penarafan</a></li>
+<li class="hash_exist menu-item menu-item-type-custom menu-item-object-custom current-menu-item current_page_item menu-item-home menu-item-35"><a href="/#dokumen" aria-current="page" class="elementor-item elementor-item-anchor menu-link" tabindex="-1">Dokumen</a></li>
+<li class="hash_exist menu-item menu-item-type-custom menu-item-object-custom current-menu-item current_page_item menu-item-home menu-item-36"><a href="/#perusahaan-social" aria-current="page" class="elementor-item elementor-item-anchor menu-link" tabindex="-1">Perusahaan Sosial</a></li>
+<li class="hash_exist menu-item menu-item-type-custom menu-item-object-custom current-menu-item current_page_item menu-item-home menu-item-37"><a href="/#matlamat" aria-current="page" class="elementor-item elementor-item-anchor menu-link" tabindex="-1">Matlamat</a></li>
+<li class="hash_exist menu-item menu-item-type-custom menu-item-object-custom current-menu-item current_page_item menu-item-home menu-item-38"><a href="/#kumpulan-sasar" aria-current="page" class="elementor-item elementor-item-anchor menu-link" tabindex="-1">Kumpulan Sasar</a></li>
+</ul>			</nav>
+						</div>
+				</div>
+				<div class="elementor-element elementor-element-8b76acc elementor-widget__width-auto elementor_full_square_button elementor-widget elementor-widget-button" data-id="8b76acc" data-element_type="widget" data-e-type="widget" data-widget_type="button.default">
+				<div class="elementor-widget-container">
+									<div class="elementor-button-wrapper">
+					<a class="elementor-button elementor-button-link elementor-size-sm" href="/permohonan/">
+						<span class="elementor-button-content-wrapper">
+									<span class="elementor-button-text">Mohon Sekarang</span>
+					</span>
+					</a>
+				</div>
+								</div>
+				</div>
+				<div class="elementor-element elementor-element-67edc2f elementor-widget__width-auto elementor-hidden-desktop elementor-widget elementor-widget-shortcode" data-id="67edc2f" data-element_type="widget" data-e-type="widget" data-widget_type="shortcode.default">
+				<div class="elementor-widget-container">
+							<div class="elementor-shortcode"><div class="mhd_button_sec">
+  <div class="mhd_button"></div>
+</div>
+
+
+<div class="mhd_popup_sec">
+  <div class="mhd_popup_wrapper">
+    <div class="mhd_popup_head">
+      <div class="mhd_pu_icon">
+                <picture><source   type="image/webp" data-srcset="https://semy.com.my/wp-content/uploads/2022/10/favicon.png.webp"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAA4YAAAPHAQAAAABcDGppAAAAAnRSTlMAAHaTzTgAAACCSURBVHja7cExAQAAAMKg9U9tCU+gAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAICPAa6tAAGP/H5oAAAAAElFTkSuQmCC" data-eio="p" data-src="https://semy.com.my/wp-content/uploads/2022/10/favicon.png" decoding="async" class="lazyload" width="902" height="967" data-eio-rwidth="902" data-eio-rheight="967" /></picture><noscript><img src="https://semy.com.my/wp-content/uploads/2022/10/favicon.png" data-eio="l" /></noscript>
+      </div>
+
+      <a href="/permohonan/" class="full_square_button mhd_pu_mohon">Mohon Sekarang</a>
+      <div class="mhd_pu_close"></div>
+    </div>
+
+    <div class="mhd_popup_foot">
+      <div class="mhd_mobile_menu">
+        <div class="menu-main-menu-container"><ul id="menu-main-menu" class="menu"><li class="hash_exist menu-item menu-item-type-custom menu-item-object-custom current-menu-item current_page_item menu-item-home menu-item-34"><a href="/#tahap-penarafan" aria-current="page" class="menu-link">Tahap Penarafan</a></li>
+<li class="hash_exist menu-item menu-item-type-custom menu-item-object-custom current-menu-item current_page_item menu-item-home menu-item-35"><a href="/#dokumen" aria-current="page" class="menu-link">Dokumen</a></li>
+<li class="hash_exist menu-item menu-item-type-custom menu-item-object-custom current-menu-item current_page_item menu-item-home menu-item-36"><a href="/#perusahaan-social" aria-current="page" class="menu-link">Perusahaan Sosial</a></li>
+<li class="hash_exist menu-item menu-item-type-custom menu-item-object-custom current-menu-item current_page_item menu-item-home menu-item-37"><a href="/#matlamat" aria-current="page" class="menu-link">Matlamat</a></li>
+<li class="hash_exist menu-item menu-item-type-custom menu-item-object-custom current-menu-item current_page_item menu-item-home menu-item-38"><a href="/#kumpulan-sasar" aria-current="page" class="menu-link">Kumpulan Sasar</a></li>
+</ul></div>      </div>
+
+    </div>
+
+    <div class="mhd_contact_info_sec">
+      <div class="mhd_contact_info">
+        <p><strong>Tel:</strong> <a href="tel:60383148800" target="_blank" rel="noopener">+603-8314 8800</a></p>
+      </div>
+      <div class="mhd_contact_info">
+        <p><strong>Faks:</strong>&nbsp;<a href="tel:60383148800" target="_blank" rel="noopener">+603-8314 8900</a></p>
+      </div>
+      <div class="mhd_contact_info">
+        <p><strong>Emel:</strong>&nbsp;<a href="mailto:insken@insken.gov.my" target="_blank" rel="noopener">insken@insken.gov.my</a></p>
+      </div>
+    </div>
+
+  </div>
+</div>
+</div>
+						</div>
+				</div>
+					</div>
+		</div>
+					</div>
+		</section>
+				</div>
+		</div>
+						</div>
+				</div>
+					</div>
+		</div>
+					</div>
+		</section>
+				</header>
+			<div id="content" class="site-content">
+		<div class="ast-container">
+		
+
+	<div id="primary" class="content-area primary">
+
+		
+					<main id="main" class="site-main">
+<div class="s360" id="semy360">
+  <section class="s360-hero">
+    <div class="s360-hero__inner">
+      <span class="s360-hero__badge">Ejen Penilaian Kendiri</span>
+      <h1 class="s360-hero__title">SEMY 2030</h1>
+      <p class="s360-hero__lead">Muat naik dokumen organisasi anda. Ejen SEMY 2030 akan menyemak profil dan data kewangan, menilai anda terhadap kriteria <strong>Aspiring SE</strong>, <strong>SE.B</strong> dan <strong>SE.Ac</strong>, dan mengesyorkan tindakan untuk meningkatkan skor.</p>
+    </div>
+  </section>
+  <div id="semy360-root" class="s360-wrap">
+    <noscript><p class="s360-noscript">Sila aktifkan JavaScript untuk menggunakan SEMY 2030.</p></noscript>
+  </div>
+</div>
+
+</main><!-- #main -->
+			
+		
+	</div><!-- #primary -->
+
+
+	</div> <!-- ast-container -->
+	</div><!-- #content -->
+		<footer data-elementor-type="footer" data-elementor-id="190" class="elementor elementor-190 elementor-location-footer" data-elementor-post-type="elementor_library">
+					<section class="elementor-section elementor-top-section elementor-element elementor-element-ee5c360 elementor-section-full_width elementor-section-height-default elementor-section-height-default" data-id="ee5c360" data-element_type="section" data-e-type="section">
+						<div class="elementor-container elementor-column-gap-no">
+					<div class="elementor-column elementor-col-100 elementor-top-column elementor-element elementor-element-a064a9e" data-id="a064a9e" data-element_type="column" data-e-type="column">
+			<div class="elementor-widget-wrap elementor-element-populated">
+						<div class="elementor-element elementor-element-da93423 elementor-widget elementor-widget-shortcode" data-id="da93423" data-element_type="widget" data-e-type="widget" data-widget_type="shortcode.default">
+				<div class="elementor-widget-container">
+							<div class="elementor-shortcode">		<div data-elementor-type="section" data-elementor-id="528" class="elementor elementor-528 elementor-location-footer" data-elementor-post-type="elementor_library">
+					<section class="elementor-section elementor-top-section elementor-element elementor-element-02cd3a8 elementor-section-boxed elementor-section-height-default elementor-section-height-default" data-id="02cd3a8" data-element_type="section" data-e-type="section">
+						<div class="elementor-container elementor-column-gap-extended">
+					<div class="elementor-column elementor-col-100 elementor-top-column elementor-element elementor-element-939c3fb" data-id="939c3fb" data-element_type="column" data-e-type="column">
+			<div class="elementor-widget-wrap elementor-element-populated">
+						<div class="elementor-element elementor-element-c072aaa elementor-widget elementor-widget-image" data-id="c072aaa" data-element_type="widget" data-e-type="widget" data-widget_type="image.default">
+				<div class="elementor-widget-container">
+															<picture><source   type="image/webp" data-srcset="https://semy.com.my/wp-content/uploads/2022/10/kementerianpembangunan-usahawan-dan-koperasi.jpg.webp"><img width="276" height="186" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAARQAAAC6AQAAAABHao/+AAAAAnRSTlMAAHaTzTgAAAAcSURBVFjD7cEBAQAAAIIg/69uSEABAAAAAADwaBooAAFCd+J4AAAAAElFTkSuQmCC" class="attachment-large size-large wp-image-216 lazyload" alt="" data-eio="p" data-src="https://semy.com.my/wp-content/uploads/2022/10/kementerianpembangunan-usahawan-dan-koperasi.jpg" decoding="async" data-eio-rwidth="276" data-eio-rheight="186" /></picture><noscript><img width="276" height="186" src="https://semy.com.my/wp-content/uploads/2022/10/kementerianpembangunan-usahawan-dan-koperasi.jpg" class="attachment-large size-large wp-image-216" alt="" data-eio="l" /></noscript>															</div>
+				</div>
+				<div class="elementor-element elementor-element-a2cc0be elementor-widget elementor-widget-image" data-id="a2cc0be" data-element_type="widget" data-e-type="widget" data-widget_type="image.default">
+				<div class="elementor-widget-container">
+																<a href="https://www.insken.gov.my/" target="_blank">
+							<picture><source   type="image/webp" data-srcset="https://semy.com.my/wp-content/uploads/2022/10/insken.jpg.webp"><img width="248" height="92" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAPgAAABcAQAAAABrJ0VeAAAAAnRSTlMAAHaTzTgAAAAaSURBVEjH7cExAQAAAMKg9U9tCy+gAACAlwELgAABcsw1ZAAAAABJRU5ErkJggg==" class="attachment-large size-large wp-image-212 lazyload" alt="" data-eio="p" data-src="https://semy.com.my/wp-content/uploads/2022/10/insken.jpg" decoding="async" data-eio-rwidth="248" data-eio-rheight="92" /></picture><noscript><img width="248" height="92" src="https://semy.com.my/wp-content/uploads/2022/10/insken.jpg" class="attachment-large size-large wp-image-212" alt="" data-eio="l" /></noscript>								</a>
+															</div>
+				</div>
+				<div class="elementor-element elementor-element-2e134c9 elementor-widget elementor-widget-text-editor" data-id="2e134c9" data-element_type="widget" data-e-type="widget" data-widget_type="text-editor.default">
+				<div class="elementor-widget-container">
+									<p><strong>Pusat Kecemerlangan Perusahaan Sosial</strong></p>								</div>
+				</div>
+					</div>
+		</div>
+					</div>
+		</section>
+				<section class="elementor-section elementor-top-section elementor-element elementor-element-e6fd045 elementor-section-boxed elementor-section-height-default elementor-section-height-default" data-id="e6fd045" data-element_type="section" data-e-type="section">
+						<div class="elementor-container elementor-column-gap-extended">
+					<div class="elementor-column elementor-col-50 elementor-top-column elementor-element elementor-element-68c578d custom_right_separator" data-id="68c578d" data-element_type="column" data-e-type="column">
+			<div class="elementor-widget-wrap elementor-element-populated">
+						<div class="elementor-element elementor-element-adcc264 elementor-widget elementor-widget-text-editor" data-id="adcc264" data-element_type="widget" data-e-type="widget" data-widget_type="text-editor.default">
+				<div class="elementor-widget-container">
+									<p><strong>Disokong Oleh</strong></p>								</div>
+				</div>
+				<div class="elementor-element elementor-element-5a54d33 elementor-widget__width-auto elementor-widget-tablet__width-auto elementor-widget-mobile__width-initial elementor-widget elementor-widget-image" data-id="5a54d33" data-element_type="widget" data-e-type="widget" data-widget_type="image.default">
+				<div class="elementor-widget-container">
+															<picture><source   type="image/webp" data-srcset="https://semy.com.my/wp-content/uploads/2022/10/smecorp.jpg.webp"><img width="206" height="106" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAM4AAABqAQAAAADc6VORAAAAAnRSTlMAAHaTzTgAAAAaSURBVEjH7cGBAAAAAMOg+VNf4AhVAQAA3wALLgABmIftMAAAAABJRU5ErkJggg==" class="attachment-large size-large wp-image-224 lazyload" alt="" data-eio="p" data-src="https://semy.com.my/wp-content/uploads/2022/10/smecorp.jpg" decoding="async" data-eio-rwidth="206" data-eio-rheight="106" /></picture><noscript><img width="206" height="106" src="https://semy.com.my/wp-content/uploads/2022/10/smecorp.jpg" class="attachment-large size-large wp-image-224" alt="" data-eio="l" /></noscript>															</div>
+				</div>
+				<div class="elementor-element elementor-element-f9fc444 elementor-widget__width-auto elementor-widget-tablet__width-auto elementor-widget-mobile__width-initial elementor-widget elementor-widget-image" data-id="f9fc444" data-element_type="widget" data-e-type="widget" data-widget_type="image.default">
+				<div class="elementor-widget-container">
+															<picture><source   type="image/webp" data-srcset="https://semy.com.my/wp-content/uploads/2022/10/smebank.jpg.webp"><img width="206" height="106" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAM4AAABqAQAAAADc6VORAAAAAnRSTlMAAHaTzTgAAAAaSURBVEjH7cGBAAAAAMOg+VNf4AhVAQAA3wALLgABmIftMAAAAABJRU5ErkJggg==" class="attachment-large size-large wp-image-222 lazyload" alt="" data-eio="p" data-src="https://semy.com.my/wp-content/uploads/2022/10/smebank.jpg" decoding="async" data-eio-rwidth="206" data-eio-rheight="106" /></picture><noscript><img width="206" height="106" src="https://semy.com.my/wp-content/uploads/2022/10/smebank.jpg" class="attachment-large size-large wp-image-222" alt="" data-eio="l" /></noscript>															</div>
+				</div>
+				<div class="elementor-element elementor-element-ca02a1b elementor-widget__width-auto elementor-widget-tablet__width-auto elementor-widget-mobile__width-initial elementor-widget elementor-widget-image" data-id="ca02a1b" data-element_type="widget" data-e-type="widget" data-widget_type="image.default">
+				<div class="elementor-widget-container">
+															<picture><source   type="image/webp" data-srcset="https://semy.com.my/wp-content/uploads/2022/10/tekun-nasional.jpg.webp"><img width="206" height="106" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAM4AAABqAQAAAADc6VORAAAAAnRSTlMAAHaTzTgAAAAaSURBVEjH7cGBAAAAAMOg+VNf4AhVAQAA3wALLgABmIftMAAAAABJRU5ErkJggg==" class="attachment-large size-large wp-image-228 lazyload" alt="" data-eio="p" data-src="https://semy.com.my/wp-content/uploads/2022/10/tekun-nasional.jpg" decoding="async" data-eio-rwidth="206" data-eio-rheight="106" /></picture><noscript><img width="206" height="106" src="https://semy.com.my/wp-content/uploads/2022/10/tekun-nasional.jpg" class="attachment-large size-large wp-image-228" alt="" data-eio="l" /></noscript>															</div>
+				</div>
+				<div class="elementor-element elementor-element-5b84953 elementor-widget__width-auto elementor-widget-tablet__width-auto elementor-widget-mobile__width-initial elementor-widget elementor-widget-image" data-id="5b84953" data-element_type="widget" data-e-type="widget" data-widget_type="image.default">
+				<div class="elementor-widget-container">
+															<picture><source   type="image/webp" data-srcset="https://semy.com.my/wp-content/uploads/2022/10/suruhanjaya-koperasi.jpg.webp"><img width="206" height="106" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAM4AAABqAQAAAADc6VORAAAAAnRSTlMAAHaTzTgAAAAaSURBVEjH7cGBAAAAAMOg+VNf4AhVAQAA3wALLgABmIftMAAAAABJRU5ErkJggg==" class="attachment-large size-large wp-image-226 lazyload" alt="" data-eio="p" data-src="https://semy.com.my/wp-content/uploads/2022/10/suruhanjaya-koperasi.jpg" decoding="async" data-eio-rwidth="206" data-eio-rheight="106" /></picture><noscript><img width="206" height="106" src="https://semy.com.my/wp-content/uploads/2022/10/suruhanjaya-koperasi.jpg" class="attachment-large size-large wp-image-226" alt="" data-eio="l" /></noscript>															</div>
+				</div>
+				<div class="elementor-element elementor-element-4f67425 elementor-widget__width-auto elementor-widget-tablet__width-auto elementor-widget-mobile__width-initial elementor-widget elementor-widget-image" data-id="4f67425" data-element_type="widget" data-e-type="widget" data-widget_type="image.default">
+				<div class="elementor-widget-container">
+															<picture><source   type="image/webp" data-srcset="https://semy.com.my/wp-content/uploads/2022/10/institut-koperasi-malayais.jpg.webp"><img width="206" height="106" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAM4AAABqAQAAAADc6VORAAAAAnRSTlMAAHaTzTgAAAAaSURBVEjH7cGBAAAAAMOg+VNf4AhVAQAA3wALLgABmIftMAAAAABJRU5ErkJggg==" class="attachment-large size-large wp-image-214 lazyload" alt="" data-eio="p" data-src="https://semy.com.my/wp-content/uploads/2022/10/institut-koperasi-malayais.jpg" decoding="async" data-eio-rwidth="206" data-eio-rheight="106" /></picture><noscript><img width="206" height="106" src="https://semy.com.my/wp-content/uploads/2022/10/institut-koperasi-malayais.jpg" class="attachment-large size-large wp-image-214" alt="" data-eio="l" /></noscript>															</div>
+				</div>
+				<div class="elementor-element elementor-element-84e58ee elementor-widget__width-auto elementor-widget-tablet__width-auto elementor-widget-mobile__width-initial elementor-widget elementor-widget-image" data-id="84e58ee" data-element_type="widget" data-e-type="widget" data-widget_type="image.default">
+				<div class="elementor-widget-container">
+															<picture><source   type="image/webp" data-srcset="https://semy.com.my/wp-content/uploads/2022/10/uda.jpg.webp"><img width="206" height="106" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAM4AAABqAQAAAADc6VORAAAAAnRSTlMAAHaTzTgAAAAaSURBVEjH7cGBAAAAAMOg+VNf4AhVAQAA3wALLgABmIftMAAAAABJRU5ErkJggg==" class="attachment-large size-large wp-image-230 lazyload" alt="" data-eio="p" data-src="https://semy.com.my/wp-content/uploads/2022/10/uda.jpg" decoding="async" data-eio-rwidth="206" data-eio-rheight="106" /></picture><noscript><img width="206" height="106" src="https://semy.com.my/wp-content/uploads/2022/10/uda.jpg" class="attachment-large size-large wp-image-230" alt="" data-eio="l" /></noscript>															</div>
+				</div>
+				<div class="elementor-element elementor-element-1d99746 elementor-widget__width-auto elementor-widget-tablet__width-auto elementor-widget-mobile__width-initial elementor-widget elementor-widget-image" data-id="1d99746" data-element_type="widget" data-e-type="widget" data-widget_type="image.default">
+				<div class="elementor-widget-container">
+															<picture><source   type="image/webp" data-srcset="https://semy.com.my/wp-content/uploads/2022/10/pernas.jpg.webp"><img width="206" height="106" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAM4AAABqAQAAAADc6VORAAAAAnRSTlMAAHaTzTgAAAAaSURBVEjH7cGBAAAAAMOg+VNf4AhVAQAA3wALLgABmIftMAAAAABJRU5ErkJggg==" class="attachment-large size-large wp-image-218 lazyload" alt="" data-eio="p" data-src="https://semy.com.my/wp-content/uploads/2022/10/pernas.jpg" decoding="async" data-eio-rwidth="206" data-eio-rheight="106" /></picture><noscript><img width="206" height="106" src="https://semy.com.my/wp-content/uploads/2022/10/pernas.jpg" class="attachment-large size-large wp-image-218" alt="" data-eio="l" /></noscript>															</div>
+				</div>
+				<div class="elementor-element elementor-element-e68cfac elementor-widget__width-auto elementor-widget-tablet__width-auto elementor-widget-mobile__width-initial elementor-widget elementor-widget-image" data-id="e68cfac" data-element_type="widget" data-e-type="widget" data-widget_type="image.default">
+				<div class="elementor-widget-container">
+															<picture><source   type="image/webp" data-srcset="https://semy.com.my/wp-content/uploads/2022/10/bank-rakyat.jpg.webp"><img width="206" height="106" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAM4AAABqAQAAAADc6VORAAAAAnRSTlMAAHaTzTgAAAAaSURBVEjH7cGBAAAAAMOg+VNf4AhVAQAA3wALLgABmIftMAAAAABJRU5ErkJggg==" class="attachment-large size-large wp-image-208 lazyload" alt="" data-eio="p" data-src="https://semy.com.my/wp-content/uploads/2022/10/bank-rakyat.jpg" decoding="async" data-eio-rwidth="206" data-eio-rheight="106" /></picture><noscript><img width="206" height="106" src="https://semy.com.my/wp-content/uploads/2022/10/bank-rakyat.jpg" class="attachment-large size-large wp-image-208" alt="" data-eio="l" /></noscript>															</div>
+				</div>
+				<div class="elementor-element elementor-element-db5935e elementor-widget__width-auto elementor-widget-tablet__width-auto elementor-widget-mobile__width-initial elementor-widget elementor-widget-image" data-id="db5935e" data-element_type="widget" data-e-type="widget" data-widget_type="image.default">
+				<div class="elementor-widget-container">
+															<picture><source  sizes='(max-width: 300px) 100vw, 300px' type="image/webp" data-srcset="https://semy.com.my/wp-content/uploads/2022/10/iam-300x92.jpg.webp 300w, https://semy.com.my/wp-content/uploads/2022/10/iam.jpg.webp 406w"><img width="300" height="92" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAASwAAABcAQAAAAD8U7WtAAAAAnRSTlMAAHaTzTgAAAAZSURBVEjH7cEBAQAAAIIg/69uSEABAADwYg4EAAF7CcxQAAAAAElFTkSuQmCC" class="attachment-medium size-medium wp-image-715 lazyload" alt=""  sizes="(max-width: 300px) 100vw, 300px" data-eio="p" data-src="https://semy.com.my/wp-content/uploads/2022/10/iam-300x92.jpg" decoding="async" data-srcset="https://semy.com.my/wp-content/uploads/2022/10/iam-300x92.jpg 300w, https://semy.com.my/wp-content/uploads/2022/10/iam.jpg 406w" data-eio-rwidth="300" data-eio-rheight="92" /></picture><noscript><img width="300" height="92" src="https://semy.com.my/wp-content/uploads/2022/10/iam-300x92.jpg" class="attachment-medium size-medium wp-image-715" alt="" srcset="https://semy.com.my/wp-content/uploads/2022/10/iam-300x92.jpg 300w, https://semy.com.my/wp-content/uploads/2022/10/iam.jpg 406w" sizes="(max-width: 300px) 100vw, 300px" data-eio="l" /></noscript>															</div>
+				</div>
+					</div>
+		</div>
+				<div class="elementor-column elementor-col-50 elementor-top-column elementor-element elementor-element-42c5f57" data-id="42c5f57" data-element_type="column" data-e-type="column">
+			<div class="elementor-widget-wrap elementor-element-populated">
+						<div class="elementor-element elementor-element-2c6444e elementor-widget__width-auto elementor-widget elementor-widget-image" data-id="2c6444e" data-element_type="widget" data-e-type="widget" data-widget_type="image.default">
+				<div class="elementor-widget-container">
+															<picture><source  sizes='(max-width: 902px) 100vw, 902px' type="image/webp" data-srcset="https://semy.com.my/wp-content/uploads/2022/10/favicon.png.webp 902w, https://semy.com.my/wp-content/uploads/2022/10/favicon-280x300.png.webp 280w, https://semy.com.my/wp-content/uploads/2022/10/favicon-768x823.png.webp 768w"><img width="902" height="967" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAA4YAAAPHAQAAAABcDGppAAAAAnRSTlMAAHaTzTgAAACCSURBVHja7cExAQAAAMKg9U9tCU+gAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAICPAa6tAAGP/H5oAAAAAElFTkSuQmCC" class="attachment-large size-large wp-image-25 lazyload" alt=""  sizes="(max-width: 902px) 100vw, 902px" data-eio="p" data-src="https://semy.com.my/wp-content/uploads/2022/10/favicon.png" decoding="async" data-srcset="https://semy.com.my/wp-content/uploads/2022/10/favicon.png 902w, https://semy.com.my/wp-content/uploads/2022/10/favicon-280x300.png 280w, https://semy.com.my/wp-content/uploads/2022/10/favicon-768x823.png 768w" data-eio-rwidth="902" data-eio-rheight="967" /></picture><noscript><img width="902" height="967" src="https://semy.com.my/wp-content/uploads/2022/10/favicon.png" class="attachment-large size-large wp-image-25" alt="" srcset="https://semy.com.my/wp-content/uploads/2022/10/favicon.png 902w, https://semy.com.my/wp-content/uploads/2022/10/favicon-280x300.png 280w, https://semy.com.my/wp-content/uploads/2022/10/favicon-768x823.png 768w" sizes="(max-width: 902px) 100vw, 902px" data-eio="l" /></noscript>															</div>
+				</div>
+				<div class="elementor-element elementor-element-8fdbd1c elementor-widget__width-auto elementor-widget elementor-widget-image" data-id="8fdbd1c" data-element_type="widget" data-e-type="widget" data-widget_type="image.default">
+				<div class="elementor-widget-container">
+															<picture><source   type="image/webp" data-srcset="https://semy.com.my/wp-content/uploads/2022/10/dkn-2030.jpg.webp"><img width="158" height="150" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAJ4AAACWAQAAAAAHrQy7AAAAAnRSTlMAAHaTzTgAAAAaSURBVEjH7cExAQAAAMKg9U9tB2+gAAAAHgMMTgABbAEeewAAAABJRU5ErkJggg==" class="attachment-large size-large wp-image-210 lazyload" alt="" data-eio="p" data-src="https://semy.com.my/wp-content/uploads/2022/10/dkn-2030.jpg" decoding="async" data-eio-rwidth="158" data-eio-rheight="150" /></picture><noscript><img width="158" height="150" src="https://semy.com.my/wp-content/uploads/2022/10/dkn-2030.jpg" class="attachment-large size-large wp-image-210" alt="" data-eio="l" /></noscript>															</div>
+				</div>
+					</div>
+		</div>
+					</div>
+		</section>
+				<section class="elementor-section elementor-top-section elementor-element elementor-element-21e3559 elementor-section-boxed elementor-section-height-default elementor-section-height-default" data-id="21e3559" data-element_type="section" data-e-type="section" data-settings="{&quot;background_background&quot;:&quot;classic&quot;}">
+						<div class="elementor-container elementor-column-gap-default">
+					<div class="elementor-column elementor-col-100 elementor-top-column elementor-element elementor-element-fe60077" data-id="fe60077" data-element_type="column" data-e-type="column">
+			<div class="elementor-widget-wrap elementor-element-populated">
+						<div class="elementor-element elementor-element-531cfb1 elementor-widget elementor-widget-text-editor" data-id="531cfb1" data-element_type="widget" data-e-type="widget" data-widget_type="text-editor.default">
+				<div class="elementor-widget-container">
+									<p><strong>Institut Keusahawanan Negara Berhad (INSKEN)</strong></p>								</div>
+				</div>
+				<div class="elementor-element elementor-element-231ec71 elementor-widget elementor-widget-text-editor" data-id="231ec71" data-element_type="widget" data-e-type="widget" data-widget_type="text-editor.default">
+				<div class="elementor-widget-container">
+									<p>Kampus INSKEN, CoPlace 1, 2270 Jalan Usahawan 2, Cyber 6, 63000 Cyberjaya, Selangor Darul Ehsan.</p>								</div>
+				</div>
+				<section class="elementor-section elementor-inner-section elementor-element elementor-element-690ab43 elementor-section-boxed elementor-section-height-default elementor-section-height-default" data-id="690ab43" data-element_type="section" data-e-type="section">
+						<div class="elementor-container elementor-column-gap-no">
+					<div class="elementor-column elementor-col-100 elementor-inner-column elementor-element elementor-element-35dd12f" data-id="35dd12f" data-element_type="column" data-e-type="column">
+			<div class="elementor-widget-wrap elementor-element-populated">
+						<div class="elementor-element elementor-element-3f2974c elementor-widget__width-auto elementor-widget-mobile__width-inherit elementor-widget elementor-widget-text-editor" data-id="3f2974c" data-element_type="widget" data-e-type="widget" data-widget_type="text-editor.default">
+				<div class="elementor-widget-container">
+									<p><strong>Tel:</strong> <a href="tel:60383148800" target="_blank" rel="noopener">+603-8314 8800</a></p>								</div>
+				</div>
+				<div class="elementor-element elementor-element-0421661 elementor-widget__width-auto elementor-widget-mobile__width-inherit elementor-widget elementor-widget-text-editor" data-id="0421661" data-element_type="widget" data-e-type="widget" data-widget_type="text-editor.default">
+				<div class="elementor-widget-container">
+									<p><strong>Faks:</strong> <a href="tel:60383148800" target="_blank" rel="noopener">+603-8314 8900</a></p>								</div>
+				</div>
+				<div class="elementor-element elementor-element-8007cd7 elementor-widget__width-auto elementor-widget-mobile__width-inherit elementor-widget elementor-widget-text-editor" data-id="8007cd7" data-element_type="widget" data-e-type="widget" data-widget_type="text-editor.default">
+				<div class="elementor-widget-container">
+									<p><strong>Emel:</strong> <a href="mailto:se.secretariat@insken.gov.my" target="_blank" rel="noopener">se.secretariat@insken.gov.my</a></p>								</div>
+				</div>
+					</div>
+		</div>
+					</div>
+		</section>
+					</div>
+		</div>
+					</div>
+		</section>
+				<section class="elementor-section elementor-top-section elementor-element elementor-element-b973f4c elementor-section-boxed elementor-section-height-default elementor-section-height-default" data-id="b973f4c" data-element_type="section" data-e-type="section" data-settings="{&quot;background_background&quot;:&quot;classic&quot;}">
+						<div class="elementor-container elementor-column-gap-default">
+					<div class="elementor-column elementor-col-50 elementor-top-column elementor-element elementor-element-9c414cf" data-id="9c414cf" data-element_type="column" data-e-type="column">
+			<div class="elementor-widget-wrap elementor-element-populated">
+						<div class="elementor-element elementor-element-f46e7fa elementor-widget elementor-widget-text-editor" data-id="f46e7fa" data-element_type="widget" data-e-type="widget" data-widget_type="text-editor.default">
+				<div class="elementor-widget-container">
+									<p>Hakcipta Terpelihara © Copyright 2026. Institut Keusahawanan Negara Berhad (INSKEN).</p>								</div>
+				</div>
+					</div>
+		</div>
+				<div class="elementor-column elementor-col-50 elementor-top-column elementor-element elementor-element-7a32882" data-id="7a32882" data-element_type="column" data-e-type="column">
+			<div class="elementor-widget-wrap elementor-element-populated">
+						<div class="elementor-element elementor-element-a77b165 elementor-widget elementor-widget-text-editor" data-id="a77b165" data-element_type="widget" data-e-type="widget" data-widget_type="text-editor.default">
+				<div class="elementor-widget-container">
+									<p>© 2026 SEMy2030</p>								</div>
+				</div>
+					</div>
+		</div>
+					</div>
+		</section>
+				</div>
+		</div>
+						</div>
+				</div>
+					</div>
+		</div>
+					</div>
+		</section>
+				</footer>
+			</div><!-- #page -->
+
+  <div class="foot_sticky_item">
+      <div class="sticky_social_sec">
+      <div class="sticky_social_button"></div>
+      <div class="sticky_social_list">
+        <a class="sticky_social_link" href="https://www.facebook.com/sharer/sharer.php?u=https://semy.com.my/" target="_blank">
+          <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACsAAAArAQAAAADJJkxtAAAAAnRSTlMAAHaTzTgAAAANSURBVBjTY2AYBUQDAAEtAAEJBmeRAAAAAElFTkSuQmCC" data-src="https://semy.com.my/wp-content/themes/astra-child/assets/images/social/icon-fb.png" decoding="async" class="lazyload" width="43" height="43" data-eio-rwidth="43" data-eio-rheight="43"><noscript><img src="https://semy.com.my/wp-content/themes/astra-child/assets/images/social/icon-fb.png" data-eio="l"></noscript>
+        </a>
+  	    <a class="sticky_social_link" href="https://www.twitter.com/intent/tweet?url=https://semy.com.my/" target="_blank">
+          <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAC0AAAAsAQAAAADZPQySAAAAAnRSTlMAAHaTzTgAAAANSURBVBjTY2AYBaQCAAE0AAHSDYrcAAAAAElFTkSuQmCC" data-src="https://semy.com.my/wp-content/themes/astra-child/assets/images/social/icon-twitter.png" decoding="async" class="lazyload" width="45" height="44" data-eio-rwidth="45" data-eio-rheight="44"><noscript><img src="https://semy.com.my/wp-content/themes/astra-child/assets/images/social/icon-twitter.png" data-eio="l"></noscript>
+        </a>
+  	    <a class="sticky_social_link" href="https://api.whatsapp.com/send?text=https://semy.com.my/" target="_blank">
+          <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACsAAAAsAQAAAADUI3zVAAAAAnRSTlMAAHaTzTgAAAANSURBVBjTY2AYBaQCAAE0AAHSDYrcAAAAAElFTkSuQmCC" data-src="https://semy.com.my/wp-content/themes/astra-child/assets/images/social/icon-what.png" decoding="async" class="lazyload" width="43" height="44" data-eio-rwidth="43" data-eio-rheight="44"><noscript><img src="https://semy.com.my/wp-content/themes/astra-child/assets/images/social/icon-what.png" data-eio="l"></noscript>
+        </a>
+
+  	    <a class="sticky_social_link" href="https://www.linkedin.com/shareArticle?mini=true&amp;url=https://semy.com.my/" target="_blank">
+          <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACsAAAAsAQAAAADUI3zVAAAAAnRSTlMAAHaTzTgAAAANSURBVBjTY2AYBaQCAAE0AAHSDYrcAAAAAElFTkSuQmCC" data-src="https://semy.com.my/wp-content/themes/astra-child/assets/images/social/icon-linkedin.png" decoding="async" class="lazyload" width="43" height="44" data-eio-rwidth="43" data-eio-rheight="44"><noscript><img src="https://semy.com.my/wp-content/themes/astra-child/assets/images/social/icon-linkedin.png" data-eio="l"></noscript>
+        </a>
+  	    <a class="sticky_social_link" target="_blank" href="https://pinterest.com/pin/create/button/?url=https://semy.com.my/&description=Homepage&media=https://semy.com.my/wp-content/themes/astra-child/assets/images/default_banner_tq.jpg">
+          <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACsAAAAsAQAAAADUI3zVAAAAAnRSTlMAAHaTzTgAAAANSURBVBjTY2AYBaQCAAE0AAHSDYrcAAAAAElFTkSuQmCC" data-src="https://semy.com.my/wp-content/themes/astra-child/assets/images/social/icon-pin.png" decoding="async" class="lazyload" width="43" height="44" data-eio-rwidth="43" data-eio-rheight="44"><noscript><img src="https://semy.com.my/wp-content/themes/astra-child/assets/images/social/icon-pin.png" data-eio="l"></noscript>
+        </a>
+  			<a class="sticky_social_link" target="_blank" href="mailto:?subject=Homepage&body=https://semy.com.my/">
+          <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACsAAAAsAQAAAADUI3zVAAAAAnRSTlMAAHaTzTgAAAANSURBVBjTY2AYBaQCAAE0AAHSDYrcAAAAAElFTkSuQmCC" data-src="https://semy.com.my/wp-content/themes/astra-child/assets/images/social/img-email.png" decoding="async" class="lazyload" width="43" height="44" data-eio-rwidth="43" data-eio-rheight="44"><noscript><img src="https://semy.com.my/wp-content/themes/astra-child/assets/images/social/img-email.png" data-eio="l"></noscript>
+        </a>
+      </div>
+    </div>
+  
+  <div class="sticky_mtt_button"></div>
+</div>
+
+	
+
+	<script>
+	jQuery(document).ready(function($){
+		var $overlay = $('#sgm-announcement-popup-overlay');
+		$('#sgm-announcement-popup-close').on('click', function(){
+			$overlay.fadeOut(200);
+		});
+		$overlay.on('click', function(e){
+			if (e.target === this) {
+				$overlay.fadeOut(200);
+			}
+		});
+	});
+	</script>
+
+
+			<script>
+				const lazyloadRunObserver = () => {
+					const lazyloadBackgrounds = document.querySelectorAll( `.e-con.e-parent:not(.e-lazyloaded)` );
+					const lazyloadBackgroundObserver = new IntersectionObserver( ( entries ) => {
+						entries.forEach( ( entry ) => {
+							if ( entry.isIntersecting ) {
+								let lazyloadBackground = entry.target;
+								if( lazyloadBackground ) {
+									lazyloadBackground.classList.add( 'e-lazyloaded' );
+								}
+								lazyloadBackgroundObserver.unobserve( entry.target );
+							}
+						});
+					}, { rootMargin: '200px 0px 200px 0px' } );
+					lazyloadBackgrounds.forEach( ( lazyloadBackground ) => {
+						lazyloadBackgroundObserver.observe( lazyloadBackground );
+					} );
+				};
+				const events = [
+					'DOMContentLoaded',
+					'elementor/lazyload/observe',
+				];
+				events.forEach( ( event ) => {
+					document.addEventListener( event, lazyloadRunObserver );
+				} );
+			</script>
+			<link rel='stylesheet' id='elementor-post-507-css' href='https://semy.com.my/wp-content/uploads/elementor/css/post-507.css?ver=1791733152' media='all' />
+<link rel='stylesheet' id='widget-nav-menu-css' href='https://semy.com.my/wp-content/plugins/elementor-pro/assets/css/widget-nav-menu.min.css?ver=3.35.1' media='all' />
+<link rel='stylesheet' id='elementor-post-528-css' href='https://semy.com.my/wp-content/uploads/elementor/css/post-528.css?ver=1791733153' media='all' />
+<link rel='stylesheet' id='elementor-icons-shared-0-css' href='https://semy.com.my/wp-content/plugins/elementor/assets/lib/font-awesome/css/fontawesome.min.css?ver=5.15.3' media='all' />
+<link rel='stylesheet' id='elementor-icons-fa-solid-css' href='https://semy.com.my/wp-content/plugins/elementor/assets/lib/font-awesome/css/solid.min.css?ver=5.15.3' media='all' />
+<script id="astra-theme-js-js-extra">
+var astra = {"break_point":"921","isRtl":""};
+</script>
+<script src="https://semy.com.my/wp-content/themes/astra/assets/js/minified/frontend.min.js?ver=3.9.2" id="astra-theme-js-js"></script>
+<script id="eio-lazy-load-js-before">
+const eio_lazy_vars = {"bg_min_dpr":1.1,"exactdn_domain":"","safe_paths":["\/wp-content\/plugins","\/wp-content\/themes","\/wp-includes\/"],"safe_domains":["semy.com.my","www.semy.com.my"],"skip_autoscale":1,"threshold":0,"use_dpr":0};Object.freeze(eio_lazy_vars);
+</script>
+<script src="https://semy.com.my/wp-content/plugins/ewww-image-optimizer/includes/lazysizes.min.js?ver=880" id="eio-lazy-load-js" async data-wp-strategy="async"></script>
+<script src="https://semy.com.my/wp-content/plugins/elementor/assets/js/webpack.runtime.min.js?ver=3.35.1" id="elementor-webpack-runtime-js"></script>
+<script src="https://semy.com.my/wp-content/plugins/elementor/assets/js/frontend-modules.min.js?ver=3.35.1" id="elementor-frontend-modules-js"></script>
+<script src="https://semy.com.my/wp-includes/js/jquery/ui/core.min.js?ver=1.13.3" id="jquery-ui-core-js"></script>
+<script id="elementor-frontend-js-before">
+var elementorFrontendConfig = {"environmentMode":{"edit":false,"wpPreview":false,"isScriptDebug":false},"i18n":{"shareOnFacebook":"Share on Facebook","shareOnTwitter":"Share on Twitter","pinIt":"Pin it","download":"Download","downloadImage":"Download image","fullscreen":"Fullscreen","zoom":"Zum","share":"Share","playVideo":"Mainkan Video","previous":"Sebelumnya","next":"Seterusnya","close":"Tutup","a11yCarouselPrevSlideMessage":"Previous slide","a11yCarouselNextSlideMessage":"Next slide","a11yCarouselFirstSlideMessage":"This is the first slide","a11yCarouselLastSlideMessage":"This is the last slide","a11yCarouselPaginationBulletMessage":"Go to slide"},"is_rtl":false,"breakpoints":{"xs":0,"sm":480,"md":768,"lg":1025,"xl":1440,"xxl":1600},"responsive":{"breakpoints":{"mobile":{"label":"Mobile Portrait","value":767,"default_value":767,"direction":"max","is_enabled":true},"mobile_extra":{"label":"Mobile Landscape","value":880,"default_value":880,"direction":"max","is_enabled":false},"tablet":{"label":"Tablet Portrait","value":1024,"default_value":1024,"direction":"max","is_enabled":true},"tablet_extra":{"label":"Tablet Landscape","value":1200,"default_value":1200,"direction":"max","is_enabled":false},"laptop":{"label":"Laptop","value":1366,"default_value":1366,"direction":"max","is_enabled":false},"widescreen":{"label":"Widescreen","value":2400,"default_value":2400,"direction":"min","is_enabled":false}},"hasCustomBreakpoints":false},"version":"3.35.1","is_static":false,"experimentalFeatures":{"additional_custom_breakpoints":true,"theme_builder_v2":true,"home_screen":true,"global_classes_should_enforce_capabilities":true,"e_variables":true,"cloud-library":true,"e_opt_in_v4_page":true,"e_components":true,"e_interactions":true,"e_editor_one":true,"import-export-customization":true,"e_pro_variables":true},"urls":{"assets":"https:\/\/semy.com.my\/wp-content\/plugins\/elementor\/assets\/","ajaxurl":"https:\/\/semy.com.my\/wp-admin\/admin-ajax.php","uploadUrl":"https:\/\/semy.com.my\/wp-content\/uploads"},"nonces":{"floatingButtonsClickTracking":"9d34775acc"},"swiperClass":"swiper","settings":{"page":[],"editorPreferences":[]},"kit":{"active_breakpoints":["viewport_mobile","viewport_tablet"],"global_image_lightbox":"yes","lightbox_enable_counter":"yes","lightbox_enable_fullscreen":"yes","lightbox_enable_zoom":"yes","lightbox_enable_share":"yes","lightbox_title_src":"title","lightbox_description_src":"description"},"post":{"id":44,"title":"SEMy2030%20%E2%80%93%20Akreditasi%20Perusahaan%20Sosial","excerpt":"","featuredImage":false}};
+</script>
+<script src="https://semy.com.my/wp-content/plugins/elementor/assets/js/frontend.min.js?ver=3.35.1" id="elementor-frontend-js"></script>
+<script src="https://semy.com.my/wp-content/plugins/elementor-pro/assets/lib/sticky/jquery.sticky.min.js?ver=3.35.1" id="e-sticky-js"></script>
+<script src="https://semy.com.my/wp-content/plugins/page-links-to/dist/new-tab.js?ver=3.3.6" id="page-links-to-js"></script>
+<script src="https://semy.com.my/wp-content/themes/astra-child/assets/js/multiselect/jquery.multiselect.js" id="multiselect-js-js"></script>
+<script src="https://semy.com.my/wp-content/themes/astra-child/assets/js/niceselect/js/jquery.nice-select.js?v=4" id="nice-select-js-js"></script>
+<script src="https://semy.com.my/wp-content/themes/astra-child/assets/js/chart/chart.js" id="chart-js-js"></script>
+<script src="https://semy.com.my/wp-content/themes/astra-child/assets/js/chart/jquery-easypiechart.js" id="easy-pie-chart-js-js"></script>
+<script src="https://semy.com.my/wp-content/themes/astra-child/assets/js/chart/highcharts.js" id="highcharts-js-js"></script>
+<script src="https://semy.com.my/wp-content/themes/astra-child/assets/js/semy-tps.js?ver=1796131596" id="semy-tps-js-js"></script>
+<script src="https://semy.com.my/wp-content/themes/astra-child/assets/js/semy5.js?ver=1796131596" id="semy-js-5-js"></script>
+<script src="https://semy.com.my/wp-content/themes/astra-child/assets/js/semy4.js?ver=1796131596" id="semy-js-4-js"></script>
+<script src="https://semy.com.my/wp-content/themes/astra-child/assets/js/semy3.js?ver=1796131596" id="semy-js-3-js"></script>
+<script src="https://semy.com.my/wp-content/themes/astra-child/assets/js/semy2.js?ver=1796131596" id="semy-js-2-js"></script>
+<script src="https://semy.com.my/wp-content/themes/astra-child/assets/js/semy1.js?ver=1796131596" id="semy-js-1-js"></script>
+<script src="https://semy.com.my/wp-content/themes/astra-child/assets/js/tooltipster/js/tooltipster.bundle.min.js" id="tooltips-js-js"></script>
+<script src="https://semy.com.my/wp-content/themes/astra-child/assets/js/fancybox/fancybox.umd.js" id="fancybox-js-js"></script>
+<script src="https://semy.com.my/wp-content/themes/astra-child/assets/js/dirrty/jquery.dirrty.js?ver=1.2" id="dirrty-js-js"></script>
+<script src="https://semy.com.my/wp-content/themes/astra-child/assets/boostrap/bootstrap.min.js" id="bootstrap-js-js"></script>
+<script src="https://semy.com.my/wp-content/themes/astra-child/assets/boostrap/moment-with-locales.min.js" id="moment-js-js"></script>
+<script src="https://semy.com.my/wp-content/themes/astra-child/assets/boostrap/locale/ms.js" id="moment-js-ms-js"></script>
+<script src="https://semy.com.my/wp-content/themes/astra-child/assets/boostrap/bootstrap-datetimepicker.min.js" id="datetimepicker-min-js-js"></script>
+<script src="https://semy.com.my/wp-content/themes/astra-child/assets/library/DataTables/datatables.min.js" id="datatable-js-js"></script>
+<script src="https://semy.com.my/wp-content/themes/astra-child/assets/js/force-cap/input-case-enforcer.min.js" id="force-js-js"></script>
+<script src="https://semy.com.my/wp-content/themes/astra-child/assets/library/DataTables/processing.js" id="datatable-processing-js-js"></script>
+<script src="https://semy.com.my/wp-content/plugins/elementor-pro/assets/lib/smartmenus/jquery.smartmenus.min.js?ver=1.2.1" id="smartmenus-js"></script>
+<script src="https://semy.com.my/wp-content/plugins/elementor-pro/assets/js/webpack-pro.runtime.min.js?ver=3.35.1" id="elementor-pro-webpack-runtime-js"></script>
+<script id="elementor-pro-frontend-js-before">
+var ElementorProFrontendConfig = {"ajaxurl":"https:\/\/semy.com.my\/wp-admin\/admin-ajax.php","nonce":"30b7b9ac91","urls":{"assets":"https:\/\/semy.com.my\/wp-content\/plugins\/elementor-pro\/assets\/","rest":"https:\/\/semy.com.my\/wp-json\/"},"settings":{"lazy_load_background_images":true},"popup":{"hasPopUps":false},"shareButtonsNetworks":{"facebook":{"title":"Facebook","has_counter":true},"twitter":{"title":"Twitter"},"linkedin":{"title":"LinkedIn","has_counter":true},"pinterest":{"title":"Pinterest","has_counter":true},"reddit":{"title":"Reddit","has_counter":true},"vk":{"title":"VK","has_counter":true},"odnoklassniki":{"title":"OK","has_counter":true},"tumblr":{"title":"Tumblr"},"digg":{"title":"Digg"},"skype":{"title":"Skype"},"stumbleupon":{"title":"StumbleUpon","has_counter":true},"mix":{"title":"Mix"},"telegram":{"title":"Telegram"},"pocket":{"title":"Pocket","has_counter":true},"xing":{"title":"XING","has_counter":true},"whatsapp":{"title":"WhatsApp"},"email":{"title":"Email"},"print":{"title":"Print"},"x-twitter":{"title":"X"},"threads":{"title":"Threads"}},"facebook_sdk":{"lang":"ms_MY","app_id":""},"lottie":{"defaultAnimationUrl":"https:\/\/semy.com.my\/wp-content\/plugins\/elementor-pro\/modules\/lottie\/assets\/animations\/default.json"}};
+</script>
+<script src="https://semy.com.my/wp-content/plugins/elementor-pro/assets/js/frontend.min.js?ver=3.35.1" id="elementor-pro-frontend-js"></script>
+<script src="https://semy.com.my/wp-content/plugins/elementor-pro/assets/js/elements-handlers.min.js?ver=3.35.1" id="pro-elements-handlers-js"></script>
+			<script>
+			/(trident|msie)/i.test(navigator.userAgent)&&document.getElementById&&window.addEventListener&&window.addEventListener("hashchange",function(){var t,e=location.hash.substring(1);/^[A-z0-9_-]+$/.test(e)&&(t=document.getElementById(e))&&(/^(?:a|select|input|button|textarea)$/i.test(t.tagName)||(t.tabIndex=-1),t.focus())},!1);
+			</script>
+			
+<script type="text/javascript">
+(function($){
+  $(document).ready(function(){
+
+      $('select').niceSelect();
+
+      $('.tooltip').tooltipster({
+        contentAsHTML: true,
+        theme: 'tooltipster-default',
+        maxWidth: 628,
+        minWidth: 180,
+        animation: 'fade',
+        position: 'right',
+        trigger: 'click'
+      });
+
+      $('.field-wrap input[type="text"]:not(.urlonly)').caseEnforcer('capitalize');
+      $('.field-wrap textarea').caseEnforcer('capitalize');
+      $('input[type="text"].counter-field:not(.urlonly)').caseEnforcer('capitalize');
+      
+
+      $( ".sem-form input" ).focus(function() {
+        $(this).closest('.sem-column').find('.field-error').empty();
+        $(this).closest('.field-wrap').removeClass('sem-error');
+      });
+
+      $('select').on('change', function() {
+        $(this).closest('.sem-column').find('.field-error').empty();
+        $(this).closest('.field-wrap').removeClass('sem-error');
+      });
+
+      $( "body" ).on( "click", '.nice-select', function() {
+        $(this).closest('.sem-column').find('.field-error').empty();
+        $(this).closest('.field-wrap').removeClass('sem-error');
+      });
+      
+      $(".password-field").append('<span class="fas fa-fw fa-eye field_icon sempass-toggle"></span>');
+
+      $(".sempass-toggle").click(function () {
+        $(this).toggleClass("fa-eye fa-eye-slash");
+        var type = $(this).hasClass("fa-eye-slash") ? "text" : "password";
+        $(this).closest(".password-field").find('input').attr("type", type);
+      });
+
+      // for nric age
+      $('input.nric').on('focusout',function(e) {
+
+        var nric_value = $('input.nric').val();
+
+        if ( nric_value.length >= 2 ) {
+
+          if ( nric_value.length == 12 ) {
+            var lastdigit = String(nric_value).slice(-1);
+            if(lastdigit % 2 == 0) {
+              $('.nric-jantina').val('Perempuan');
+            } else {
+              $('.nric-jantina').val('Lelaki');
+            }
+          } else {
+            $('.nric-jantina').val('');
+          }
+
+
+          var first2 = String(nric_value).slice(0, 2);
+          var date = new Date();
+          var get2Year = Number(date.getFullYear().toString().substr(-2));
+
+          if( first2 > get2Year ) {
+            var pref = 19;
+          } else {
+            var pref = 20;
+          }
+          var birth = String(pref) + String(first2);
+          var age = Number(date.getFullYear() - birth); 
+          $('.nric-umur').val(age);
+  
+          
+        } else {
+          $('.nric-umur').val('');
+          $('.nric-jantina').val('');
+        }
+      });
+
+
+
+
+      // for jenis company
+      function jenis_pendaftaran_div() {
+        if($('select.jenis-pendaftaran').val() == 'SSM') {
+          $('.jenis-ssm').addClass('ssm-display');
+          $('.jenis-pssm-select').prop( "disabled", false );
+        } else {
+          $('.jenis-ssm').removeClass('ssm-display');
+          $('.jenis-pssm-select').prop( "disabled", true );
+        }
+        $('select').niceSelect('update');
+      }
+
+      jenis_pendaftaran_div();
+      $('select.jenis-pendaftaran').on('change', function() {
+        jenis_pendaftaran_div();
+      });
+
+      // get daerah by state
+      if($('select.state-select').length){
+        function get_daerah_js() {
+          var ajax_url = 'https://semy.com.my/wp-admin/admin-ajax.php';
+          var state = $('select.state-select option:selected').val();
+          $.ajax({
+            url: ajax_url,
+            type: 'post',
+            data: { states: state, action: 'malaysia_daerah' },
+            success: function(response) {
+
+              $('select.daerah-select').empty();
+
+              if( !$.isEmptyObject(response) ) {
+                var list = '';
+                $.each(response, function(i, item) {
+                  if( i == 0 ) {
+                    list += "<option value=''>" +item+ "</option>";
+                  } else {
+                    list += "<option value='" +item+ "'>" +item+ "</option>";
+                  }
+                  
+                });
+                $('select.daerah-select').html(list);
+                $('select.daerah-select').prop('disabled', false);
+              } else {
+                $('select.daerah-select').prop('disabled', true);
+              }
+
+              $('select').niceSelect('update');
+              
+            },
+            fail: function(err) {
+              alert("There was an error: " + err);
+            }
+          });
+        }
+
+        get_daerah_js();
+        $('select.state-select').on('change', function() {
+          get_daerah_js();
+        });
+
+        $('select').niceSelect('update');
+      }
+
+
+      $("body").on("input", ".numberonly", function(evt) {
+        var self = $(this);
+        self.val(self.val().replace(/[^0-9.]/, ""));
+        if ((evt.which < 48 || evt.which > 57)) {
+    	     evt.preventDefault();
+        }
+      });
+
+      $("body").on("input", ".numbertextonly", function(evt) {
+        var self = $(this);
+        self.val(self.val().replace(/[^a-zA-Z0-9]/g, ""));
+        if ((evt.which < 48 || evt.which > 57)) {
+    	     evt.preventDefault();
+        }
+      });
+      
+
+
+  });
+})(jQuery);
+</script>
+
+	<script src="/assets/proto/semy360-agent.js?v=1"></script>
+<script src="/assets/proto/semy360-app.js?v=1"></script>
+<script src="/assets/proto/mock-forms.js?v=1"></script>
+<script src="/assets/proto/launcher.js?v=1"></script>
+</body>
+</html>
+<script src="https://semy.com.my/wp-content/themes/astra-child/assets/js/tinymce/tinymce.min.js"></script>
+<script src="https://semy.com.my/wp-content/themes/astra-child/assets/js/tinymce/jquery.tinymce.min.js"></script>
+

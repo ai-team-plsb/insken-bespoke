@@ -1,5 +1,5 @@
 /*!
- * SEMY 360 agent (prototype)
+ * SEMY 2030 agent (prototype)
  *
  * Runs the SEMy2030 accreditation self-assessment in four steps, following
  * the "SEMy2030 Social Enterprise Accreditation Assessment — Workflow Notes":

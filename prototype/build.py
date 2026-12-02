@@ -2,7 +2,7 @@
 """Build the SEMy2030 prototype site from the page snapshots.
 
 Input:  prototype/snapshot/*.html  (pages fetched from https://semy.com.my/)
-        prototype/src/**            (SEMY 360 agent + prototype helpers)
+        prototype/src/**            (SEMY 2030 agent + prototype helpers)
 Output: prototype/site/            (static site, serve with `python3 -m http.server`)
 
 The snapshots keep their absolute https://semy.com.my/wp-content/... asset URLs,
@@ -27,9 +27,9 @@ PAGE_MAP = {
     "permohonan": "/permohonan/",
     "pendaftaran": "/pendaftaran/",
     "lupa-kata-laluan": "/lupa-kata-laluan/",
-    # Logged-in area of the live site: send to the SEMY 360 agent in the prototype
-    "komuniti/dashboard-saringan": "/semy-360/",
-    "komuniti/senarai-permohonan": "/semy-360/",
+    # Logged-in area of the live site: send to the SEMY 2030 agent in the prototype
+    "komuniti/dashboard-saringan": "/semy-2030/",
+    "komuniti/senarai-permohonan": "/semy-2030/",
 }
 
 HEAD_INJECT = (
@@ -85,7 +85,7 @@ def transform(html: str) -> str:
 
 
 def semy360_page(home_html: str) -> str:
-    """SEMY 360 page: homepage header/footer around the agent app."""
+    """SEMY 2030 page: homepage header/footer around the agent app."""
     start_marker = '<main id="main" class="site-main">'
     end_marker = "</main><!-- #main -->"
     a = home_html.index(start_marker) + len(start_marker)
@@ -96,7 +96,7 @@ def semy360_page(home_html: str) -> str:
     # No "Permohonan Kini Percuma" popup on the agent page
     html = re.sub(r'<div id="sgm-announcement-popup-overlay".*?</style>', "", html, count=1, flags=re.S)
 
-    html = re.sub(r"<title>.*?</title>", "<title>SEMY 360 &#8211; SEMy2030</title>", html, count=1, flags=re.S)
+    html = re.sub(r"<title>.*?</title>", "<title>SEMY 2030 &#8211; SEMy2030</title>", html, count=1, flags=re.S)
     html = html.replace('class="home page-template-default', 'class="semy360-page page-template-default', 1)
     html = html.replace(
         BODY_INJECT,
@@ -132,7 +132,12 @@ def main() -> None:
           '<!DOCTYPE html><meta charset="utf-8"><meta http-equiv="refresh" content="0; url=/log-masuk/">'
           '<title>Permohonan</title><a href="/log-masuk/">Log Masuk</a>')
 
-    write(OUT / "semy-360" / "index.html", semy360_page(built["index.html"]))
+    write(OUT / "semy-2030" / "index.html", semy360_page(built["index.html"]))
+    # Old address from earlier builds: keep shared links working (query string kept, e.g. ?mode=pegawai)
+    write(OUT / "semy-360" / "index.html",
+          '<!DOCTYPE html><meta charset="utf-8"><title>SEMY 2030</title>'
+          '<script>location.replace("/semy-2030/" + location.search + location.hash)</script>'
+          '<meta http-equiv="refresh" content="0; url=/semy-2030/"><a href="/semy-2030/">SEMY 2030</a>')
 
     assets = OUT / "assets" / "proto"
     assets.mkdir(parents=True, exist_ok=True)

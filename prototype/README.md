@@ -1,7 +1,7 @@
-# SEMy2030 prototype + SEMY 360 agent
+# SEMy2030 prototype + SEMY 2030 agent
 
 A clone of [semy.com.my](https://semy.com.my/) (Penarafan Perusahaan Sosial, INSKEN) with an added
-**SEMY 360** self-assessment agent. Prototype only: no real AI and no backend.
+**SEMY 2030** self-assessment agent. Prototype only: no real AI and no backend.
 
 ## Run it
 
@@ -14,11 +14,12 @@ Open http://localhost:8080/. The pages load the original CSS, JS, fonts and imag
 
 | Path | What it is |
 |---|---|
-| `/` | Homepage (identical to the live site, plus a "SEMY 360" menu item, hero button and floating launcher) |
-| `/log-masuk/`, `/pendaftaran/`, `/lupa-kata-laluan/` | Login / register / forgot password. Forms are mocked and never check fields: login goes straight to SEMY 360, register shows the "Tahniah!" success panel, forgot password shows a "sent" message |
+| `/` | Homepage (identical to the live site, plus a "SEMY 2030" menu item, hero button and floating launcher) |
+| `/log-masuk/`, `/pendaftaran/`, `/lupa-kata-laluan/` | Login / register / forgot password. Forms are mocked and never check fields: login goes straight to SEMY 2030, register shows the "Tahniah!" success panel, forgot password shows a "sent" message |
 | `/permohonan/` | Redirects to `/log-masuk/`, as on the live site |
-| `/semy-360/` | The SEMY 360 agent |
-| `/semy-360/?mode=pegawai` | Officer view: also shows the Secretariat remark for the Surat Syor |
+| `/semy-2030/` | The SEMY 2030 agent |
+| `/semy-360/` | Old address, redirects to `/semy-2030/` |
+| `/semy-2030/?mode=pegawai` | Officer view: also shows the Secretariat remark for the Surat Syor |
 
 ## Run it in GitHub Codespaces (works from a phone)
 
@@ -26,7 +27,7 @@ The repo has a `.devcontainer/` setup that starts the server automatically whene
 
 1. Open https://github.com/codespaces (a phone browser works) and tap the codespace for this branch, or create one on `claude/affectionate-feynman-ixn7cw`.
 2. Wait for it to open. The server starts by itself on port 8080; there's no command to type.
-3. Open the **Ports** tab and use the address for port 8080, then add `/semy-360/`. To share it with people outside GitHub, set the port's visibility to **Public** (right-click or long-press the port).
+3. Open the **Ports** tab and use the address for port 8080, then add `/semy-2030/`. To share it with people outside GitHub, set the port's visibility to **Public** (right-click or long-press the port).
 
 A codespace stops after 30 minutes without editor activity (up to 4 hours in your GitHub Codespaces settings).
 If the server didn't start, run `bash .devcontainer/start-server.sh` in the terminal.
@@ -38,12 +39,12 @@ If the server didn't start, run `bash .devcontainer/start-server.sh` in the term
 - removes Google Tag Manager and reCAPTCHA (replaced by a stub);
 - decodes Cloudflare-protected emails to plain `mailto:` links;
 - rewrites page links to local paths (asset URLs stay pointing at semy.com.my);
-- injects the SEMY 360 files from `prototype/src/semy-360/`.
+- injects the SEMY 2030 files from `prototype/src/semy-360/`.
 
 After editing anything in `src/`, run `python3 prototype/build.py`. To refresh a snapshot, save the
 live page's HTML over the file in `snapshot/` and rebuild.
 
-## SEMY 360 agent
+## SEMY 2030 agent
 
 The agent follows the *SEMy2030 Accreditation Assessment — Workflow Notes*. Everything the user sees is in Bahasa Malaysia.
 
@@ -52,7 +53,7 @@ The agent follows the *SEMy2030 Accreditation Assessment — Workflow Notes*. Ev
 | Dokumen | — | Upload the 4 required documents (+ optional impact report), or pick a demo organisation |
 | 1 Profil Organisasi | `extractor.extractProfile` | Name, registration, start date, status, mission, target groups, products, coverage |
 | 2 Data Kewangan | `extractor.extractFinancials` | Revenue, % trading income, profit, % profit / operating costs to mission, coop membership; cross-check with step 1; audited vs management account |
-| 3 Kad Skor Kriteria | `scoreCriteria` | LULUS / GAGAL / T/B / TIADA DATA per criterion per tier, % compliance per tier, SEMY 360 score |
+| 3 Kad Skor Kriteria | `scoreCriteria` | LULUS / GAGAL / T/B / TIADA DATA per criterion per tier, % compliance per tier, SEMY 2030 score |
 | 4 Syor Penarafan | `recommend` | Recommended tier, strengths, gaps with exact thresholds, ranked actions |
 | Laporan | `consolidatedReport` | Bahagian 1–4 in fixed order; printable; stamped *PENILAIAN KENDIRI — ANGGARAN, BUKAN KEPUTUSAN RASMI* |
 
@@ -64,9 +65,9 @@ Rules from the notes that are encoded:
 - Missing data is flagged as `TIADA DATA` and never guessed. Step 3 refuses to run until steps 1 and 2 are confirmed.
 - Tier 1 is named "Tunas Perusahaan Sosial (Aspiring SE)", as on the live site. SE.B shows RM0 (promotion until 31 Dec 2026, normally RM50).
 - The public view hides the Secretariat remark. `?mode=pegawai` shows it.
-- **No login and nothing stored.** The public use SEMY 360 without logging in. Assessments stay in memory only. Leaving, reloading or going Back to the page starts fresh, so a finished assessment can't be viewed again. The browser warns before the user leaves mid-assessment, and the results page tells them to print or save the PDF first. **Reset Permohonan** (in the agent panel and on the results page) clears everything at any step.
+- **No login and nothing stored.** The public use SEMY 2030 without logging in. Assessments stay in memory only. Leaving, reloading or going Back to the page starts fresh, so a finished assessment can't be viewed again. The browser warns before the user leaves mid-assessment, and the results page tells them to print or save the PDF first. **Reset Permohonan** (above the form at every step, and on the results page) clears everything at any step.
 
-**SEMY 360 score** = the average compliance % across the three tiers. This is a placeholder until INSKEN provides an official rubric.
+**SEMY 2030 score** = the average compliance % across the three tiers. This is a placeholder until INSKEN provides an official rubric.
 
 ### Demo organisations
 
@@ -93,9 +94,9 @@ prototype/
   build.py                 snapshot -> site
   snapshot/                pages fetched from semy.com.my
   src/semy-360/
-    app.html               SEMY 360 page body
+    app.html               SEMY 2030 page body
     semy360-agent.js       agent: criteria, scoring, recommendations, mock extraction
-    semy360-app.js         SEMY 360 page UI
+    semy360-app.js         SEMY 2030 page UI
     semy360.css            styles (site colours, Open Sans)
     launcher.js            menu item, hero button, floating launcher, PROTOTAIP badge
     mock-forms.js          local mock of login/register/forgot-password forms

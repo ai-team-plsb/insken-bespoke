@@ -1,5 +1,5 @@
 /*!
- * SEMY 360 — page UI (prototype)
+ * SEMY 2030 — page UI (prototype)
  * Renders the 4-step agent flow into #semy360-root using window.SEMY360.
  */
 (function () {
@@ -30,7 +30,7 @@
       langkah: 0, senarioId: null, dokumen: {},
       profil: null, profilMeta: null, profilDisahkan: false,
       kewangan: null, kewanganMeta: null, kewanganDisahkan: false,
-      log: [{ dari: 'ejen', teks: 'Salam sejahtera! Saya ejen SEMY 360. Muat naik dokumen organisasi anda, atau cuba salah satu contoh organisasi untuk melihat cara penilaian berfungsi.' }],
+      notis: null, // latest message from the agent, shown above the step
       bendera: []
     };
   }
@@ -39,9 +39,15 @@
   function reset(ask) {
     if (ask && hasProgress() && !confirm('Reset permohonan? Semua dokumen, data dan keputusan penilaian akan dipadam dan tidak boleh dilihat semula.')) return;
     runId++; busy = false; state = fresh();
-    render();
-    var top = document.getElementById('semy360');
-    if (top) window.scrollTo({ top: top.getBoundingClientRect().top + window.pageYOffset, behavior: 'smooth' });
+    render(); toTop();
+  }
+
+  // Bring the stepper (and the agent's status / notice under it) into view below the sticky header
+  function toTop() {
+    var header = document.querySelector('header.elementor-location-header');
+    var offset = (header ? header.getBoundingClientRect().height : 0) + 16;
+    var y = root.getBoundingClientRect().top + window.pageYOffset - offset;
+    if (Math.abs(window.pageYOffset - y) > 4) window.scrollTo({ top: y, behavior: 'smooth' });
   }
 
   // ---------------------------------------------------------------------------
@@ -53,9 +59,11 @@
   }
   function $(sel, ctx) { return (ctx || root).querySelector(sel); }
   function $all(sel, ctx) { return Array.prototype.slice.call((ctx || root).querySelectorAll(sel)); }
-  function say(teks, dari) {
-    state.log.push({ dari: dari || 'ejen', teks: teks });
-    renderLog();
+  // Agent messages: shown live in the loading panel while analysing, then above the step
+  function say(teks) {
+    state.notis = teks;
+    var st = document.getElementById('s360-status');
+    if (st) st.textContent = teks;
   }
   function statusClass(s) {
     return { 'LULUS': 'ok', 'GAGAL': 'fail', 'T/B': 'na', 'TIADA DATA': 'missing' }[s] || 'na';
@@ -73,17 +81,9 @@
         var cls = l.id === state.langkah ? 'is-active' : (l.id < state.langkah ? 'is-done' : '');
         return '<li class="' + cls + '"><span class="s360-stepper__n">' + (l.id === 0 ? '<i class="fa-solid fa-file-arrow-up"></i>' : l.id) + '</span><span class="s360-stepper__l">' + esc(l.label) + '</span></li>';
       }).join('') + '</ol>' +
-      '<div class="s360-grid">' +
-        '<aside class="s360-agent" aria-live="polite">' +
-          '<div class="s360-agent__head"><span class="s360-agent__avatar"><img src="https://semy.com.my/wp-content/uploads/2022/10/favicon.png" alt=""></span>' +
-          '<div><strong>Ejen SEMY 360</strong><span class="s360-agent__state" id="s360-agent-state">' + (busy ? 'Sedang menganalisis…' : 'Sedia membantu') + '</span></div></div>' +
-          '<div class="s360-agent__log" id="s360-log"></div>' +
-          (hasProgress() ? '<div class="s360-agent__reset"><button type="button" class="s360-link" id="s360-reset"><i class="fa-solid fa-rotate-left"></i> Reset Permohonan</button></div>' : '') +
-          '<p class="s360-agent__note"><i class="fa-solid fa-lock"></i> Tiada log masuk diperlukan. Penilaian <strong>tidak disimpan</strong>: semua data dipadam apabila anda meninggalkan atau memuat semula halaman. Fail tidak dihantar ke mana-mana pelayan (prototaip, tiada AI sebenar).</p>' +
-        '</aside>' +
-        '<section class="s360-panel" id="s360-panel"></section>' +
-      '</div>';
-    renderLog();
+      (hasProgress() ? '<div class="s360-toolbar"><button type="button" class="s360-link" id="s360-reset"><i class="fa-solid fa-rotate-left"></i> Reset Permohonan</button></div>' : '') +
+      (!busy && state.notis && state.langkah > 0 ? '<div class="s360-notis" role="status"><img src="https://semy.com.my/wp-content/uploads/2022/10/favicon.png" alt=""><span>' + esc(state.notis) + '</span></div>' : '') +
+      '<section class="s360-panel" id="s360-panel"></section>';
     var rb = $('#s360-reset');
     if (rb) rb.addEventListener('click', function () { reset(true); });
     var panel = $('#s360-panel');
@@ -91,21 +91,9 @@
     if (PEGAWAI) panel.insertAdjacentHTML('afterbegin', '<div class="s360-mode">Mod pegawai: ulasan Sekretariat dipaparkan.</div>');
   }
 
-  function renderLog() {
-    var el = $('#s360-log');
-    if (!el) return;
-    el.innerHTML = state.log.map(function (m) {
-      return '<div class="s360-msg s360-msg--' + m.dari + '">' + esc(m.teks) + '</div>';
-    }).join('') + (busy ? '<div class="s360-msg s360-msg--ejen s360-msg--typing"><span></span><span></span><span></span></div>' : '');
-    el.scrollTop = el.scrollHeight;
-    var st = document.getElementById('s360-agent-state');
-    if (st) st.textContent = busy ? 'Sedang menganalisis…' : 'Sedia membantu';
-  }
-
   function goto(n) {
     state.langkah = n; render();
-    var top = document.getElementById('semy360');
-    if (top) window.scrollTo({ top: top.getBoundingClientRect().top + window.pageYOffset + 280, behavior: 'smooth' });
+    toTop();
   }
 
   // ---------------------------------------------------------------------------
@@ -138,7 +126,7 @@
       '<div class="s360-slots">' + slots + '</div>' +
       '<div class="s360-actions">' +
         '<span class="s360-hint">' + count + ' daripada ' + A.DOC_SLOTS.length + ' dokumen dimuat naik</span>' +
-        '<button type="button" class="theme_styling_button s360-btn" id="s360-start"' + (count ? '' : ' disabled') + '>Mulakan Penilaian SEMY 360</button>' +
+        '<button type="button" class="theme_styling_button s360-btn" id="s360-start"' + (count ? '' : ' disabled') + '>Mulakan Penilaian SEMY 2030</button>' +
       '</div>';
 
     $all('[data-demo]', panel).forEach(function (b) {
@@ -169,8 +157,7 @@
     state = fresh();
     state.senarioId = id;
     Object.keys(s.fail).forEach(function (k) { state.dokumen[k] = { name: s.fail[k], size: 0, contoh: true }; });
-    state.log.push({ dari: 'pengguna', teks: 'Cuba contoh: ' + s.tajuk });
-    state.log.push({ dari: 'ejen', teks: Object.keys(s.fail).length + ' dokumen contoh dimuatkan. Tekan "Mulakan Penilaian SEMY 360" apabila sedia.' });
+    state.notis = Object.keys(s.fail).length + ' dokumen contoh dimuatkan. Tekan "Mulakan Penilaian SEMY 2030" apabila sedia.';
     render();
   }
 
@@ -187,11 +174,10 @@
   // Step 1 — profile
   // ---------------------------------------------------------------------------
   function startStep1() {
-    var n = Object.keys(state.dokumen).length;
-    state.log.push({ dari: 'pengguna', teks: 'Mulakan penilaian (' + n + ' dokumen).' });
     state.profilDisahkan = false; state.kewanganDisahkan = false;
     state.langkah = 1; state.profil = null;
-    busy = true; render();
+    state.notis = 'Ejen sedang membaca ' + Object.keys(state.dokumen).length + ' dokumen anda…';
+    busy = true; render(); toTop();
     var id = runId;
     A.extractor.extractProfile(state.dokumen, state.senarioId, function (m) { if (id === runId && m !== 'Selesai.') say(m); })
       .then(function (res) {
@@ -215,7 +201,9 @@
   }
 
   function loadingPanel(panel, title) {
-    panel.innerHTML = '<h2 class="s360-h2">' + esc(title) + '</h2><div class="s360-skel"><div></div><div></div><div></div><div></div><div></div></div>';
+    panel.innerHTML = '<h2 class="s360-h2">' + esc(title) + '</h2>' +
+      '<p class="s360-status"><span class="s360-dots"><span></span><span></span><span></span></span><span id="s360-status" aria-live="polite">' + esc(busy && state.notis ? state.notis : 'Ejen sedang menganalisis…') + '</span></p>' +
+      '<div class="s360-skel"><div></div><div></div><div></div><div></div><div></div></div>';
   }
 
   function fieldInput(f, value, scope) {
@@ -328,7 +316,6 @@
       refresh();
       state.profilDisahkan = true;
       var f1 = A.validateProfile(state.profil);
-      state.log.push({ dari: 'pengguna', teks: 'Profil organisasi disahkan.' });
       say('Profil disahkan' + (f1.length ? ' dengan ' + f1.length + ' bendera' : '') + '. Langkah 2: saya akan mengekstrak data kewangan dan menyemak silang dengan profil.');
       startStep2();
     });
@@ -339,7 +326,7 @@
   // ---------------------------------------------------------------------------
   function startStep2() {
     state.langkah = 2; state.kewangan = null; state.kewanganDisahkan = false;
-    busy = true; render();
+    busy = true; render(); toTop();
     var id = runId;
     A.extractor.extractFinancials(state.dokumen, state.senarioId, function (m) { if (id === runId && m !== 'Selesai.') say(m); })
       .then(function (res) {
@@ -411,8 +398,7 @@
       state.kewanganDisahkan = true;
       state.bendera = A.validateProfile(state.profil).map(function (b) { b.langkah = 1; return b; })
         .concat(A.validateFinancials(state.kewangan, state.profil, state.dokumen).map(function (b) { b.langkah = 2; return b; }));
-      state.log.push({ dari: 'pengguna', teks: 'Data kewangan disahkan.' });
-      busy = true; state.langkah = 3; render();
+      busy = true; state.langkah = 3; render(); toTop();
       say('Langkah 3: menilai organisasi terhadap semua kriteria bagi ketiga-tiga tahap penarafan…');
       var id = runId;
       setTimeout(function () {
@@ -420,8 +406,8 @@
         busy = false;
         var card = A.scoreCriteria(state);
         say(card.tahapLayak
-          ? 'Kad skor siap. Organisasi anda memenuhi semua kriteria ' + card.tahapLayak.nama + '. Skor SEMY 360: ' + card.skor360 + '/100.'
-          : 'Kad skor siap. Organisasi anda belum memenuhi semua kriteria Aspiring SE. Skor SEMY 360: ' + card.skor360 + '/100.');
+          ? 'Kad skor siap. Organisasi anda memenuhi semua kriteria ' + card.tahapLayak.nama + '. Skor SEMY 2030: ' + card.skor360 + '/100.'
+          : 'Kad skor siap. Organisasi anda belum memenuhi semua kriteria Aspiring SE. Skor SEMY 2030: ' + card.skor360 + '/100.');
         render();
       }, 1200);
     });
@@ -481,7 +467,7 @@
     panel.innerHTML =
       '<h2 class="s360-h2">Langkah 3 — Kad Skor Kriteria</h2>' +
       '<div class="s360-scorehead">' + ring(card.skor360) +
-        '<div><span class="s360-eyebrow">Skor SEMY 360</span>' +
+        '<div><span class="s360-eyebrow">Skor SEMY 2030</span>' +
         '<p class="s360-p">Purata pematuhan merentas ketiga-tiga tahap penarafan. Tahap tertinggi yang dipenuhi sepenuhnya: ' +
         (card.tahapLayak ? '<span class="s360-pill ' + tierClass(card.tahapLayak) + '">' + esc(card.tahapLayak.nama) + '</span>' : '<span class="s360-pill s360-tier--none">Belum Layak</span>') + '</p></div></div>' +
       tierCards(card) +
@@ -493,7 +479,6 @@
     $('#s360-back', panel).addEventListener('click', function () { state.kewanganDisahkan = false; goto(2); });
     $('#s360-next', panel).addEventListener('click', function () {
       var rep = A.recommend(state, card, { audience: PEGAWAI ? 'pegawai' : 'awam' });
-      state.log.push({ dari: 'pengguna', teks: 'Jana syor penarafan.' });
       say(rep.tindakan.length
         ? 'Syor siap. Saya kenal pasti ' + rep.jurang.length + ' jurang dan ' + rep.tindakan.length + ' tindakan untuk meningkatkan skor anda.'
         : 'Syor siap. Organisasi anda memenuhi tahap tertinggi; tiada tindakan wajib.');
@@ -566,20 +551,20 @@
     var stamp = PEGAWAI ? 'DRAF PENILAIAN — UNTUK KEGUNAAN PEGAWAI' : 'PENILAIAN KENDIRI — ANGGARAN, BUKAN KEPUTUSAN RASMI';
     return '<div class="s360-report__stamp">' + stamp + '</div>' +
       '<header class="s360-report__head"><img src="https://semy.com.my/wp-content/uploads/2022/10/favicon.png" alt="">' +
-      '<div><h2>Laporan Penilaian SEMY 360</h2><p>Penarafan Perusahaan Sosial SEMy2030 · Dijana pada ' + esc(R.tarikh) + '</p></div></header>' +
+      '<div><h2>Laporan Penilaian SEMY 2030</h2><p>Penarafan Perusahaan Sosial SEMy2030 · Dijana pada ' + esc(R.tarikh) + '</p></div></header>' +
       '<section><h3>' + esc(R.bahagian1.tajuk) + '</h3>' + kv(R.bahagian1.medan) + '</section>' +
       '<section><h3>' + esc(R.bahagian2.tajuk) + '</h3>' + kv(R.bahagian2.medan) +
         (R.bahagian2.bendera.length ? '<h4>Bendera kewangan</h4>' + list(R.bahagian2.bendera.map(function (b) { return b.teks; }), '') : '') + '</section>' +
       '<section><h3>' + esc(R.bahagian3.tajuk) + '</h3>' + scoreTable(R.bahagian3.scorecard) + '</section>' +
       '<section><h3>' + esc(R.bahagian4.tajuk) + '</h3>' +
-        kv([['Tahap disyorkan', t ? t.nama : 'Belum Layak'], ['Skor SEMY 360', L.skor360 + ' / 100']].concat(
+        kv([['Tahap disyorkan', t ? t.nama : 'Belum Layak'], ['Skor SEMY 2030', L.skor360 + ' / 100']].concat(
           L.pecahanSkor.map(function (s) { return ['Pematuhan ' + s.tier.ringkas, s.pematuhan + '% (' + s.lulus + '/' + s.jumlah + ')']; }))) +
         '<h4>Kekuatan</h4>' + list(L.kekuatan, 'Tiada.') +
         '<h4>Jurang &amp; syarat</h4>' + list(L.jurang, 'Tiada.') +
         '<h4>Tindakan disyorkan</h4>' + list(L.tindakan.map(function (a) { return a.teks; }), 'Tiada.') +
         (L.ulasanSekretariat ? '<h4>Ulasan Sekretariat</h4><p>' + esc(L.ulasanSekretariat) + '</p>' : '') +
       '</section>' +
-      '<footer class="s360-report__foot">Laporan ini dijana secara automatik oleh prototaip SEMY 360 berdasarkan maklumat yang dikemukakan oleh pemohon. ' +
+      '<footer class="s360-report__foot">Laporan ini dijana secara automatik oleh prototaip SEMY 2030 berdasarkan maklumat yang dikemukakan oleh pemohon. ' +
       (PEGAWAI ? 'Draf untuk semakan pegawai penarafan.' : 'Ia bukan keputusan rasmi penarafan. Keputusan muktamad tertakluk kepada semakan Sekretariat INSKEN.') + '</footer>';
   }
 
