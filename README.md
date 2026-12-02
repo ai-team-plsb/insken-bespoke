@@ -10,13 +10,25 @@ No `npm install` is needed. There are no dependencies.
 - Internet access, because pages are fetched from insken.gov.my the first time they are opened
 - Any LLM endpoint that speaks the **OpenAI Chat Completions API**
 
-## Setup
+## Running the application
 
-1. Copy `.env.example` to `.env`.
-2. Fill in your own AI provider (see below).
-3. Run `node server.mjs`, then open `http://localhost:3000/home/`.
+```bash
+git clone https://github.com/ai-team-plsb/insken-bespoke.git
+cd insken-bespoke
+cp .env.example .env        # Windows PowerShell: Copy-Item .env.example .env
+# edit .env and fill in OMNIROUTE_URL, OMNIROUTE_API_KEY and OMNIROUTE_MODEL (see below)
+node server.mjs
+```
 
-On startup the console prints which endpoint and model it is using, and whether an API key is set.
+Then open `http://localhost:3000/home/` in your browser. Stop the server with `Ctrl+C`.
+
+On startup the console prints which endpoint and model it is using, and whether an API key is set, for example:
+
+```
+http://localhost:3000/home/  (AI via https://api.openai.com/v1, model gpt-4o-mini, key set)
+```
+
+If it says `key MISSING`, check that `.env` is in the project folder and has `OMNIROUTE_API_KEY` set. To use another port, set `PORT` in `.env`. The first visit to each page is slower because it is fetched from insken.gov.my and then cached in `site-cache/`.
 
 ## Configuring the AI model
 
