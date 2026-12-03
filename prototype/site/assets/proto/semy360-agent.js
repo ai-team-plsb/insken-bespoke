@@ -244,9 +244,9 @@
     return STATUS.GAGAL;
   }
 
-  function scoreTier(tier, p, f) {
+  function scoreTier(tier, p, f, asOf) {
     var rows = [];
-    var bulan = monthsBetween(p.tarikhMula);
+    var bulan = monthsBetween(p.tarikhMula, asOf);
     var kop = isKoperasi(p);
 
     // --- Kriteria Umum
@@ -340,7 +340,9 @@
     if (!state || !state.profilDisahkan) throw new Error('Langkah 1 (Profil Organisasi) belum disahkan.');
     if (!state.kewanganDisahkan) throw new Error('Langkah 2 (Data Kewangan) belum disahkan.');
     var p = state.profil, f = state.kewangan;
-    var perTier = TIERS.map(function (t) { return scoreTier(t, p, f); });
+    // state.tarikhNilai: optional "as at" date (e.g. a past application's approval date)
+    var asOf = state.tarikhNilai ? new Date(state.tarikhNilai) : undefined;
+    var perTier = TIERS.map(function (t) { return scoreTier(t, p, f, asOf); });
     var layak = null;
     perTier.forEach(function (s) { if (s.layak) layak = s; });
     var skor360 = Math.round(perTier.reduce(function (a, s) { return a + s.pematuhan; }, 0) / perTier.length);
@@ -402,22 +404,27 @@
         var g = gapFor(r, sasaran, p, f, bulan);
         if (!g) return;
         jurang.push(g.teks);
-        g.tindakan.forEach(function (t) { tindakan.push({ teks: t, kesan: '+' + mataPerKriteria + '% pematuhan ' + sasaran.ringkas, tier: sasaran.ringkas }); });
+        g.tindakan.forEach(function (t) {
+          tindakan.push({ teks: t.teks || t, perlu: t.perlu || null, kesan: '+' + mataPerKriteria + '% pematuhan ' + sasaran.ringkas, tier: sasaran.ringkas, tierId: sasaran.id });
+        });
       });
     }
 
     // Document-based conditions
     DOC_SLOTS.forEach(function (d) {
-      if (d.wajib && !docs[d.id]) tindakan.push({ teks: 'Muat naik ' + d.label + ' (dokumen wajib).', kesan: 'Diperlukan untuk permohonan', tier: '' });
+      if (d.wajib && !docs[d.id]) tindakan.push({ teks: 'Muat naik ' + d.label + ' (dokumen wajib).', kesan: 'Diperlukan untuk permohonan', tier: '',
+        perlu: { kriteria: 'DOC', dokumen: d.id } });
     });
     if (docs.akaun_pengurusan && !docs.akaun_beraudit) {
       jurang.push('Angka kewangan hanya berdasarkan Akaun Pengurusan; Akaun Beraudit Disatukan diperlukan untuk pengesahan.');
     }
     if (!docs.laporan_impak) {
-      tindakan.push({ teks: 'Sediakan laporan pengukuran impak sosial dan/atau alam sekitar yang jelas untuk menyokong permohonan SE.Ac.', kesan: 'Mengukuhkan permohonan', tier: 'SE.Ac' });
+      tindakan.push({ teks: 'Sediakan laporan pengukuran impak sosial dan/atau alam sekitar yang jelas untuk menyokong permohonan SE.Ac.', kesan: 'Mengukuhkan permohonan', tier: 'SE.Ac',
+        perlu: { kriteria: 'DOC', dokumen: 'laporan_impak' } });
     }
     if (!tahap || tahap.id === 'aspiring') {
-      tindakan.push({ teks: 'Ikuti Kursus Asas Keusahawanan Sosial anjuran INSKEN.', kesan: 'Digalakkan sebelum memohon', tier: '' });
+      tindakan.push({ teks: 'Ikuti Kursus Asas Keusahawanan Sosial anjuran INSKEN.', kesan: 'Digalakkan sebelum memohon', tier: '',
+        perlu: { kriteria: 'KURSUS' } });
     }
     (state.bendera || []).forEach(function (b) {
       if (/Ketidakpadanan/.test(b.teks)) jurang.push(b.teks);
@@ -435,6 +442,7 @@
       tindakan: tindakan,
       ulasanSekretariat: opts.audience === 'pegawai' ? secretariatRemark(p, tahap, sasaran, jurang) : null
     };
+    citeCases(laporan, state, opts.cases);
     return laporan;
   }
 
@@ -451,7 +459,7 @@
         var layakPada = addMonths(p.tarikhMula, sasaran.minBulan);
         return {
           teks: 'Tempoh operasi ' + tempohText(bulan) + ' — ' + sasaran.ringkas + ' memerlukan ≥' + tempohText(sasaran.minBulan) + ' (kurang ' + tempohText(sasaran.minBulan - bulan) + ').',
-          tindakan: ['Teruskan operasi; tempoh minimum ' + sasaran.ringkas + ' dicapai pada ' + tarikhBM(layakPada) + '.']
+          tindakan: [{ teks: 'Teruskan operasi; tempoh minimum ' + sasaran.ringkas + ' dicapai pada ' + tarikhBM(layakPada) + '.', perlu: { kriteria: 'U1' } }]
         };
       case 'U2':
         return { teks: 'Penyataan misi sosial dan/atau alam sekitar: tiada data.', tindakan: ['Muat naik dokumen yang menyatakan tujuan penubuhan dengan jelas.'] };
@@ -461,13 +469,15 @@
         if (r.status === STATUS.TIADA) return { teks: 'Pendapatan daripada aktiviti perniagaan: tiada data (ambang ' + sasaran.ringkas + ' ≥' + sasaran.pendapatan + '%).', tindakan: ['Sediakan pecahan hasil mengikut sumber dalam akaun.'] };
         return {
           teks: 'Pendapatan daripada aktiviti perniagaan ' + pct(f.hasilPerniagaanPct) + ' — ambang ' + sasaran.ringkas + ' ialah ≥' + sasaran.pendapatan + '% (kurang ' + mata(sasaran.pendapatan - f.hasilPerniagaanPct) + ').',
-          tindakan: ['Tingkatkan hasil daripada aktiviti perniagaan dari ' + pct(f.hasilPerniagaanPct) + ' ke ≥' + sasaran.pendapatan + '% (kurangkan kebergantungan pada geran/derma).']
+          tindakan: [{ teks: 'Tingkatkan hasil daripada aktiviti perniagaan dari ' + pct(f.hasilPerniagaanPct) + ' ke ≥' + sasaran.pendapatan + '% (kurangkan kebergantungan pada geran/derma).',
+            perlu: { kriteria: 'U4', metrik: 'hasilPerniagaanPct', nilai: f.hasilPerniagaanPct, ambang: sasaran.pendapatan } }]
         };
       case 'K1':
         if (r.status === STATUS.TIADA) return { teks: 'Keahlian koperasi: tiada data (ambang ' + sasaran.ringkas + ' ≥' + sasaran.koperasi + '% ATAU komuniti penerima manfaat daripada kumpulan sasar).', tindakan: ['Sediakan data keahlian koperasi mengikut kumpulan sasar.'] };
         return {
           teks: 'Keahlian koperasi daripada kumpulan sasar ' + pct(f.keahlianKoperasiPct) + ' — ambang ' + sasaran.ringkas + ' ialah ≥' + sasaran.koperasi + '% ATAU komuniti penerima manfaat terdiri daripada kumpulan sasar.',
-          tindakan: ['Tingkatkan keahlian daripada kumpulan sasar ke ≥' + sasaran.koperasi + '%, atau buktikan komuniti penerima manfaat terdiri daripada kumpulan sasar.']
+          tindakan: [{ teks: 'Tingkatkan keahlian daripada kumpulan sasar ke ≥' + sasaran.koperasi + '%, atau buktikan komuniti penerima manfaat terdiri daripada kumpulan sasar.',
+            perlu: { kriteria: 'K1', metrik: 'keahlianKoperasiPct', nilai: f.keahlianKoperasiPct, ambang: sasaran.koperasi } }]
         };
       case 'PX':
         return gapPenyaluran(r, sasaran, f);
@@ -476,7 +486,7 @@
   }
 
   function gapPenyaluran(r, t, f) {
-    var opsVals = [['sokongan', f.sokonganPct], ['bahan mentah / perolehan', f.bahanMentahPct], ['pekerjaan', f.pekerjaanPct]]
+    var opsVals = [['sokongan', f.sokonganPct, 'sokonganPct'], ['bahan mentah / perolehan', f.bahanMentahPct, 'bahanMentahPct'], ['pekerjaan', f.pekerjaanPct, 'pekerjaanPct']]
       .filter(function (o) { return !isMissing(o[1]); })
       .sort(function (a, b) { return b[1] - a[1]; });
     var terbaik = opsVals[0];
@@ -488,30 +498,126 @@
         bah.push('keuntungan disalurkan ' + pct(f.untungMisiPct) + ' (perlu ≥' + t.keuntungan + '%, wajib)');
         tindakan.push(isMissing(f.untungMisiPct)
           ? 'Sediakan data peratus keuntungan yang disalurkan kepada misi.'
-          : 'Tingkatkan penyaluran keuntungan kepada misi dari ' + pct(f.untungMisiPct) + ' ke ≥' + t.keuntungan + '% (wajib bagi SE.Ac).');
+          : { teks: 'Tingkatkan penyaluran keuntungan kepada misi dari ' + pct(f.untungMisiPct) + ' ke ≥' + t.keuntungan + '% (wajib bagi SE.Ac).',
+              perlu: { kriteria: 'P1', metrik: 'untungMisiPct', nilai: f.untungMisiPct, ambang: t.keuntungan } });
       }
       if (r.opsStatus !== STATUS.LULUS) {
         bah.push('kriteria operasi tertinggi ' + (terbaik ? terbaik[0] + ' ' + pct(terbaik[1]) : 'tiada data') + ' (perlu sekurang-kurangnya satu ≥' + t.operasi + '%)');
         tindakan.push(terbaik
-          ? 'Tingkatkan kos operasi ' + terbaik[0] + ' untuk kumpulan sasar dari ' + pct(terbaik[1]) + ' ke ≥' + t.operasi + '%.'
+          ? { teks: 'Tingkatkan kos operasi ' + terbaik[0] + ' untuk kumpulan sasar dari ' + pct(terbaik[1]) + ' ke ≥' + t.operasi + '%.',
+              perlu: { kriteria: 'POPS', metrik: terbaik[2], nilai: terbaik[1], ambang: t.operasi } }
           : 'Sediakan pecahan kos operasi (sokongan, bahan mentah, pekerjaan) untuk kumpulan sasar.');
       }
       teks = 'Penyaluran SE.Ac memerlukan keuntungan ≥' + t.keuntungan + '% DAN sekurang-kurangnya satu kriteria operasi ≥' + t.operasi + '%. Jurang: ' + bah.join('; ') + '.';
     } else {
       var calon = [];
-      if (!isMissing(f.untungMisiPct)) calon.push(['keuntungan disalurkan', f.untungMisiPct, t.keuntungan]);
-      if (terbaik) calon.push(['kos operasi ' + terbaik[0], terbaik[1], t.operasi]);
+      if (!isMissing(f.untungMisiPct)) calon.push(['keuntungan disalurkan', f.untungMisiPct, t.keuntungan, 'P1', 'untungMisiPct']);
+      if (terbaik) calon.push(['kos operasi ' + terbaik[0], terbaik[1], t.operasi, 'POPS', terbaik[2]]);
       calon.sort(function (a, b) { return (a[2] - a[1]) - (b[2] - b[1]); });
       if (calon.length) {
         var c = calon[0];
         teks = 'Penyaluran ' + t.ringkas + ': perlu keuntungan ≥' + t.keuntungan + '% ATAU mana-mana kriteria operasi ≥' + t.operasi + '%. Paling hampir: ' + c[0] + ' ' + pct(c[1]) + ' (kurang ' + mata(c[2] - c[1]) + ').';
-        tindakan.push('Tingkatkan ' + c[0] + ' dari ' + pct(c[1]) + ' ke ≥' + c[2] + '% untuk memenuhi kriteria penyaluran ' + t.ringkas + '.');
+        tindakan.push({ teks: 'Tingkatkan ' + c[0] + ' dari ' + pct(c[1]) + ' ke ≥' + c[2] + '% untuk memenuhi kriteria penyaluran ' + t.ringkas + '.',
+          perlu: { kriteria: c[3], metrik: c[4], nilai: c[1], ambang: c[2] } });
       } else {
         teks = 'Penyaluran ' + t.ringkas + ': tiada data keuntungan atau kos operasi untuk dinilai.';
         tindakan.push('Sediakan data penyaluran keuntungan dan kos operasi kepada kumpulan sasar.');
       }
     }
     return { teks: teks, tindakan: tindakan };
+  }
+
+  // ---------------------------------------------------------------------------
+  // Citations: past approved applications (SEMY360.CASES) as evidence for each action
+  //
+  // Prototype retrieval is deterministic. To use INSKEN's real database later, keep
+  // the same case shape in SEMY360.CASES (or pass opts.cases) and/or replace the
+  // ranking below with a search step that returns the same { no, kesId, nota } items.
+  // ---------------------------------------------------------------------------
+  var TIER_RANK = { aspiring: 1, seb: 2, seac: 3 };
+  var LABEL_METRIK = {
+    hasilPerniagaanPct: 'Hasil daripada aktiviti perniagaan',
+    untungMisiPct: 'Keuntungan disalurkan kepada misi',
+    sokonganPct: 'Kos operasi program sokongan',
+    bahanMentahPct: 'Kos operasi bahan mentah / perolehan',
+    pekerjaanPct: 'Kos operasi pekerjaan kumpulan sasar',
+    keahlianKoperasiPct: 'Keahlian koperasi daripada kumpulan sasar'
+  };
+  var MAX_RUJUKAN = 2;
+
+  function bulanTahun(d) {
+    var bulan = ['Jan', 'Feb', 'Mac', 'Apr', 'Mei', 'Jun', 'Jul', 'Ogos', 'Sep', 'Okt', 'Nov', 'Dis'];
+    d = new Date(d); return bulan[d.getMonth()] + ' ' + d.getFullYear();
+  }
+  function caseState(c) {
+    return { profil: c.profil, kewangan: c.kewangan, dokumen: c.dokumen, profilDisahkan: true, kewanganDisahkan: true, tarikhNilai: c.tarikhLulus };
+  }
+  function caseSahHingga(c) {
+    var t = tierById(c.tier); var d = new Date(c.tarikhLulus);
+    d.setFullYear(d.getFullYear() + parseInt(t.sahLaku, 10)); return d;
+  }
+  function caseLabel(c) { return c.tajuk + ' (' + tierById(c.tier).ringkas + ', lulus ' + bulanTahun(c.tarikhLulus) + ')'; }
+
+  function rankFor(t) {
+    if (t.tierId) return TIER_RANK[t.tierId];
+    var hit = TIERS.filter(function (x) { return x.ringkas === t.tier; })[0];
+    return hit ? hit.tahap : 0;
+  }
+
+  // Score one case as evidence for one action; null = not valid evidence
+  function matchCase(c, t, p) {
+    var need = t.perlu, minRank = rankFor(t);
+    if (minRank && TIER_RANK[c.tier] < minRank) return null; // must be approved at the target tier or above
+    if (need.kriteria === 'U1' && minRank && TIER_RANK[c.tier] !== minRank) return null; // waiting periods differ per tier
+    var steps = c.perjalanan || [];
+    var step = steps.filter(function (s) {
+      return s.kriteria === need.kriteria && (!need.metrik || s.metrik === need.metrik) && (!need.dokumen || s.dokumen === need.dokumen);
+    })[0];
+    if (!step && need.kriteria === 'POPS') { // another operations criterion that reached the same threshold
+      step = steps.filter(function (s) { return s.kriteria === 'POPS' && s.ke >= need.ambang; })[0];
+    }
+    var nota, skor = 0, metrik = step ? step.metrik : need.metrik;
+    if (step && step.ke !== undefined) {
+      if (need.ambang !== undefined && step.ke < need.ambang) return null; // did not reach the threshold
+      nota = LABEL_METRIK[step.metrik] + ' ' + pct(step.dari) + ' → ' + pct(step.ke) + ': ' + step.langkah;
+      skor = 100 - (isMissing(need.nilai) ? 0 : Math.abs(step.dari - need.nilai)) + (step.metrik === need.metrik ? 40 : 0);
+    } else if (step) {
+      nota = step.langkah; skor = 80;
+    } else if (need.metrik && !isMissing(c.kewangan[need.metrik]) && c.kewangan[need.metrik] >= need.ambang) {
+      nota = LABEL_METRIK[need.metrik] + ' ' + pct(c.kewangan[need.metrik]) + ' semasa diluluskan (ambang ≥' + need.ambang + '%).';
+      skor = 40; // met the criterion, but no recorded improvement step
+    } else {
+      return null; // no forced citations
+    }
+    if (p.badanPendaftaran && c.profil.badanPendaftaran === p.badanPendaftaran) skor += 15;
+    (p.kumpulanSasar || []).forEach(function (k) { if ((c.profil.kumpulanSasar || []).indexOf(k) >= 0) skor += 10; });
+    if (minRank && TIER_RANK[c.tier] === minRank) skor += 15; // approved at exactly the tier being aimed for
+    skor += new Date(c.tarikhLulus).getFullYear() - 2020; // slight preference for recent approvals
+    return { kes: c, nota: nota, skor: skor, metrik: metrik };
+  }
+
+  function citeCases(laporan, state, cases) {
+    cases = cases || global.SEMY360 && global.SEMY360.CASES || [];
+    var p = state.profil || {};
+    var senarai = [], noByKes = {};
+    laporan.tindakan.forEach(function (t) {
+      t.rujukan = [];
+      if (!t.perlu || !cases.length) return;
+      cases.map(function (c) { return matchCase(c, t, p); })
+        .filter(Boolean)
+        .sort(function (a, b) { return b.skor - a.skor; })
+        .slice(0, MAX_RUJUKAN)
+        .forEach(function (m) {
+          var id = m.kes.id;
+          if (!noByKes[id]) { noByKes[id] = senarai.length + 1; senarai.push({ no: noByKes[id], kes: m.kes, label: caseLabel(m.kes), petikan: [] }); }
+          var ref = senarai[noByKes[id] - 1];
+          ref.petikan.push(m.nota);
+          t.rujukan.push({ no: noByKes[id], kesId: id, nota: m.nota });
+        });
+      t.rujukan.sort(function (a, b) { return a.no - b.no; });
+    });
+    laporan.rujukan = senarai;
+    return laporan;
   }
 
   function secretariatRemark(p, tahap, sasaran, jurang) {
@@ -708,6 +814,11 @@
     scoreCriteria: scoreCriteria,
     recommend: recommend,
     consolidatedReport: consolidatedReport,
+    citeCases: citeCases,
+    caseState: caseState,
+    caseSahHingga: caseSahHingga,
+    caseLabel: caseLabel,
+    CASES: [],
     util: { isMissing: isMissing, pct: pct, rm: rm, monthsBetween: monthsBetween, tempohText: tempohText, tarikhBM: tarikhBM, isKoperasi: isKoperasi }
   };
 })(typeof window !== 'undefined' ? window : globalThis);

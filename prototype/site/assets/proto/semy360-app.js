@@ -39,6 +39,7 @@
   function reset(ask) {
     if (ask && hasProgress() && !confirm('Reset permohonan? Semua dokumen, data dan keputusan penilaian akan dipadam dan tidak boleh dilihat semula.')) return;
     runId++; busy = false; state = fresh();
+    closeCase();
     render(); toTop();
   }
 
@@ -149,6 +150,7 @@
         render();
       });
     });
+    panel.insertAdjacentHTML('beforeend', casesGallery());
     $('#s360-start', panel).addEventListener('click', startStep1);
   }
 
@@ -517,8 +519,10 @@
       '</div>' +
       '<h3 class="s360-h3">Tindakan disyorkan untuk meningkatkan skor</h3>' +
       (rep.tindakan.length ? '<ol class="s360-actionsList">' + rep.tindakan.map(function (a) {
-        return '<li><span>' + esc(a.teks) + '</span><em>' + esc(a.kesan) + '</em></li>';
+        return '<li><div class="s360-act"><span>' + esc(a.teks) + refMarks(a) + '</span>' + citeNotes(a) + '</div><em>' + esc(a.kesan) + '</em></li>';
       }).join('') + '</ol>' : '<p class="s360-empty">Tiada tindakan wajib. Kekalkan pematuhan dan perbaharui penarafan sebelum tamat tempoh sah laku.</p>') +
+      (rep.rujukan && rep.rujukan.length
+        ? '<h3 class="s360-h3"><i class="fa-solid fa-book-open"></i> Rujukan: permohonan terdahulu yang diluluskan</h3>' + rujukanHtml(rep.rujukan, true) : '') +
       (rep.ulasanSekretariat ? '<div class="s360-remark"><h3 class="s360-h3">Ulasan Sekretariat (untuk Surat Syor)</h3><p>' + esc(rep.ulasanSekretariat) + '</p></div>' : '') +
       '<div class="s360-unsaved"><i class="fa-solid fa-triangle-exclamation"></i> <span><strong>Keputusan ini tidak disimpan.</strong> Cetak atau simpan sebagai PDF sekarang — selepas anda meninggalkan halaman ini, penilaian tidak boleh dilihat semula.</span></div>' +
       '<div class="s360-actions s360-actions--wrap">' +
@@ -539,6 +543,124 @@
       window.print();
     });
   }
+
+  // ---------------------------------------------------------------------------
+  // Past approved applications: citations, gallery and read-only viewer
+  // ---------------------------------------------------------------------------
+  function caseById(id) { return (A.CASES || []).filter(function (c) { return c.id === id; })[0]; }
+  function tierOf(c) { return A.TIERS.filter(function (t) { return t.id === c.tier; })[0]; }
+
+  function refMarks(a) {
+    return (a.rujukan || []).map(function (r) {
+      return '<button type="button" class="s360-ref" data-kes="' + esc(r.kesId) + '" title="Lihat permohonan rujukan [' + r.no + ']">' + r.no + '</button>';
+    }).join('');
+  }
+  function citeNotes(a) {
+    if (!a.rujukan || !a.rujukan.length) return '';
+    return '<ul class="s360-cite">' + a.rujukan.map(function (r) {
+      var c = caseById(r.kesId);
+      return '<li><button type="button" class="s360-ref" data-kes="' + esc(r.kesId) + '">' + r.no + '</button>' +
+        '<span><strong>' + esc(c ? c.tajuk : r.kesId) + ':</strong> ' + esc(r.nota) + '</span></li>';
+    }).join('') + '</ul>';
+  }
+  function rujukanHtml(refs, interactive) {
+    return '<ol class="s360-refs">' + refs.map(function (r) {
+      var c = r.kes;
+      return '<li><span class="s360-refs__no">[' + r.no + ']</span><div><strong>' + esc(r.label) + '</strong>' +
+        '<small>No. Sijil ' + esc(c.noSijil) + ' · ' + esc(c.ringkasan) + '</small>' +
+        (interactive ? '<button type="button" class="s360-link" data-kes="' + esc(c.id) + '">Lihat permohonan <i class="fa-solid fa-arrow-right"></i></button>'
+          : '<ul class="s360-refs__notes">' + r.petikan.map(function (n) { return '<li>' + esc(n) + '</li>'; }).join('') + '</ul>') +
+        '</div></li>';
+    }).join('') + '</ol>' +
+      '<p class="s360-note">Rujukan dipilih secara automatik: permohonan yang memenuhi kriteria yang sama pada tahap sasaran, bermula dari kedudukan yang hampir sama dengan anda. Contoh rekaan untuk prototaip.</p>';
+  }
+
+  function casesGallery() {
+    var cases = A.CASES || [];
+    if (!cases.length) return '';
+    return '<section class="s360-cases"><h3 class="s360-h3"><i class="fa-solid fa-award"></i> Contoh Permohonan Diluluskan</h3>' +
+      '<p class="s360-p">Lihat bagaimana organisasi lain memenuhi kriteria dan langkah yang mereka ambil sebelum diluluskan. <em>Contoh rekaan untuk prototaip.</em></p>' +
+      '<div class="s360-cases__grid">' + cases.map(function (c) {
+        var t = tierOf(c);
+        return '<button type="button" class="s360-case ' + tierClass(t) + '" data-kes="' + esc(c.id) + '">' +
+          '<span class="s360-pill ' + tierClass(t) + '">' + esc(t.ringkas) + '</span>' +
+          '<strong>' + esc(c.tajuk) + '</strong><span class="s360-case__sub">' + esc(c.ringkasan) + '</span>' +
+          '<span class="s360-case__meta">Lulus ' + esc(U.tarikhBM(c.tarikhLulus)) + ' · ' + esc(c.noSijil) + '</span>' +
+          '<span class="s360-case__go">Lihat permohonan <i class="fa-solid fa-arrow-right"></i></span></button>';
+      }).join('') + '</div></section>';
+  }
+
+  function approvedStamp(c) {
+    var t = tierOf(c);
+    return '<div class="s360-approved ' + tierClass(t) + '" role="img" aria-label="Diluluskan: ' + esc(t.nama) + ', no. sijil ' + esc(c.noSijil) + '">' +
+      '<span class="s360-approved__word">DILULUS</span>' +
+      '<span class="s360-approved__tier">' + esc(t.nama) + '</span>' +
+      '<span class="s360-approved__meta">No. Sijil ' + esc(c.noSijil) + '</span>' +
+      '<span class="s360-approved__meta">' + esc(U.tarikhBM(c.tarikhLulus)) + ' · Sah hingga ' + esc(U.tarikhBM(A.caseSahHingga(c))) + '</span></div>';
+  }
+
+  function caseHtml(c) {
+    var st = A.caseState(c);
+    var card = A.scoreCriteria(st);
+    var R = A.consolidatedReport(st, card, {});
+    var t = tierOf(c);
+    var docs = A.DOC_SLOTS.filter(function (d) { return c.dokumen[d.id]; }).map(function (d) { return d.label + ': ' + c.dokumen[d.id]; });
+    var langkah = (c.perjalanan || []).map(function (s) {
+      var m = s.dari !== undefined ? ' (' + U.pct(s.dari) + ' → ' + U.pct(s.ke) + ')' : '';
+      return s.langkah + m;
+    });
+    var sebelumTahap = c.sebelum && c.sebelum.tahap ? A.TIERS.filter(function (x) { return x.id === c.sebelum.tahap; })[0] : null;
+    return '<p class="s360-fict"><i class="fa-solid fa-circle-info"></i> Contoh rekaan untuk prototaip — bukan permohonan sebenar.</p>' +
+      approvedStamp(c) +
+      '<div class="s360-report s360-report--case">' +
+      '<section><h3>' + esc(R.bahagian1.tajuk) + '</h3>' + kv(R.bahagian1.medan) + '</section>' +
+      '<section><h3>' + esc(R.bahagian2.tajuk) + '</h3>' + kv(R.bahagian2.medan) + '</section>' +
+      '<section><h3>' + esc(R.bahagian3.tajuk) + ' <small>(pada tarikh kelulusan)</small></h3>' + scoreTable(card) + '</section>' +
+      '<section><h3>Bahagian 4 — Syor Penarafan</h3>' +
+        kv([['Tahap diluluskan', t.nama], ['No. sijil', c.noSijil], ['Tarikh kelulusan', U.tarikhBM(c.tarikhLulus)],
+            ['Sah hingga', U.tarikhBM(A.caseSahHingga(c))], ['Skor SEMY 2030 pada tarikh kelulusan', card.skor360 + ' / 100']]) +
+        (c.sebelum ? '<h4>Penilaian awal (' + esc(U.tarikhBM(c.sebelum.tarikh)) + ')</h4><p>' +
+          (sebelumTahap ? 'Tahap ketika itu: ' + esc(sebelumTahap.nama) + '. ' : 'Belum layak ketika itu. ') + esc(c.sebelum.catatan) + '</p>' : '') +
+        '<h4>Langkah penambahbaikan sebelum kelulusan</h4>' + list(langkah, 'Tiada.') +
+        '<h4>Dokumen dikemukakan</h4>' + list(docs, 'Tiada.') +
+        '<h4>Ulasan Sekretariat</h4><p>' + esc(c.ulasanSekretariat) + '</p>' +
+      '</section></div>';
+  }
+
+  var drawer = null, lastFocus = null;
+  function openCase(id) {
+    var c = caseById(id);
+    if (!c) return;
+    if (!drawer) {
+      drawer = document.createElement('div');
+      drawer.className = 's360-drawer';
+      drawer.innerHTML = '<div class="s360-drawer__overlay" data-close></div>' +
+        '<aside class="s360 s360-drawer__panel" role="dialog" aria-modal="true" aria-labelledby="s360-drawer-title">' +
+        '<header class="s360-drawer__head"><div><span class="s360-eyebrow">Permohonan terdahulu yang diluluskan</span>' +
+        '<h2 id="s360-drawer-title"></h2></div><button type="button" class="s360-drawer__close" data-close aria-label="Tutup">&times;</button></header>' +
+        '<div class="s360-drawer__body"></div></aside>';
+      document.body.appendChild(drawer);
+      drawer.addEventListener('click', function (e) { if (e.target.closest('[data-close]')) closeCase(); });
+    }
+    lastFocus = document.activeElement;
+    drawer.querySelector('#s360-drawer-title').textContent = c.tajuk;
+    drawer.querySelector('.s360-drawer__body').innerHTML = caseHtml(c);
+    drawer.querySelector('.s360-drawer__body').scrollTop = 0;
+    drawer.classList.add('is-open');
+    document.documentElement.classList.add('s360-noscroll');
+    drawer.querySelector('.s360-drawer__close').focus();
+  }
+  function closeCase() {
+    if (!drawer || !drawer.classList.contains('is-open')) return;
+    drawer.classList.remove('is-open');
+    document.documentElement.classList.remove('s360-noscroll');
+    if (lastFocus && lastFocus.focus) lastFocus.focus();
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-kes]');
+    if (b && !(drawer && drawer.contains(b))) { e.preventDefault(); openCase(b.getAttribute('data-kes')); }
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeCase(); });
 
   function kv(rows) {
     return '<table class="s360-kv">' + rows.map(function (r) {
@@ -561,7 +683,10 @@
           L.pecahanSkor.map(function (s) { return ['Pematuhan ' + s.tier.ringkas, s.pematuhan + '% (' + s.lulus + '/' + s.jumlah + ')']; }))) +
         '<h4>Kekuatan</h4>' + list(L.kekuatan, 'Tiada.') +
         '<h4>Jurang &amp; syarat</h4>' + list(L.jurang, 'Tiada.') +
-        '<h4>Tindakan disyorkan</h4>' + list(L.tindakan.map(function (a) { return a.teks; }), 'Tiada.') +
+        '<h4>Tindakan disyorkan</h4>' + list(L.tindakan.map(function (a) {
+          return a.teks + (a.rujukan && a.rujukan.length ? ' ' + a.rujukan.map(function (r) { return '[' + r.no + ']'; }).join('') : '');
+        }), 'Tiada.') +
+        (L.rujukan && L.rujukan.length ? '<h4>Rujukan: permohonan terdahulu yang diluluskan</h4>' + rujukanHtml(L.rujukan, false) : '') +
         (L.ulasanSekretariat ? '<h4>Ulasan Sekretariat</h4><p>' + esc(L.ulasanSekretariat) + '</p>' : '') +
       '</section>' +
       '<footer class="s360-report__foot">Laporan ini dijana secara automatik oleh prototaip SEMY 2030 berdasarkan maklumat yang dikemukakan oleh pemohon. ' +

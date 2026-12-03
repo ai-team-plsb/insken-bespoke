@@ -108,6 +108,7 @@ def semy360_page(home_html: str) -> str:
     html = html.replace(
         BODY_INJECT,
         f'<script src="/assets/proto/semy360-agent.js?v={v("semy360-agent.js")}"></script>\n'
+        f'<script src="/assets/proto/semy360-cases.js?v={v("semy360-cases.js")}"></script>\n'
         f'<script src="/assets/proto/semy360-app.js?v={v("semy360-app.js")}"></script>\n' + BODY_INJECT)
     return html
 

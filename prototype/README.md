@@ -71,6 +71,13 @@ Rules from the notes that are encoded:
 
 **SEMY 2030 score** = the average compliance % across the three tiers. This is a placeholder until INSKEN provides an official rubric.
 
+### Past approved applications and citations
+
+- `src/semy-360/semy360-cases.js` holds **9 fictional approved applications** (3 per tier) in `SEMY360.CASES`, labelled *Contoh rekaan untuk prototaip*. Each has the full application, approval details (date, certificate number such as `SEMy/SE.B/2026/0142`, valid-until date), its first self-assessment and the improvement steps (`perjalanan`) it took before approval.
+- **Gallery:** "Contoh Permohonan Diluluskan" on the documents step. Clicking a card opens a read-only slide-in view in Bahagian 1–4 format with a horizontal **DILULUS** stamp; its scorecard is calculated as at the approval date.
+- **Citations:** in Syor Penarafan, each recommended action cites up to 2 examples as numbered references **[1] [2]**, with a one-line evidence note and a "Rujukan" list. They appear in the printed report too. `citeCases()` in `semy360-agent.js` only cites an example that met the same criterion at the target tier or above (waiting-period citations: same tier only). It then ranks by a similar starting figure, the same metric, the same registration body, shared target groups and recency. Actions with no valid example get no citation.
+- **Swapping in real data:** put INSKEN's anonymised approved applications into `SEMY360.CASES` in the same shape, or replace the ranking in `citeCases()` with a search step that returns the same `{ no, kesId, nota }` items.
+
 ### Demo organisations
 
 | Demo | Expected result |
@@ -97,7 +104,8 @@ prototype/
   snapshot/                pages fetched from semy.com.my
   src/semy-360/
     app.html               SEMY 2030 page body
-    semy360-agent.js       agent: criteria, scoring, recommendations, mock extraction
+    semy360-agent.js       agent: criteria, scoring, recommendations, citations, mock extraction
+    semy360-cases.js       9 fictional past approved applications (SEMY360.CASES)
     semy360-app.js         SEMY 2030 page UI
     semy360.css            styles (site colours, Open Sans)
     launcher.js            menu item, hero button, floating launcher, PROTOTAIP badge
