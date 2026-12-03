@@ -6,7 +6,7 @@ A clone of [semy.com.my](https://semy.com.my/) (Penarafan Perusahaan Sosial, INS
 ## Run it
 
 ```bash
-python3 -m http.server 8080 -d prototype/site
+python3 prototype/serve.py
 ```
 
 Open http://localhost:8080/. The pages load the original CSS, JS, fonts and images from

@@ -153,7 +153,7 @@ def main() -> None:
         if f.suffix in (".js", ".css"):
             shutil.copy(f, assets / f.name)
             print(f"  copied {f.name}")
-    print("Done. Serve with: python3 -m http.server 8080 -d prototype/site")
+    print("Done. Serve with: python3 prototype/serve.py")
 
 
 if __name__ == "__main__":
