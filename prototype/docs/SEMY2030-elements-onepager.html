@@ -2,7 +2,10 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>SEMY 2030 – Elements to highlight</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="robots" content="noindex, nofollow">
+<title>SEMY 2030 Highlights</title>
 <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
   :root {
@@ -11,8 +14,10 @@
     --line: #E1E2EE; --muted: #5E6183; --amber: #B7791F; --amber-l: #FFF6E0; --red: #D6336C; --yellow: #FFE600; --ink: #1D4E9E;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body { background: #fff; }
-  body { width: 1240px; height: 1754px; font-family: 'Open Sans', sans-serif; color: var(--navy-d); display: flex; flex-direction: column; overflow: hidden; }
+  html { background: #E9EAF3; }
+  body { max-width: 1240px; margin: 0 auto; min-height: 100vh; background: #fff; font-family: 'Open Sans', sans-serif; color: var(--navy-d);
+    display: flex; flex-direction: column; box-shadow: 0 0 40px rgba(10, 12, 71, .12); }
+  a { color: inherit; }
 
   /* ---------- header ---------- */
   header, .section, footer, .proto { flex-shrink: 0; }
@@ -24,11 +29,11 @@
   .brand { display: flex; align-items: center; gap: 18px; margin-bottom: 22px; position: relative; z-index: 1; }
   .brand img { width: 64px; height: 64px; background: #fff; border-radius: 50%; padding: 8px; }
   .brand .eyebrow { display: inline-block; background: var(--pink); color: #fff; font-size: 15px; font-weight: 700; padding: 6px 16px; border-radius: 30px; letter-spacing: .3px; }
-  h1 { font-size: 68px; font-weight: 800; line-height: 1; letter-spacing: 1px; position: relative; z-index: 1; }
+  h1 { font-size: clamp(44px, 7vw, 68px); font-weight: 800; line-height: 1; letter-spacing: 1px; position: relative; z-index: 1; }
   h1 span { color: var(--teal); }
-  .lead { margin-top: 14px; max-width: 880px; font-size: 21px; line-height: 1.45; color: #DCDDF5; position: relative; z-index: 1; }
+  .lead { margin-top: 14px; max-width: 880px; font-size: clamp(17px, 2.2vw, 21px); line-height: 1.45; color: #DCDDF5; position: relative; z-index: 1; }
   .lead strong { color: #fff; }
-  .flow { display: flex; gap: 10px; margin-top: 24px; position: relative; z-index: 1; }
+  .flow { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; position: relative; z-index: 1; }
   .flow div { display: flex; align-items: center; gap: 10px; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.25); border-radius: 40px; padding: 9px 18px 9px 9px; font-size: 16px; font-weight: 600; }
   .flow b { width: 30px; height: 30px; border-radius: 50%; background: var(--teal); display: grid; place-items: center; font-size: 15px; }
   .flow i { align-self: center; color: var(--teal); font-style: normal; font-size: 20px; }
@@ -39,7 +44,7 @@
   .section p { font-size: 17px; color: var(--muted); }
 
   /* ---------- cards ---------- */
-  main { flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: 1fr; gap: 18px; padding: 18px 64px 26px; }
+  main { flex: 1; display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); grid-auto-rows: 1fr; gap: 18px; padding: 18px 64px 26px; }
   .card { border: 1px solid var(--line); border-radius: 18px; padding: 24px 20px 16px; display: grid; grid-template-columns: 46px 1fr; grid-template-rows: auto auto auto 1fr; column-gap: 14px; row-gap: 10px; position: relative; overflow: hidden; background: #fff; }
   .card::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 6px; background: var(--accent); }
   .num { position: absolute; right: 16px; top: 14px; font-size: 34px; font-weight: 800; color: var(--accent); opacity: .14; line-height: 1; }
@@ -80,6 +85,32 @@
   footer .link { text-align: right; font-size: 14px; color: #B9BBE0; line-height: 1.5; }
   footer .link b { display: block; color: var(--yellow); font-size: 16px; }
   .proto { background: var(--yellow); color: var(--navy-d); font-size: 13px; font-weight: 700; text-align: center; padding: 7px; letter-spacing: .3px; }
+
+  footer a { text-decoration: none; } footer a:hover b { text-decoration: underline; }
+
+  /* ---------- tablet / phone ---------- */
+  @media screen and (max-width: 860px) {
+    header { padding: 32px 24px 30px; }
+    header::before { width: 100px; height: 100px; right: 16px; top: -40px; }
+    header::after { display: none; }
+    .flow i { display: none; }
+    .flow div { font-size: 14px; padding: 7px 14px 7px 7px; }
+    .section { padding: 24px 24px 0; flex-direction: column; gap: 4px; }
+    .section h2 { font-size: 26px; }
+    main { padding: 16px 16px 22px; gap: 14px; grid-auto-rows: auto; }
+    .card .why { margin-top: 4px; }
+    footer { flex-direction: column; align-items: flex-start; gap: 12px; padding: 22px 24px; }
+    footer .link { text-align: left; }
+  }
+
+  /* ---------- print: one A4 page ---------- */
+  @page { size: A4; margin: 0; }
+  @media print {
+    html { background: #fff; }
+    body { width: 1240px; height: 1754px; max-width: none; box-shadow: none; zoom: .64; overflow: hidden;
+      -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    main { grid-template-columns: repeat(3, 1fr); }
+  }
 </style>
 </head>
 <body>
@@ -180,7 +211,7 @@
 
 <footer>
   <p class="pitch"><strong>Working today:</strong> scoring rules, gap analysis, recommendations and citation matching. <strong>Simulated in the prototype:</strong> document reading (the AI step) and the approved examples.</p>
-  <div class="link"><b>ai-team-plsb.github.io/insken-bespoke/semy-2030</b>Live prototype</div>
+  <div class="link"><a href="https://ai-team-plsb.github.io/insken-bespoke/semy-2030/"><b>ai-team-plsb.github.io/insken-bespoke/semy-2030</b></a>Live prototype</div>
 </footer>
 <div class="proto">PROTOTAIP — bukan laman rasmi SEMy2030 / INSKEN</div>
 </body>
