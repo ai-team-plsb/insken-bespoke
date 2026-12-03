@@ -1,0 +1,50 @@
+# Publishes the SEMy2030 / SEMY 2030 prototype to GitHub Pages.
+# Site address: https://<owner>.github.io/<repo>/  (e.g. https://ai-team-plsb.github.io/insken-bespoke/)
+#
+# One-time setup in the repository settings:
+#   1. Settings > Pages > Build and deployment > Source: "GitHub Actions"
+#   2. Settings > Environments > github-pages > Deployment branches and tags:
+#      add the branch below so it may deploy.
+name: Publish prototype to GitHub Pages
+
+on:
+  push:
+    branches: [claude/affectionate-feynman-ixn7cw]
+    paths:
+      - "prototype/**"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build the site for the Pages address
+        run: python3 prototype/build.py --base "/${{ github.event.repository.name }}" --out _site
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

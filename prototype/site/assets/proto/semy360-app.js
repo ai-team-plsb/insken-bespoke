@@ -529,7 +529,7 @@
         '<button type="button" class="s360-btn-ghost" id="s360-restart"><i class="fa-solid fa-rotate-left"></i> Reset Permohonan</button>' +
         '<button type="button" class="s360-btn-ghost" id="s360-report-toggle"><i class="fa-solid fa-file-lines"></i> Lihat Laporan Penuh</button>' +
         '<button type="button" class="s360-btn-ghost" id="s360-print"><i class="fa-solid fa-print"></i> Cetak / Simpan PDF</button>' +
-        '<a class="theme_styling_button s360-btn" href="/log-masuk/">Mohon Sekarang</a>' +
+        '<a class="theme_styling_button s360-btn" href="' + (window.SEMY_BASE || '') + '/log-masuk/">Mohon Sekarang</a>' +
       '</div>' +
       '<div id="s360-report" class="s360-report" hidden>' + reportHtml(A.consolidatedReport(state, card, rep)) + '</div>';
 

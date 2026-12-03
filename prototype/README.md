@@ -34,11 +34,26 @@ Step-by-step guide for non-technical users (PDF): [`docs/SEMY2030-restart-server
 A codespace stops after 30 minutes without editor activity (up to 4 hours in your GitHub Codespaces settings).
 If the server didn't start, run `bash .devcontainer/start-server.sh` in the terminal.
 
+## Public link on GitHub Pages
+
+`.github/workflows/pages.yml` builds the site with `--base /insken-bespoke` and publishes it to
+**https://ai-team-plsb.github.io/insken-bespoke/** (agent: `/insken-bespoke/semy-2030/`).
+It runs on every push to `claude/affectionate-feynman-ixn7cw` that touches `prototype/`, and can be started by hand from **Actions → Publish prototype to GitHub Pages → Run workflow**.
+
+One-time setup by a repository admin:
+1. **Settings → Pages → Build and deployment → Source: GitHub Actions.** For a private repository on a personal account this needs GitHub Pro; otherwise the repository must be public.
+2. **Settings → Environments → github-pages → Deployment branches and tags**: add `claude/affectionate-feynman-ixn7cw`.
+3. **Actions** tab → open the failed "Publish prototype to GitHub Pages" run → **Re-run all jobs**, or use **Run workflow**.
+
+The Pages site is public: anyone with the address can open it. Every page has a yellow **PROTOTAIP — bukan laman rasmi SEMy2030 / INSKEN** bar and a `noindex` tag, and the forms send nothing anywhere.
+To build the Pages version locally: `python3 prototype/build.py --base /insken-bespoke --out _site`.
+
 ## How the clone is built
 
 `prototype/build.py` turns the page snapshots in `prototype/snapshot/` into `prototype/site/`:
 
 - removes Google Tag Manager and reCAPTCHA (replaced by a stub);
+- adds the yellow PROTOTAIP bar to every page;
 - decodes Cloudflare-protected emails to plain `mailto:` links;
 - rewrites page links to local paths (asset URLs stay pointing at semy.com.my);
 - injects the SEMY 2030 files from `prototype/src/semy-360/`.

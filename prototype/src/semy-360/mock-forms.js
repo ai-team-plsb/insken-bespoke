@@ -7,7 +7,7 @@
   'use strict';
   var FORMS = {
     // Prototype: no field checks on any form; anyone can log in, register or reset
-    'login-form': { tanpaSemakan: true, ok: function () { location.href = '/semy-2030/'; } },
+    'login-form': { tanpaSemakan: true, ok: function () { location.href = (window.SEMY_BASE || '') + '/semy-2030/'; } },
     // Same as the live site's success branch: swap the form for the "Tahniah!" panel
     'register-form': {
       tanpaSemakan: true,

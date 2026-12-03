@@ -402,3 +402,9 @@ html.s360-noscroll, html.s360-noscroll body { overflow: hidden; }
 @media print { .s360-drawer { display: none !important; } .s360-ref { border: 0; padding: 0; min-width: 0; } }
 .s360-refs__notes { margin: 6px 0 0; padding-left: 16px; font-size: 12.5px; color: var(--s360-text); line-height: 1.5; }
 .s360-refs__notes li { margin-bottom: 2px; }
+
+/* PROTOTAIP bar on every page (added by build.py) */
+.s360-protobar { position: relative; z-index: 10001; background: #FFE600; color: #0A0C47; text-align: center; font: 600 13px/1.45 'Open Sans', sans-serif;
+  padding: 7px 16px; border-bottom: 2px solid #0A0C47; }
+.s360-protobar strong { font-weight: 800; letter-spacing: 1px; }
+@media print { .s360-protobar { display: none; } }

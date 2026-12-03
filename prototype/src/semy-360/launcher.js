@@ -3,14 +3,15 @@
  *  - "SEMY 2030" item in the header menus (desktop + mobile)
  *  - "Semak Skor SEMY 2030" button next to the hero "Mohon Sekarang"
  *  - floating agent launcher (not on the SEMY 2030 page itself)
- *  - small "PROTOTAIP" badge (set SHOW_BADGE = false to hide)
+ *  - small "PROTOTAIP" corner badge (off: build.py adds a PROTOTAIP bar to every page)
  */
 (function () {
   'use strict';
-  var SHOW_BADGE = true;
-  var URL = '/semy-2030/';
+  var SHOW_BADGE = false; // the PROTOTAIP bar at the top of every page replaces the corner badge
+  var BASE = window.SEMY_BASE || ''; // URL prefix, e.g. '/insken-bespoke' on GitHub Pages (set by build.py)
+  var URL = BASE + '/semy-2030/';
   var LOGO = 'https://semy.com.my/wp-content/uploads/2022/10/favicon.png';
-  var onAgentPage = /^\/semy-(2030|360)\/?/.test(location.pathname);
+  var onAgentPage = /\/semy-(2030|360)\/?$/.test(location.pathname.replace(/index\.html$/, ''));
 
   function ready(fn) { if (document.readyState !== 'loading') fn(); else document.addEventListener('DOMContentLoaded', fn); }
 
