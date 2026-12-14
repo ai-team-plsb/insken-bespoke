@@ -1,0 +1,10 @@
+version: "3"
+# Public API for the INSKEN GitHub Pages demo: the public-mode backend on port 3001
+# (publish/start-public.ps1). OmniRoute stays local-only. Merged with the default
+# ngrok config at start, so the authtoken comes from there.
+agent:
+  web_addr: 127.0.0.1:4046   # separate from the Graph RAG (4040) and eROY (4045) inspectors
+endpoints:
+  - name: insken-api
+    upstream:
+      url: 3001

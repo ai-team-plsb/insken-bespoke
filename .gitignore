@@ -9,3 +9,6 @@ site-cache/
 _research/
 .ignore
 *.zip
+
+# GitHub Pages build (its own repo: insken-prototype-demo)
+publish/dist/

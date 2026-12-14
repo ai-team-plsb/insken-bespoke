@@ -39,7 +39,10 @@ The author runs the AI through their own OmniRoute gateway, which is why the var
 | `OMNIROUTE_URL` | Base URL of the API, up to `/v1` (do not include `/chat/completions`) |
 | `OMNIROUTE_API_KEY` | Your API key, sent as `Authorization: Bearer <key>` |
 | `OMNIROUTE_MODEL` | The model name your provider expects |
-| `PORT` | Local port (default `3000`) |
+| `PORT` | Local port (default `3000`, `3001` in public mode) |
+| `LLM_TIMEOUT_MS` | Time limit for each AI request (default `15000`); a request that runs out of time is retried once |
+| `PUBLIC_MODE` | `true` = AI API only, with CORS and a rate limit (for the Pages demo) |
+| `ALLOWED_ORIGIN` | CORS origin in public mode (default `https://luqmanhakimmdshani.github.io`) |
 
 Example `.env` values:
 
@@ -95,6 +98,18 @@ All of them are served by `server.mjs` and called by `widget.js`:
 | `/__ai/health` | Business health check (BisKaunselor page) |
 | `/__ai/plan` | Program suggestions (Program page) |
 | `/__ai/partners` | Finds partners in the entrepreneur directory |
+
+## Public demo (GitHub Pages + ngrok)
+
+Live at https://luqmanhakimmdshani.github.io/insken-prototype-demo/ (repo `luqmanhakimmdshani/insken-prototype-demo`, built into `publish/dist`).
+
+```bash
+node publish/build-pages.mjs                         # static copy of the pages you have opened locally -> publish/dist
+git -C publish/dist add -A && git -C publish/dist commit -m "Rebuild" && git -C publish/dist push
+powershell -File publish/start-public.ps1            # public-mode API on :3001 + ngrok tunnel
+```
+
+The build crawls the local proxy from `/home/`, so it only includes pages that are already in `site-cache/`; open a page locally first to add it. `start-public.ps1` points `publish/dist/__ai/config.js` at the tunnel and pushes it. It needs ngrok and OmniRoute running. Close its two windows to take the AI offline; the pages keep working. The free ngrok domain is shared with the eROY and Graph RAG demos, so only one of them can be online at a time.
 
 ## Files
 

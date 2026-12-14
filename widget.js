@@ -163,12 +163,24 @@
   let resultCtx = '', openChat = () => {}, setChips = () => {};
   const askBtn = (build, chipList) => h('button', { class: 'go alt', type: 'button', onclick: () => { resultCtx = build(); setChips(chipList); openChat(); } }, icon('chat', 16), 'Tanya tentang keputusan ini');
 
+  // Demo prompts: every form starts filled with an example (from INSKEN-AI-Prompt-Examples.docx) and keeps
+  // whatever was last typed or picked in localStorage, so a reload never empties the form during a presentation.
+  const keep = (el, key, demo) => {
+    key = 'insken.demo.' + key;
+    try { const v = localStorage.getItem(key); el.value = v ?? demo; } catch { el.value = demo; }
+    const save = () => { try { localStorage.setItem(key, el.value); } catch {} };
+    el.addEventListener('input', save); el.addEventListener('change', save);
+    return el;
+  };
+
   // ---- Matcher ----
   const need = h('textarea', { placeholder: 'Ceritakan perniagaan dan cabaran anda dalam satu atau dua ayat…' });
   const years = h('input', { type: 'number', min: 0, max: 80, inputmode: 'numeric', placeholder: 'cth: 3' });
   const industry = h('select', {}, ...opts(INDUSTRIES, 'Pilih'));
   const state = h('select', {}, ...opts(STATES, 'Pilih'));
   const sales = h('select', {}, h('option', { value: '' }, 'Pilih'), h('option', { value: '1' }, 'Ada'), h('option', { value: '0' }, 'Tiada'));
+  keep(need, 'need', 'Saya jual kek dan biskut dari rumah, jualan tak naik sejak setahun. Nak belajar pemasaran online dan urus kewangan.');
+  keep(years, 'years', '3'); keep(industry, 'industry', 'Bakeri'); keep(state, 'state', 'Kedah'); keep(sales, 'sales', '1');
   const err = h('div', { class: 'err', role: 'alert' });
   const results = h('div', { 'aria-live': 'polite' });
   const showEmpty = () => results.replaceChildren(h('div', { class: 'ex' },
@@ -234,7 +246,7 @@
   const log = h('div', { class: 'log', 'aria-live': 'polite' }, h('div', { class: 'msg a' }, md('Salam! Tanya apa sahaja tentang program, syarat penyertaan atau BisKaunselor INSKEN. Ask in English if you prefer.')));
   const hist = [];
   const say = (role, content) => { const m = h('div', { class: 'msg ' + role }, content); log.append(m); log.scrollTop = log.scrollHeight; return m; };
-  const input = h('input', { placeholder: 'Taip soalan anda…', 'aria-label': 'Soalan anda' });
+  const input = keep(h('input', { placeholder: 'Taip soalan anda…', 'aria-label': 'Soalan anda' }), 'chat2', 'Saya nak belajar guna AI untuk bisnes, ada program?');
   const submit = async () => {
     const q = input.value.trim(); if (!q) return;
     input.value = ''; chips.remove(); say('me', q); hist.push({ role: 'user', content: q });
@@ -271,6 +283,7 @@
   // ---- Partner finder over the public Direktori Usahawan ----
   const pq = h('textarea', { placeholder: 'Siapa atau apa yang anda cari? cth: pembekal bahan bakeri, tempahan jahitan, pembungkusan produk…' });
   const pstate = h('select', {}, ...opts(STATES, 'Mana-mana negeri'));
+  keep(pq, 'partner2', 'katering untuk majlis kahwin'); keep(pstate, 'pstate2', 'Johor');
   const perr = h('div', { class: 'err', role: 'alert' });
   const presults = h('div', { 'aria-live': 'polite' });
   const pMsg = (title, text) => presults.replaceChildren(h('div', { class: 'ex' }, h('h3', {}, title), h('p', {}, text)));
@@ -316,6 +329,11 @@
   const hyears = h('input', { type: 'number', min: 0, max: 80, inputmode: 'numeric', placeholder: 'cth: 3' });
   const hind = h('select', {}, ...opts(INDUSTRIES, 'Pilih'));
   const hstate = h('select', {}, ...opts(STATES, 'Pilih'));
+  // mixed but decent profile (overall ~64, "Perlu diperkemas"): growing sales, room to improve elsewhere, so the
+  // result still shows tips, coaches and the 30/60/90-day plan without looking like a failing business
+  const HDEMO = { sales: '0', customers: '1', marketing: '1', records: '1', margin: '1', cashflow: '1' };
+  hsel.forEach(s => keep(s, 'h2.' + s.dataset.k, HDEMO[s.dataset.k]));
+  keep(hyears, 'hyears', '3'); keep(hind, 'hind', 'Bakeri'); keep(hstate, 'hstate', 'Kedah');
   const herr = h('div', { class: 'err', role: 'alert' });
   const hresults = h('div', { 'aria-live': 'polite' });
   hresults.append(h('div', { class: 'ex' }, h('h3', {}, 'Semak kesihatan perniagaan'), h('p', {}, 'Jawab enam soalan pendek. Anda akan nampak bahagian yang kukuh dan yang perlu diperbaiki, serta langkah dan program yang sesuai.')));
