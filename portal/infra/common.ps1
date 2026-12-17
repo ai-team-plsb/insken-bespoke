@@ -17,7 +17,7 @@ function Fail([string]$msg) {
 
 # Runs `aws <args> --profile --region`, returns all output as one string, sets $script:AwsExit.
 function Invoke-Aws {
-    $out = & aws @args --profile $AwsProfile --region $Region 2>&1 | ForEach-Object { "$_" }
+    $out = & aws @args --profile $AwsProfile --region $Region 2>&1 | ForEach-Object { if ($_ -is [System.Management.Automation.ErrorRecord]) { $_.Exception.Message } else { "$_" } } | Where-Object { $_ -ne 'System.Management.Automation.RemoteException' }
     $script:AwsExit = $LASTEXITCODE
     return ($out -join "`n")
 }

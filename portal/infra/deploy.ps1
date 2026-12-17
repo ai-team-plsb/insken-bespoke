@@ -34,7 +34,7 @@ Say 'Step 2 of 9: preparing the API code and its packages (npm ci)...'
 $null = robocopy (Join-Path $PortalDir 'api') $StageDir /MIR /XD node_modules test .local-data /XF local.mjs README.md /NFL /NDL /NJH /NJS /NP
 if ($LASTEXITCODE -ge 8) { Fail 'Could not copy the API code.' }
 Push-Location $StageDir
-cmd /c npm ci --omit=dev
+cmd /c npm ci --omit=dev --no-audit --no-fund
 $npmExit = $LASTEXITCODE
 Pop-Location
 if ($npmExit -ne 0) { Fail 'npm ci failed. Check that Node.js is installed and portal\api\package-lock.json exists.' }

@@ -252,7 +252,8 @@ Resources:
         - Key: Project
           Value: semy-portal-poc
 
-  # Identity anchor only: new Quick users are registered against this role. No permissions.
+  # Identity anchor only: new Quick users are registered against this role. It has no permissions and is never assumed.
+  # The trust names the Lambda service, not the API role, because a just-created role ARN can be rejected as a principal.
   StafRole:
     Type: AWS::IAM::Role
     Properties:
@@ -262,7 +263,7 @@ Resources:
         Statement:
           - Effect: Allow
             Principal:
-              AWS: !GetAtt ApiRole.Arn
+              Service: lambda.amazonaws.com
             Action: sts:AssumeRole
       Tags:
         - Key: Project
@@ -388,6 +389,8 @@ Resources:
 
   ApiStage:
     Type: AWS::ApiGatewayV2::Stage
+    # RouteSettings below names a route, so every route must exist before the stage is made.
+    DependsOn: [RouteConfig, RouteCheck, RouteApplications, RouteApplicationsProxy, RouteAdminProxy]
     Properties:
       ApiId: !Ref HttpApi
       StageName: $default
@@ -441,7 +444,7 @@ Resources:
           TargetOriginId: site
           ViewerProtocolPolicy: redirect-to-https
           AllowedMethods: [GET, HEAD]
-          Compress: true
+          Compress: false
           CachePolicyId: !FindInMap [CloudFrontPolicies, Ids, CachingDisabled]
           ResponseHeadersPolicyId: !FindInMap [CloudFrontPolicies, Ids, SecurityHeadersPolicy]
         CacheBehaviors:
@@ -449,7 +452,7 @@ Resources:
             TargetOriginId: api
             ViewerProtocolPolicy: redirect-to-https
             AllowedMethods: [GET, HEAD, OPTIONS, PUT, POST, PATCH, DELETE]
-            Compress: true
+            Compress: false
             CachePolicyId: !FindInMap [CloudFrontPolicies, Ids, CachingDisabled]
             OriginRequestPolicyId: !FindInMap [CloudFrontPolicies, Ids, AllViewerExceptHostHeader]
             ResponseHeadersPolicyId: !FindInMap [CloudFrontPolicies, Ids, SecurityHeadersPolicy]
