@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Mohon Penarafan - SEMy2030 Portal</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/assets/portal.css">
+</head>
+<body>
+<div class="pocbar">POC - untuk ujian sahaja, bukan laman rasmi SEMy2030 / INSKEN.</div>
+<header class="top"><div class="top__in">
+  <a class="wordmark" href="/index.html">SEMy2030 <span>Portal</span></a>
+  <nav class="nav" aria-label="Menu utama">
+    <a href="/index.html" aria-current="page">Mohon</a>
+    <button type="button" id="nav-saya">Permohonan Saya</button>
+    <a href="/program.html">Senarai Program SE</a>
+    <a href="/staf.html">Staf</a>
+    <button type="button" id="nav-keluar" hidden>Log keluar</button>
+  </nav>
+</div></header>
+<main class="wrap">
+  <div id="load-err" class="alert alert--err" role="alert" hidden></div>
+
+  <section id="view-mohon">
+    <h1>Mohon Penarafan Perusahaan Sosial</h1>
+    <p class="lead">Semak kelayakan anda dahulu, kemudian hantar permohonan.</p>
+    <ol class="stepper" id="stepper" aria-label="Langkah permohonan"></ol>
+    <p class="muted" id="stepnow" aria-hidden="true"></p>
+
+    <section class="panel" id="s1" hidden>
+      <h2 tabindex="-1">1. Semak Kelayakan</h2>
+      <p class="lead">Isi maklumat ringkas di bawah. Semua ruangan wajib diisi.</p>
+      <form id="f-check" novalidate>
+        <div id="check-fields" class="form"></div>
+        <div class="actions"><button type="submit" class="btn" id="btn-check">Semak</button></div>
+      </form>
+    </section>
+
+    <section class="panel" id="s2" hidden>
+      <h2 tabindex="-1">2. Keputusan</h2>
+      <div id="result"></div>
+      <div class="actions">
+        <button type="button" class="btn btn--ghost" id="r-back">Ubah angka dan semak semula</button>
+        <button type="button" class="btn" id="r-next">Teruskan</button>
+      </div>
+    </section>
+
+    <section class="panel" id="s3" hidden>
+      <h2 tabindex="-1">3. Dokumen</h2>
+      <p class="lead" id="doc-lead"></p>
+      <div id="slots"></div>
+      <div class="actions">
+        <button type="button" class="btn btn--ghost" id="d-back">Kembali</button>
+        <button type="button" class="btn" id="d-next">Teruskan</button>
+      </div>
+    </section>
+
+    <section class="panel" id="s4" hidden>
+      <h2 tabindex="-1">4. Log Masuk</h2>
+      <div id="login-box"></div>
+      <div class="actions"><button type="button" class="btn btn--ghost" id="l-back">Kembali</button></div>
+    </section>
+
+    <section class="panel" id="s5" hidden>
+      <h2 tabindex="-1">5. Permohonan</h2>
+      <p class="lead">Semak dan lengkapkan maklumat. Ruangan diisi dari semakan kelayakan.</p>
+      <form id="f-app" novalidate>
+        <div id="app-fields" class="form"></div>
+        <h3>Dokumen yang dipilih</h3>
+        <ul id="file-sum"></ul>
+        <div id="submit-area" hidden>
+          <h3>Kemajuan</h3>
+          <ul class="prog" id="prog" aria-live="polite"></ul>
+        </div>
+        <div id="submit-err" class="alert alert--err" role="alert" hidden></div>
+        <div class="actions">
+          <button type="button" class="btn btn--ghost" id="a-back">Kembali</button>
+          <button type="submit" class="btn" id="a-submit">Hantar Permohonan</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="panel" id="s6" hidden>
+      <h2 tabindex="-1">6. Selesai</h2>
+      <div class="alert alert--ok">Permohonan anda telah dihantar.</div>
+      <p>No. permohonan: <strong id="done-id"></strong></p>
+      <h3>Apa seterusnya</h3>
+      <ol>
+        <li>Pasukan INSKEN akan menyemak dokumen dan maklumat anda.</li>
+        <li>Anda boleh melihat status permohonan di "Permohonan Saya".</li>
+        <li>Simpan nombor permohonan ini untuk rujukan.</li>
+      </ol>
+      <div class="actions"><button type="button" class="btn" id="done-saya">Lihat Permohonan Saya</button></div>
+    </section>
+  </section>
+
+  <section id="view-saya" hidden>
+    <h1 tabindex="-1">Permohonan Saya</h1>
+    <div id="saya-login" class="panel" hidden></div>
+    <div id="saya-body" hidden>
+      <div id="saya-err" class="alert alert--err" role="alert" hidden></div>
+      <div class="panel"><div class="tablewrap"><table>
+        <caption class="hint" style="text-align:left;caption-side:top;padding-bottom:8px">Senarai permohonan anda</caption>
+        <thead><tr><th scope="col">No.</th><th scope="col">Nama</th><th scope="col">Status</th><th scope="col">Dicipta</th><th scope="col">Dihantar</th></tr></thead>
+        <tbody id="saya-rows"></tbody>
+      </table></div><p class="muted" id="saya-empty" hidden>Belum ada permohonan.</p></div>
+      <div class="actions"><button type="button" class="btn" id="saya-baru">Permohonan Baharu</button></div>
+    </div>
+  </section>
+</main>
+<script src="/assets/api.js"></script>
+<script src="/assets/auth.js"></script>
+<script src="/assets/pemohon.js"></script>
+</body>
+</html>

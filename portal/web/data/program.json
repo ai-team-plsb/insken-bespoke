@@ -1,0 +1,8 @@
+{
+  "nota": "Senarai contoh. Senarai rasmi akan dikemas kini oleh INSKEN.",
+  "program": [
+    { "nama": "Contoh Program 1", "huraian": "Ini ialah contoh sahaja. Nama, tarikh dan yuran program sebenar belum ada." },
+    { "nama": "Contoh Program 2", "huraian": "Ini ialah contoh sahaja. Maklumat program sebenar akan dimasukkan selepas senarai rasmi INSKEN diterima." },
+    { "nama": "Contoh Program 3", "huraian": "Ini ialah contoh sahaja. Jangan guna entri ini untuk membuat keputusan." }
+  ]
+}

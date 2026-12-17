@@ -1,0 +1,466 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >-
+  SEMy Portal POC. Static site and API behind one CloudFront address, Cognito sign-in,
+  one Node.js Lambda, one data bucket, IAM roles for Amazon Quick. All resources are new.
+
+Metadata:
+  AWSToolsMetrics:
+    AWSAgentToolkit: aws-cloudformation@3
+
+Parameters:
+  PortalOrigin:
+    Type: String
+    Default: ''
+    Description: Portal address, for example https://d123.cloudfront.net. Empty on the first deploy.
+  ModelIdExtract:
+    Type: String
+    Default: au.anthropic.claude-sonnet-5-5
+  ModelIdReason:
+    Type: String
+    Default: au.anthropic.claude-haiku-5-5
+  QuickReaderRole:
+    Type: String
+    Default: READER
+
+Conditions:
+  HasOrigin: !Not [!Equals [!Ref PortalOrigin, '']]
+
+Mappings:
+  # AWS managed CloudFront policies (global ids)
+  CloudFrontPolicies:
+    Ids:
+      CachingDisabled: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad
+      AllViewerExceptHostHeader: b689b0a8-53d0-40ab-baf2-68738e2966ac
+      SecurityHeadersPolicy: 67f7725c-6f97-4210-82d7-5512b31e9d03
+
+Resources:
+  # ---------------------------------------------------------------- Storage
+  SiteBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub semy-portal-poc-site-${AWS::AccountId}-${AWS::Region}
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+      Tags:
+        - Key: Project
+          Value: semy-portal-poc
+
+  SiteBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref SiteBucket
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: DenyInsecureTransport
+            Effect: Deny
+            Principal: '*'
+            Action: s3:*
+            Resource:
+              - !GetAtt SiteBucket.Arn
+              - !Sub ${SiteBucket.Arn}/*
+            Condition:
+              Bool:
+                aws:SecureTransport: 'false'
+          - Sid: AllowCloudFrontRead
+            Effect: Allow
+            Principal:
+              Service: cloudfront.amazonaws.com
+            Action: s3:GetObject
+            Resource: !Sub ${SiteBucket.Arn}/*
+            Condition:
+              StringEquals:
+                AWS:SourceArn: !Sub arn:aws:cloudfront::${AWS::AccountId}:distribution/${Distribution}
+
+  DataBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub semy-portal-poc-data-${AWS::AccountId}-${AWS::Region}
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+      VersioningConfiguration:
+        Status: Enabled
+      CorsConfiguration:
+        CorsRules:
+          - AllowedMethods: [POST]
+            AllowedOrigins: !If [HasOrigin, [!Ref PortalOrigin], ['*']]
+            AllowedHeaders: ['*']
+            MaxAge: 3000
+      LifecycleConfiguration:
+        Rules:
+          - Id: abort-incomplete-multipart
+            Status: Enabled
+            AbortIncompleteMultipartUpload:
+              DaysAfterInitiation: 1
+      Tags:
+        - Key: Project
+          Value: semy-portal-poc
+
+  DataBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref DataBucket
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: DenyInsecureTransport
+            Effect: Deny
+            Principal: '*'
+            Action: s3:*
+            Resource:
+              - !GetAtt DataBucket.Arn
+              - !Sub ${DataBucket.Arn}/*
+            Condition:
+              Bool:
+                aws:SecureTransport: 'false'
+
+  # ---------------------------------------------------------------- Cognito
+  UserPool:
+    Type: AWS::Cognito::UserPool
+    Properties:
+      UserPoolName: semy-portal-poc-users
+      UsernameAttributes: [email]
+      AutoVerifiedAttributes: [email]
+      UsernameConfiguration:
+        CaseSensitive: false
+      AdminCreateUserConfig:
+        AllowAdminCreateUserOnly: false
+      Policies:
+        PasswordPolicy:
+          MinimumLength: 8
+          RequireUppercase: true
+          RequireLowercase: true
+          RequireNumbers: true
+          RequireSymbols: false
+      AccountRecoverySetting:
+        RecoveryMechanisms:
+          - Name: verified_email
+            Priority: 1
+      UserPoolTags:
+        Project: semy-portal-poc
+
+  UserPoolClient:
+    Type: AWS::Cognito::UserPoolClient
+    Properties:
+      ClientName: semy-portal-poc-web
+      UserPoolId: !Ref UserPool
+      GenerateSecret: false
+      ExplicitAuthFlows:
+        - ALLOW_USER_PASSWORD_AUTH
+        - ALLOW_REFRESH_TOKEN_AUTH
+      PreventUserExistenceErrors: ENABLED
+      IdTokenValidity: 60
+      AccessTokenValidity: 60
+      RefreshTokenValidity: 1
+      TokenValidityUnits:
+        IdToken: minutes
+        AccessToken: minutes
+        RefreshToken: days
+
+  StafGroup:
+    Type: AWS::Cognito::UserPoolGroup
+    Properties:
+      GroupName: staf
+      Description: Staff of the portal
+      UserPoolId: !Ref UserPool
+
+  # ---------------------------------------------------------------- IAM
+  ApiLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: /aws/lambda/semy-portal-poc-api
+      RetentionInDays: 30
+      Tags:
+        - Key: Project
+          Value: semy-portal-poc
+
+  ApiRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: semy-portal-poc-api-role
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: semy-portal-poc-api
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Sid: Logs
+                Effect: Allow
+                Action: [logs:CreateLogStream, logs:PutLogEvents]
+                Resource: !Sub arn:aws:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/semy-portal-poc-api:*
+              - Sid: DataBucketObjects
+                Effect: Allow
+                Action: [s3:GetObject, s3:PutObject, s3:DeleteObject]
+                Resource: !Sub ${DataBucket.Arn}/*
+              - Sid: DataBucketList
+                Effect: Allow
+                Action: s3:ListBucket
+                Resource: !GetAtt DataBucket.Arn
+              - Sid: BedrockProfiles
+                Effect: Allow
+                Action: bedrock:InvokeModel
+                Resource:
+                  - !Sub arn:aws:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/au.anthropic.*
+                  - !Sub arn:aws:bedrock:${AWS::Region}::foundation-model/anthropic.*
+                  - arn:aws:bedrock:ap-southeast-4::foundation-model/anthropic.*
+              - Sid: InvokeSelf
+                Effect: Allow
+                Action: lambda:InvokeFunction
+                Resource: !Sub arn:aws:lambda:${AWS::Region}:${AWS::AccountId}:function:semy-portal-poc-api
+              - Sid: Quick
+                Effect: Allow
+                Action:
+                  - quicksight:DescribeUser
+                  - quicksight:RegisterUser
+                  - quicksight:CreateGroupMembership
+                  - quicksight:GenerateEmbedUrlForRegisteredUser
+                Resource: !Sub arn:aws:quicksight:ap-southeast-2:${AWS::AccountId}:*
+      Tags:
+        - Key: Project
+          Value: semy-portal-poc
+
+  # Identity anchor only: new Quick users are registered against this role. No permissions.
+  StafRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: semy-portal-staf
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              AWS: !GetAtt ApiRole.Arn
+            Action: sts:AssumeRole
+      Tags:
+        - Key: Project
+          Value: semy-portal-poc
+
+  # ---------------------------------------------------------------- Lambda
+  ApiFunction:
+    Type: AWS::Lambda::Function
+    DependsOn: ApiLogGroup
+    Properties:
+      FunctionName: semy-portal-poc-api
+      Runtime: nodejs22.x
+      Handler: src/index.handler
+      # deploy.ps1 stages a clean copy of ../api here (no tests, no local data) before packaging
+      Code: .build/api
+      MemorySize: 1024
+      Timeout: 180
+      Role: !GetAtt ApiRole.Arn
+      Environment:
+        Variables:
+          DATA_BUCKET: !Ref DataBucket
+          USER_POOL_ID: !Ref UserPool
+          USER_POOL_CLIENT_ID: !Ref UserPoolClient
+          PORTAL_ORIGIN: !Ref PortalOrigin
+          MODEL_ID_EXTRACT: !Ref ModelIdExtract
+          MODEL_ID_REASON: !Ref ModelIdReason
+          QUICK_ACCOUNT_ID: !Ref AWS::AccountId
+          QUICK_NAMESPACE: default
+          QUICK_DASHBOARD_ID: semy-portal-poc-dashboard
+          QUICK_GROUP: semy-portal-staf
+          QUICK_USER_ROLE_ARN: !GetAtt StafRole.Arn
+          QUICK_READER_ROLE: !Ref QuickReaderRole
+      Tags:
+        - Key: Project
+          Value: semy-portal-poc
+
+  # Screening runs as an async self-invoke. A failed run must not repeat by itself (each run calls a paid model).
+  ApiAsyncConfig:
+    Type: AWS::Lambda::EventInvokeConfig
+    Properties:
+      FunctionName: !Ref ApiFunction
+      Qualifier: $LATEST
+      MaximumRetryAttempts: 0
+
+  ApiInvokePermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref ApiFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${HttpApi}/*
+
+  # ---------------------------------------------------------------- API Gateway
+  HttpApi:
+    Type: AWS::ApiGatewayV2::Api
+    Properties:
+      Name: semy-portal-poc-api
+      ProtocolType: HTTP
+      Tags:
+        Project: semy-portal-poc
+
+  ApiIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref HttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !GetAtt ApiFunction.Arn
+      PayloadFormatVersion: '2.0'
+
+  JwtAuthorizer:
+    Type: AWS::ApiGatewayV2::Authorizer
+    Properties:
+      ApiId: !Ref HttpApi
+      Name: semy-portal-poc-cognito
+      AuthorizerType: JWT
+      IdentitySource: [$request.header.Authorization]
+      JwtConfiguration:
+        Issuer: !Sub https://cognito-idp.${AWS::Region}.amazonaws.com/${UserPool}
+        Audience: [!Ref UserPoolClient]
+
+  RouteConfig:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref HttpApi
+      RouteKey: GET /api/config
+      AuthorizationType: NONE
+      Target: !Sub integrations/${ApiIntegration}
+
+  RouteCheck:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref HttpApi
+      RouteKey: POST /api/check
+      AuthorizationType: NONE
+      Target: !Sub integrations/${ApiIntegration}
+
+  RouteApplications:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref HttpApi
+      RouteKey: ANY /api/applications
+      AuthorizationType: JWT
+      AuthorizerId: !Ref JwtAuthorizer
+      Target: !Sub integrations/${ApiIntegration}
+
+  RouteApplicationsProxy:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref HttpApi
+      RouteKey: 'ANY /api/applications/{proxy+}'
+      AuthorizationType: JWT
+      AuthorizerId: !Ref JwtAuthorizer
+      Target: !Sub integrations/${ApiIntegration}
+
+  RouteAdminProxy:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref HttpApi
+      RouteKey: 'ANY /api/admin/{proxy+}'
+      AuthorizationType: JWT
+      AuthorizerId: !Ref JwtAuthorizer
+      Target: !Sub integrations/${ApiIntegration}
+
+  ApiStage:
+    Type: AWS::ApiGatewayV2::Stage
+    Properties:
+      ApiId: !Ref HttpApi
+      StageName: $default
+      AutoDeploy: true
+      DefaultRouteSettings:
+        ThrottlingBurstLimit: 20
+        ThrottlingRateLimit: 10
+      RouteSettings:
+        'POST /api/check':
+          ThrottlingBurstLimit: 5
+          ThrottlingRateLimit: 2
+      Tags:
+        Project: semy-portal-poc
+
+  # ---------------------------------------------------------------- CloudFront
+  OriginAccessControl:
+    Type: AWS::CloudFront::OriginAccessControl
+    Properties:
+      OriginAccessControlConfig:
+        Name: !Sub semy-portal-poc-oac-${AWS::AccountId}
+        OriginAccessControlOriginType: s3
+        SigningBehavior: always
+        SigningProtocol: sigv4
+
+  Distribution:
+    Type: AWS::CloudFront::Distribution
+    DependsOn: ApiStage
+    Properties:
+      Tags:
+        - Key: Project
+          Value: semy-portal-poc
+      DistributionConfig:
+        Enabled: true
+        Comment: semy-portal-poc
+        DefaultRootObject: index.html
+        HttpVersion: http2and3
+        IPV6Enabled: true
+        PriceClass: PriceClass_200
+        Origins:
+          - Id: site
+            DomainName: !GetAtt SiteBucket.RegionalDomainName
+            OriginAccessControlId: !GetAtt OriginAccessControl.Id
+            S3OriginConfig:
+              OriginAccessIdentity: ''
+          - Id: api
+            DomainName: !Sub ${HttpApi}.execute-api.${AWS::Region}.amazonaws.com
+            CustomOriginConfig:
+              OriginProtocolPolicy: https-only
+              OriginSSLProtocols: [TLSv1.2]
+        DefaultCacheBehavior:
+          TargetOriginId: site
+          ViewerProtocolPolicy: redirect-to-https
+          AllowedMethods: [GET, HEAD]
+          Compress: true
+          CachePolicyId: !FindInMap [CloudFrontPolicies, Ids, CachingDisabled]
+          ResponseHeadersPolicyId: !FindInMap [CloudFrontPolicies, Ids, SecurityHeadersPolicy]
+        CacheBehaviors:
+          - PathPattern: /api/*
+            TargetOriginId: api
+            ViewerProtocolPolicy: redirect-to-https
+            AllowedMethods: [GET, HEAD, OPTIONS, PUT, POST, PATCH, DELETE]
+            Compress: true
+            CachePolicyId: !FindInMap [CloudFrontPolicies, Ids, CachingDisabled]
+            OriginRequestPolicyId: !FindInMap [CloudFrontPolicies, Ids, AllViewerExceptHostHeader]
+            ResponseHeadersPolicyId: !FindInMap [CloudFrontPolicies, Ids, SecurityHeadersPolicy]
+
+Outputs:
+  PortalUrl:
+    Value: !Sub https://${Distribution.DomainName}
+  DistributionId:
+    Value: !Ref Distribution
+  SiteBucketName:
+    Value: !Ref SiteBucket
+  DataBucketName:
+    Value: !Ref DataBucket
+  ApiFunctionName:
+    Value: !Ref ApiFunction
+  UserPoolId:
+    Value: !Ref UserPool
+  UserPoolClientId:
+    Value: !Ref UserPoolClient
+  QuickUserRoleArn:
+    Value: !GetAtt StafRole.Arn

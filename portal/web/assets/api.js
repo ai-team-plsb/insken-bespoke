@@ -1,0 +1,94 @@
+/* Pembantu bersama: DOM selamat, format, panggilan API. Tiada innerHTML: semua teks guna textContent. */
+(function () {
+  'use strict';
+  var P = (window.Portal = window.Portal || {});
+
+  // h('div', {class:'x', onclick:fn, hidden:true}, 'teks', childNode, ...) - teks sentiasa nod teks.
+  P.h = function (tag, attrs) {
+    var e = document.createElement(tag);
+    Object.keys(attrs || {}).forEach(function (k) {
+      var v = attrs[k];
+      if (v === null || v === undefined || v === false) return;
+      if (k === 'class') e.className = v;
+      else if (k === 'text') e.textContent = v;
+      else if (k.slice(0, 2) === 'on' && typeof v === 'function') e.addEventListener(k.slice(2), v);
+      else e.setAttribute(k, v === true ? '' : String(v));
+    });
+    for (var i = 2; i < arguments.length; i++) P.add(e, arguments[i]);
+    return e;
+  };
+  P.add = function (parent, kid) {
+    if (kid === null || kid === undefined || kid === false) return;
+    if (Array.isArray(kid)) { kid.forEach(function (k) { P.add(parent, k); }); return; }
+    parent.appendChild(typeof kid === 'object' ? kid : document.createTextNode(String(kid)));
+  };
+  P.clear = function (e) { while (e.firstChild) e.removeChild(e.firstChild); return e; };
+  P.$ = function (id) { return document.getElementById(id); };
+
+  var BULAN = ['Januari', 'Februari', 'Mac', 'April', 'Mei', 'Jun', 'Julai', 'Ogos', 'September', 'Oktober', 'November', 'Disember'];
+  P.tarikh = function (v) {
+    if (!v) return '—';
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(v));
+    var d = m ? new Date(+m[1], +m[2] - 1, +m[3]) : new Date(v);
+    if (isNaN(d.getTime())) return '—';
+    return d.getDate() + ' ' + BULAN[d.getMonth()] + ' ' + d.getFullYear();
+  };
+  P.num = function (n) {
+    var s = (Math.round(Number(n) * 100) / 100).toString().split('.');
+    s[0] = s[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    return s.join('.');
+  };
+  P.rm = function (n) { return n === null || n === undefined || n === '' || isNaN(Number(n)) ? '—' : 'RM ' + P.num(n); };
+  P.pct = function (n) { return n === null || n === undefined || n === '' || isNaN(Number(n)) ? '—' : P.num(n) + '%'; };
+  P.fmtValue = function (f, v) {
+    if (v === null || v === undefined || v === '' || (Array.isArray(v) && !v.length)) return '—';
+    if (f.type === 'money') return P.rm(v);
+    if (f.type === 'pct') return P.pct(v);
+    if (f.type === 'bool') return v === true || v === 'true' ? 'Ya' : 'Tidak';
+    if (f.type === 'date') return P.tarikh(v);
+    if (f.type === 'multi') return [].concat(v).join(', ');
+    return String(v);
+  };
+  P.bytes = function (n) { return n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB'; };
+  P.STATUS_BM = { DRAF: 'Draf', DIHANTAR: 'Dihantar', SARINGAN_BERJALAN: 'Saringan berjalan', DISARING: 'Disaring', DISAHKAN: 'Disahkan' };
+  P.chipClass = function (s) { return s === 'LULUS' ? 'chip--LULUS' : s === 'GAGAL' ? 'chip--GAGAL' : s === 'T/B' ? 'chip--TB' : 'chip--TIADA'; };
+
+  var cfgPromise = null;
+  P.config = function () {
+    if (!cfgPromise) {
+      cfgPromise = P.request('GET', '/api/config').catch(function (e) { cfgPromise = null; throw e; });
+    }
+    return cfgPromise;
+  };
+
+  // request(method, path, body, auth) -> JSON. auth = objek Auth (pilihan). Ralat: Error dengan .status.
+  P.request = function (method, path, body, auth) {
+    function once() {
+      var headers = {};
+      if (body !== undefined && body !== null) headers['Content-Type'] = 'application/json';
+      if (auth && auth.token()) headers.Authorization = 'Bearer ' + auth.token();
+      return fetch(path, { method: method, headers: headers, body: body !== undefined && body !== null ? JSON.stringify(body) : undefined, cache: 'no-store' });
+    }
+    function fail(msg, status) { var e = new Error(msg); e.status = status; return e; }
+    function net() { throw fail('Tidak dapat menghubungi pelayan. Semak sambungan internet dan cuba lagi.', 0); }
+    function parse(r) {
+      return r.text().then(function (t) {
+        var j = null;
+        try { j = t ? JSON.parse(t) : {}; } catch (x) { j = null; }
+        if (r.ok) return j || {};
+        var msg = j && j.error ? j.error : 'Ralat pelayan (' + r.status + '). Cuba lagi.';
+        throw fail(msg, r.status);
+      });
+    }
+    return once().catch(net).then(function (r) {
+      if (r.status === 401 && auth && auth.token()) {
+        return auth.refresh().then(function () { return once().catch(net); }, function () {
+          auth.logout();
+          if (auth.onLost) auth.onLost();
+          throw fail('Sesi tamat. Sila log masuk semula.', 401);
+        }).then(parse);
+      }
+      return parse(r);
+    });
+  };
+})();

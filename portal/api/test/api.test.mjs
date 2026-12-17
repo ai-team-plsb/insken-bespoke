@@ -1,0 +1,247 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { setup, call, ev, profil, kewangan, createBody, uploadAll, submitted, screened, PEMOHON, PEMOHON2, STAF } from './helpers.mjs';
+import { createFakeAi } from '../src/fakes.mjs';
+import { TIER_NAME_RE } from '../src/rules.mjs';
+
+const noTierNames = (obj) => assert.doesNotMatch(JSON.stringify(obj), /Aspiring|SE\.B|SE\.Ac|Tunas Perusahaan|Perusahaan Sosial/i);
+
+test('config lists contract fields', async () => {
+  const t = setup();
+  const { status, body } = await call(t.handler, 'GET', '/api/config');
+  assert.equal(status, 200);
+  assert.deepEqual(body.profileFields.slice(-2).map((f) => f.key), ['negeri', 'bidang']);
+  assert.equal(body.upload.maxBytes, 4194304);
+  assert.equal(body.kategori.length, 4);
+  assert.equal(body.local, undefined);
+});
+
+test('check: sesuai, tier name never present', async () => {
+  const t = setup();
+  const { status, body } = await call(t.handler, 'POST', '/api/check', { body: { profil: profil(), kewangan: kewangan() } });
+  assert.equal(status, 200);
+  assert.equal(body.sesuai, true);
+  assert.ok(body.sebab.length > 10);
+  assert.ok(body.kriteria.length >= 4 && body.kriteria.every((k) => k.id && k.label && k.status));
+  noTierNames(body);
+});
+
+test('check: tidak sesuai, tier name never present, even if the model names a tier', async () => {
+  const ai = createFakeAi({ extractOverride: null });
+  ai.reason = async () => 'Anda layak untuk Aspiring SE.';
+  const t = setup({ ai });
+  const p = { ...profil(), statusOperasi: 'Tidak aktif', tarikhMula: '2026-12-01' };
+  const { body } = await call(t.handler, 'POST', '/api/check', { body: { profil: p, kewangan: kewangan() } });
+  assert.equal(body.sesuai, false);
+  assert.ok(body.kriteria.some((k) => k.status === 'GAGAL'));
+  assert.doesNotMatch(body.sebab, TIER_NAME_RE);
+  noTierNames(body);
+});
+
+test('check: Bedrock failure falls back to fixed text', async () => {
+  const t = setup({ ai: createFakeAi({ failReason: true }) });
+  const { body } = await call(t.handler, 'POST', '/api/check', { body: { profil: profil(), kewangan: kewangan() } });
+  assert.equal(body.sesuai, true);
+  assert.match(body.sebab, /syarat asas/);
+});
+
+test('check: invalid input gives 400 in BM', async () => {
+  const t = setup();
+  const r = await call(t.handler, 'POST', '/api/check', { body: { profil: profil(), kewangan: { ...kewangan(), untungMisiPct: 101 } } });
+  assert.equal(r.status, 400);
+  assert.match(r.body.error, /tidak sah/);
+});
+
+test('groups claim: "[staf]", "[staf admin]", real array, missing', async () => {
+  const t = setup();
+  const get = (claims) => call(t.handler, 'GET', '/api/admin/applications', { claims });
+  const base = { sub: 's', email: 'x@y.my' };
+  assert.equal((await get({ ...base, 'cognito:groups': '[staf]' })).status, 200);
+  assert.equal((await get({ ...base, 'cognito:groups': '[staf admin]' })).status, 200);
+  assert.equal((await get({ ...base, 'cognito:groups': ['staf'] })).status, 200);
+  assert.equal((await get({ ...base })).status, 403);
+  assert.equal((await get({ ...base, 'cognito:groups': '[stafx admin]' })).status, 403);
+});
+
+test('401 without claims, 403 for non-staff', async () => {
+  const t = setup();
+  assert.equal((await call(t.handler, 'GET', '/api/applications/mine')).status, 401);
+  assert.equal((await call(t.handler, 'POST', '/api/applications', { body: createBody() })).status, 401);
+  assert.equal((await call(t.handler, 'GET', '/api/admin/budget', { claims: PEMOHON })).status, 403);
+  assert.equal((await call(t.handler, 'GET', '/api/admin/dashboard')).status, 401);
+  assert.equal((await call(t.handler, 'GET', '/api/nada')).status, 404);
+});
+
+test('create validates input', async () => {
+  const t = setup();
+  const post = (b) => call(t.handler, 'POST', '/api/applications', { body: b, claims: PEMOHON });
+  const ok = createBody();
+  assert.equal((await post({ ...ok, profil: { ...ok.profil, negeri: 'Narnia' } })).status, 400);
+  assert.equal((await post({ ...ok, profil: { ...ok.profil, bidang: undefined } })).status, 400);
+  assert.equal((await post({ ...ok, profil: { ...ok.profil, nama: 'x'.repeat(2001) } })).status, 400);
+  assert.equal((await post({ ...ok, dokumen: ok.dokumen.slice(1) })).status, 400, 'wajib slot missing');
+  assert.equal((await post({ ...ok, dokumen: [...ok.dokumen, { slot: 'laporan_impak', name: 'a.pdf', type: 'text/html', size: 5 }] })).status, 400);
+  assert.equal((await post({ ...ok, dokumen: [{ ...ok.dokumen[0], size: 4194305 }, ...ok.dokumen.slice(1)] })).status, 400);
+  assert.equal((await post({ ...ok, dokumen: [{ ...ok.dokumen[0], slot: '../x' }, ...ok.dokumen.slice(1)] })).status, 400);
+  assert.equal((await call(t.handler, 'POST', '/api/applications/..%2Fx/submit', { claims: PEMOHON })).status, 404);
+});
+
+test('owner-only submit, 409 when a document is missing', async () => {
+  const t = setup();
+  const c = await call(t.handler, 'POST', '/api/applications', { body: createBody(), claims: PEMOHON });
+  assert.equal(c.status, 201);
+  assert.match(c.body.id, /^A-\d{8}-[A-Z0-9]{6}$/);
+  const url = `/api/applications/${c.body.id}/submit`;
+  assert.equal((await call(t.handler, 'POST', url, { claims: PEMOHON2 })).status, 403);
+  assert.equal((await call(t.handler, 'POST', url, { claims: PEMOHON })).status, 409, 'nothing uploaded yet');
+  await uploadAll(t.store, c.body.uploads);
+  const ok = await call(t.handler, 'POST', url, { claims: PEMOHON });
+  assert.deepEqual(ok.body, { id: c.body.id, status: 'DIHANTAR' });
+});
+
+test('upload policy: signed fields, size cap, tampering rejected', async () => {
+  const t = setup();
+  const c = await call(t.handler, 'POST', '/api/applications', { body: createBody(), claims: PEMOHON });
+  const u = c.body.uploads[0];
+  assert.equal(u.fields['Content-Type'], 'application/pdf');
+  assert.equal((await t.store.acceptUpload({ ...u.fields, key: 'applications/A-20260101-AAAAAA/docs/sijil' }, Buffer.from('x'))).status, 403);
+  assert.equal((await t.store.acceptUpload(u.fields, Buffer.alloc(4194305))).status, 400);
+  assert.equal((await t.store.acceptUpload(u.fields, Buffer.from('ok'))).status, 204);
+});
+
+test('full flow: create, upload, submit, screen, decision, report', async () => {
+  const t = setup();
+  const id = await submitted(t);
+
+  const mine = await call(t.handler, 'GET', '/api/applications/mine', { claims: PEMOHON });
+  assert.equal(mine.body.items[0].statusLabel, 'Dihantar');
+  assert.equal(mine.body.items[0].kategori, undefined);
+  assert.equal((await call(t.handler, 'GET', '/api/applications/mine', { claims: PEMOHON2 })).body.items.length, 0);
+
+  const list0 = await call(t.handler, 'GET', '/api/admin/applications', { claims: STAF });
+  assert.equal(list0.body.items.length, 1);
+  assert.equal(list0.body.items[0].kategori, null);
+
+  // decision/report before screening: 409
+  assert.equal((await call(t.handler, 'POST', `/api/admin/applications/${id}/decision`, { claims: STAF, body: { kategori: 'seb', jumlahDisalurkan: 1 } })).status, 409);
+  assert.equal((await call(t.handler, 'POST', `/api/admin/applications/${id}/report`, { claims: STAF })).status, 409);
+
+  const { r, payload } = await screened(t, id);
+  assert.equal(r.status, 202);
+  assert.deepEqual(r.body, { status: 'SARINGAN_BERJALAN' });
+  assert.deepEqual(payload, { action: 'screen', id, by: STAF.email });
+
+  const d = await call(t.handler, 'GET', `/api/admin/applications/${id}`, { claims: STAF });
+  assert.equal(d.body.record.status, 'DISARING');
+  assert.equal(d.body.laporanUrl, null);
+  assert.ok(d.body.dokumenUrl.sijil.includes('sig='));
+  const s = d.body.record.saringan;
+  assert.equal(s.kadSkor.tahapLayak, 'seac');
+  assert.equal(s.kadSkor.perTier.length, 3);
+  assert.ok(s.ringkasan.includes('SE.Ac'));
+  assert.equal(s.perbezaan.find((x) => x.medan === 'jumlahHasil').diekstrak, 1125000);
+
+  const list1 = await call(t.handler, 'GET', '/api/admin/applications', { claims: STAF });
+  assert.equal(list1.body.items[0].kategori, 'seac');
+  assert.equal(list1.body.items[0].kategoriLabel, 'SE.Ac');
+
+  const dec = await call(t.handler, 'POST', `/api/admin/applications/${id}/decision`, { claims: STAF, body: { kategori: 'seb', catatan: 'Disahkan', jumlahDisalurkan: 2500 } });
+  assert.equal(dec.status, 200);
+  assert.equal(dec.body.record.status, 'DISAHKAN');
+  assert.equal(dec.body.record.keputusan.by, STAF.email);
+  assert.equal((await call(t.handler, 'POST', `/api/admin/applications/${id}/screen`, { claims: STAF })).status, 409, 'no screening after decision');
+  assert.equal((await call(t.handler, 'POST', `/api/admin/applications/${id}/decision`, { claims: STAF, body: { kategori: 'x' } })).status, 400);
+
+  const rep = await call(t.handler, 'POST', `/api/admin/applications/${id}/report`, { claims: STAF });
+  assert.equal(rep.status, 200);
+  assert.ok(rep.body.pptx && rep.body.pdf);
+  assert.equal((await t.store.getBuffer(`reports/${id}/laporan.pptx`)).subarray(0, 2).toString(), 'PK');
+  assert.equal((await t.store.getBuffer(`reports/${id}/laporan.pdf`)).subarray(0, 4).toString(), '%PDF');
+  const d2 = await call(t.handler, 'GET', `/api/admin/applications/${id}`, { claims: STAF });
+  assert.ok(d2.body.laporanUrl.pptx && d2.body.laporanUrl.pdf);
+
+  // Quick files and budget follow the data
+  const csv = (await t.store.getBuffer('quick/applications/applications.csv')).toString();
+  assert.match(csv, /"DISAHKAN","1","Kafe Harapan Sdn. Bhd.","Selangor","Makanan dan Minuman","SSM","SE.B"/);
+});
+
+test('screening failure sets saringanRalat and status DIHANTAR', async () => {
+  const t = setup({ ai: createFakeAi({ extractOverride: () => 'bukan json' }) });
+  const id = await submitted(t);
+  await screened(t, id);
+  assert.equal(t.ai.calls.extract, 2, 'one retry');
+  const rec = (await call(t.handler, 'GET', `/api/admin/applications/${id}`, { claims: STAF })).body.record;
+  assert.equal(rec.status, 'DIHANTAR');
+  assert.match(rec.saringanRalat, /gagal/);
+  assert.equal(rec.saringan, null);
+});
+
+test('screening meta: diekstrak, diisytihar, tiada', async () => {
+  const t = setup();
+  const b = createBody();
+  delete b.kewangan.sokonganPct; // nobody has it: tiada
+  const c = await call(t.handler, 'POST', '/api/applications', { body: b, claims: PEMOHON });
+  await uploadAll(t.store, c.body.uploads);
+  await call(t.handler, 'POST', `/api/applications/${c.body.id}/submit`, { claims: PEMOHON });
+  await screened(t, c.body.id);
+  const s = (await t.store.getJson(`applications/${c.body.id}/record.json`)).saringan.ekstrak;
+  assert.equal(s.profil.meta.nama.status, 'diekstrak');
+  assert.equal(s.profil.meta.liputan.status, 'diisytihar'); // fake AI did not find it
+  assert.equal(s.profil.values.liputan, 'Lembah Klang');
+  assert.equal(s.kewangan.meta.sokonganPct.status, 'tiada');
+  assert.equal(s.kewangan.values.sokonganPct, null);
+  assert.equal(s.kewangan.meta.keahlianKoperasiPct.status, 'tiada');
+  assert.equal(s.kewangan.values.jumlahHasil, 1125000, 'document value wins');
+});
+
+test('model output is validated: bad values dropped, injected tier is ignored', async () => {
+  const out = JSON.stringify({ profil: { nama: 'Doc Name', kumpulanSasar: ['Raja', 'Kanak-kanak'], badanPendaftaran: 'XYZ', tahap: 'seac' }, kewangan: { hasilPerniagaanPct: 250, untungBersih: '5000' } });
+  const t = setup({ ai: createFakeAi({ extractOverride: () => out }) });
+  const id = await submitted(t);
+  await screened(t, id);
+  const s = (await t.store.getJson(`applications/${id}/record.json`)).saringan;
+  assert.deepEqual(s.ekstrak.profil.values.kumpulanSasar, ['Kanak-kanak']);
+  assert.equal(s.ekstrak.profil.values.badanPendaftaran, 'SSM', 'invalid select falls back to declared');
+  assert.equal(s.ekstrak.kewangan.values.hasilPerniagaanPct, 94, 'out of range falls back to declared');
+  assert.equal(s.ekstrak.kewangan.values.untungBersih, 5000);
+});
+
+test('budget arithmetic', async () => {
+  const t = setup();
+  const b0 = await call(t.handler, 'GET', '/api/admin/budget', { claims: STAF });
+  assert.deepEqual(b0.body, { jumlahBajet: 0, jumlahDisalurkan: 0, baki: 0 });
+  assert.equal((await call(t.handler, 'PUT', '/api/admin/budget', { claims: STAF, body: { jumlahBajet: -1 } })).status, 400);
+  assert.equal((await call(t.handler, 'PUT', '/api/admin/budget', { claims: STAF, body: { jumlahBajet: 'x' } })).status, 400);
+  const put = await call(t.handler, 'PUT', '/api/admin/budget', { claims: STAF, body: { jumlahBajet: 10000 } });
+  assert.deepEqual(put.body, { jumlahBajet: 10000, jumlahDisalurkan: 0, baki: 10000 });
+  for (const amount of [1000, 1500]) {
+    const id = await submitted(t);
+    await screened(t, id);
+    await call(t.handler, 'POST', `/api/admin/applications/${id}/decision`, { claims: STAF, body: { kategori: 'seb', jumlahDisalurkan: amount } });
+  }
+  const b = await call(t.handler, 'GET', '/api/admin/budget', { claims: STAF });
+  assert.deepEqual(b.body, { jumlahBajet: 10000, jumlahDisalurkan: 2500, baki: 7500 });
+  const csv = (await t.store.getBuffer('quick/budget/budget.csv')).toString().trim().split('\n');
+  assert.equal(csv[0], 'jumlah_bajet,jumlah_disalurkan,baki,dikemaskini');
+  assert.match(csv[1], /^"10000","2500","7500","\d{4}-\d{2}-\d{2}"$/);
+});
+
+test('dashboard: staff only, 503 when Quick is not ready', async () => {
+  const t = setup();
+  const ok = await call(t.handler, 'GET', '/api/admin/dashboard', { claims: STAF });
+  assert.equal(ok.status, 200);
+  assert.ok(ok.body.embedUrl.startsWith('http'));
+  assert.deepEqual(t.quick.embedded, [STAF.email]);
+  const t2 = setup({ quick: (await import('../src/fakes.mjs')).createFakeQuick({ fail: true }) });
+  const bad = await call(t2.handler, 'GET', '/api/admin/dashboard', { claims: STAF });
+  assert.equal(bad.status, 503);
+  assert.match(bad.body.error, /belum/);
+});
+
+test('direct invocations: rebuild-quick on an empty store writes both tables, one folder each', async () => {
+  const t = setup();
+  assert.deepEqual(await t.handler({ action: 'rebuild-quick' }), { ok: true, rows: 0 });
+  for (const k of ['quick/applications/applications.csv', 'quick/budget/budget.csv']) assert.ok(await t.store.head(k), k);
+  assert.deepEqual((await t.store.listKeys('quick/')).sort(), ['quick/applications/applications.csv', 'quick/budget/budget.csv']);
+  void ev;
+});

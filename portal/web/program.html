@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Senarai Program SE - SEMy2030 Portal</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/assets/portal.css">
+</head>
+<body>
+<div class="pocbar">POC - untuk ujian sahaja, bukan laman rasmi SEMy2030 / INSKEN.</div>
+<header class="top"><div class="top__in">
+  <a class="wordmark" href="/index.html">SEMy2030 <span>Portal</span></a>
+  <nav class="nav" aria-label="Menu utama">
+    <a href="/index.html">Mohon</a>
+    <a href="/index.html#saya">Permohonan Saya</a>
+    <a href="/program.html" aria-current="page">Senarai Program SE</a>
+    <a href="/staf.html">Staf</a>
+  </nav>
+</div></header>
+<main class="wrap">
+  <h1>Senarai Program SE</h1>
+  <div class="alert alert--warn" id="nota">Senarai contoh. Senarai rasmi akan dikemas kini oleh INSKEN.</div>
+  <div id="err" class="alert alert--err" role="alert" hidden></div>
+  <div class="progs" id="list"></div>
+</main>
+<script src="/assets/api.js"></script>
+<script>
+(function () {
+  var P = window.Portal;
+  fetch('/data/program.json', { cache: 'no-store' }).then(function (r) {
+    if (!r.ok) throw new Error('x');
+    return r.json();
+  }).then(function (d) {
+    if (d.nota) P.$('nota').textContent = d.nota;
+    var box = P.$('list');
+    (d.program || []).forEach(function (p) {
+      box.appendChild(P.h('article', {}, P.h('h2', {}, p.nama), P.h('p', {}, p.huraian)));
+    });
+  }).catch(function () {
+    var e = P.$('err'); e.textContent = 'Senarai program tidak dapat dimuatkan. Cuba lagi nanti.'; e.hidden = false;
+  });
+})();
+</script>
+</body>
+</html>

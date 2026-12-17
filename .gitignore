@@ -9,3 +9,8 @@ site-cache/
 _research/
 .ignore
 *.zip
+
+# portal build output
+node_modules/
+portal/api/.local-data/
+portal/infra/.build/

@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Staf - SEMy2030 Portal</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/assets/portal.css">
+</head>
+<body>
+<div class="pocbar">POC - untuk ujian sahaja, bukan laman rasmi SEMy2030 / INSKEN.</div>
+<header class="top"><div class="top__in">
+  <a class="wordmark" href="/index.html">SEMy2030 <span>Portal</span></a>
+  <nav class="nav" aria-label="Menu utama">
+    <a href="/index.html">Mohon</a>
+    <a href="/index.html#saya">Permohonan Saya</a>
+    <a href="/program.html">Senarai Program SE</a>
+    <a href="/staf.html" aria-current="page">Staf</a>
+    <button type="button" id="nav-keluar" hidden>Log keluar</button>
+  </nav>
+</div></header>
+<main class="wrap">
+  <h1 tabindex="-1">Ruang Staf</h1>
+  <div id="load-err" class="alert alert--err" role="alert" hidden></div>
+
+  <section id="login" class="panel" hidden>
+    <h2>Log Masuk Staf</h2>
+    <div id="login-msg" class="alert alert--err" role="alert" hidden></div>
+    <p class="alert alert--warn" id="local-note" hidden>Mod setempat: kata laluan tidak diperlukan.</p>
+    <form id="login-form" class="narrow" novalidate>
+      <div class="field" style="margin-bottom:14px"><label for="st-email">E-mel</label><input type="email" id="st-email" autocomplete="email"></div>
+      <div class="field" style="margin-bottom:14px" id="pw-wrap"><label for="st-pw">Kata laluan</label><input type="password" id="st-pw" autocomplete="current-password"></div>
+      <button type="submit" class="btn" id="st-go">Log Masuk</button>
+    </form>
+  </section>
+
+  <section id="app" hidden>
+    <div class="tabs" role="group" aria-label="Paparan staf" id="tabs">
+      <button type="button" data-v="senarai" aria-current="true">Permohonan</button>
+      <button type="button" data-v="butiran" aria-current="false" hidden>Butiran</button>
+      <button type="button" data-v="bajet" aria-current="false">Bajet</button>
+      <button type="button" data-v="dashboard" aria-current="false">Dashboard</button>
+    </div>
+    <div id="v-err" class="alert alert--err" role="alert" hidden></div>
+
+    <section id="v-senarai" class="panel">
+      <h2>Permohonan</h2>
+      <div class="toolbar">
+        <label for="filter">Status</label>
+        <select id="filter">
+          <option value="">Semua</option>
+          <option value="DIHANTAR">Dihantar</option>
+          <option value="SARINGAN_BERJALAN">Saringan berjalan</option>
+          <option value="DISARING">Disaring</option>
+          <option value="DISAHKAN">Disahkan</option>
+        </select>
+      </div>
+      <div class="tablewrap"><table>
+        <thead><tr><th scope="col">No.</th><th scope="col">Nama</th><th scope="col">Negeri</th><th scope="col">Bidang</th><th scope="col">Badan</th><th scope="col">Dihantar</th><th scope="col">Status</th><th scope="col">Kategori</th><th scope="col" class="num">Skor</th><th scope="col" class="num">Disalurkan</th><th scope="col"><span class="sr" style="position:absolute;left:-9999px">Tindakan</span></th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table></div>
+      <p class="muted" id="rows-empty" hidden>Tiada permohonan.</p>
+    </section>
+
+    <section id="v-butiran" class="panel" hidden></section>
+
+    <section id="v-bajet" class="panel" hidden>
+      <h2>Bajet</h2>
+      <div class="figs">
+        <div class="fig"><span class="muted">Bajet</span><b id="bj-bajet">—</b></div>
+        <div class="fig"><span class="muted">Disalurkan</span><b id="bj-salur">—</b></div>
+        <div class="fig"><span class="muted">Baki</span><b id="bj-baki">—</b></div>
+      </div>
+      <form id="bj-form" class="narrow" novalidate>
+        <div class="field" style="margin-bottom:14px"><label for="bj-in">Jumlah bajet (RM)</label>
+          <div class="affix"><span class="pre">RM</span><input type="number" id="bj-in" min="0" step="any" inputmode="decimal" aria-describedby="bj-err"></div>
+          <p class="err" id="bj-err" hidden></p></div>
+        <button type="submit" class="btn">Simpan Bajet</button>
+        <p class="alert alert--ok" id="bj-ok" role="status" hidden style="margin-top:14px">Bajet disimpan.</p>
+      </form>
+    </section>
+
+    <section id="v-dashboard" class="panel" hidden>
+      <h2>Dashboard</h2>
+      <div id="dash-msg" class="alert alert--info" hidden></div>
+      <iframe class="dash" id="dash" title="Dashboard Amazon Quick" hidden></iframe>
+    </section>
+  </section>
+</main>
+<script src="/assets/api.js"></script>
+<script src="/assets/auth.js"></script>
+<script src="/assets/staf.js"></script>
+</body>
+</html>
