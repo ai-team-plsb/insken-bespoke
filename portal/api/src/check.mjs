@@ -1,11 +1,11 @@
-// Self-check for the pemohon. The result comes from fixed rules; Bedrock only words the reason.
-import { S, PROFILE_ALL, FINANCIAL_ALL, CHECK_FIELDS, TIER_NAME_RE } from './rules.mjs';
+// Self-check for the pemohon. The result, including the tier, comes from fixed rules; Bedrock only words the reason.
+import { S, PROFILE_ALL, FINANCIAL_ALL, CHECK_FIELDS, tierInfo } from './rules.mjs';
 import { cleanFields } from './validation.mjs';
 import { REASON_TIMEOUT_MS, withTimeout } from './ai.mjs';
 
 const REASON_SYSTEM = [
   'Anda penolong INSKEN. Tulis 2 atau 3 ayat pendek dalam Bahasa Malaysia untuk pemohon, berdasarkan fakta JSON yang diberi sahaja.',
-  'Jangan menyebut nama tahap penarafan, skor atau nombor kriteria. Jangan berjanji kelulusan. Jangan menokok fakta baharu.',
+  'Jangan menyebut skor atau nombor kriteria. Jangan berjanji kelulusan. Jangan menokok fakta baharu.',
   'Balas dengan ayat sahaja.'
 ].join('\n');
 
@@ -22,12 +22,16 @@ export async function selfCheck(body, ai) {
   const kewangan = cleanFields(FINANCIAL_ALL, body?.kewangan);
   const card = S.scoreCriteria({ profil, kewangan, profilDisahkan: true, kewanganDisahkan: true });
   const sesuai = card.tahapLayak !== null;
-  const rows = card.perTier[0].rows.filter((r) => r.kira);
+  const tahap = sesuai ? tierInfo(card.tahapLayak) : null;
+  const semua = card.perTier.map((t) => ({ id: t.tier.id, ringkas: t.tier.ringkas, layak: t.layak }));
+  // Criteria of the awarded tier, else of the lowest tier.
+  const shown = card.perTier.find((t) => t.tier.id === card.tahapLayak?.id) || card.perTier[0];
+  const rows = shown.rows.filter((r) => r.kira);
   const kriteria = rows.map((r) => ({ id: r.id, label: r.label, status: r.status }));
 
   const keys = new Set([...CHECK_FIELDS.profil, ...CHECK_FIELDS.kewangan]);
   const bendera = [...S.validateProfile(profil), ...S.validateFinancials(kewangan, profil, {})]
-    .filter((b) => keys.has(b.medan) && !TIER_NAME_RE.test(b.teks))
+    .filter((b) => keys.has(b.medan))
     .map((b) => ({ tahap: b.tahap, teks: b.teks }));
 
   const tidakLulus = rows.filter((r) => r.status === S.STATUS.GAGAL).map((r) => r.label);
@@ -35,10 +39,10 @@ export async function selfCheck(body, ai) {
   let sebab = fixedReason(sesuai, tidakLulus, tiadaData);
   if (ai?.reason) {
     try {
-      const facts = { sesuai, kriteriaBelumDipenuhi: tidakLulus, kriteriaTiadaMaklumat: tiadaData, bilanganKriteria: rows.length };
+      const facts = { sesuai, tahap: tahap?.nama ?? null, kriteriaBelumDipenuhi: tidakLulus, kriteriaTiadaMaklumat: tiadaData, bilanganKriteria: rows.length };
       const text = await withTimeout((signal) => ai.reason({ system: REASON_SYSTEM, facts, signal }), REASON_TIMEOUT_MS);
-      if (typeof text === 'string' && text.trim().length > 10 && text.length < 1200 && !TIER_NAME_RE.test(text)) sebab = text.trim();
+      if (typeof text === 'string' && text.trim().length > 10 && text.length < 1200) sebab = text.trim();
     } catch (e) { console.warn('check: Bedrock gagal, teks tetap digunakan:', e?.name, e?.message); }
   }
-  return { sesuai, sebab, kriteria, bendera };
+  return { sesuai, tahap, semua, sebab, kriteria, bendera };
 }

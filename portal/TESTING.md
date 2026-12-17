@@ -20,12 +20,14 @@
 Open `<alamat ujian>` in Chrome or Edge.
 
 1. Open the page `Dokumen Contoh` (link in the menu, or `<alamat ujian>/contoh.html`). Download the files of the set you want to try.
-2. Go back to the first page. Type the figures of that set in the suitability check. The page `Dokumen Contoh` lists the figures for each set. The same list is in `portal\samples\ANGKA.md`.
-3. Read the result: `sesuai` or `tidak`, with a short reason.
-4. Choose the documents. Use the five files of the same set (`sijil`, `tujuan`, `akaun_pengurusan`, `akaun_beraudit`, `laporan_impak`).
-5. Log in with the pemohon login, or register a new account with your own email and confirm it with the code sent to you.
-6. Check the details on the screen, then submit.
-7. Check that the application shows in your list with the status `Dihantar`.
+2. Go back to the first page, section `Semak Kelayakan`. Type the figures of that set. The page `Dokumen Contoh` lists the figures for each set. The same list is in `portal\samples\ANGKA.md`. You may also pick the first three documents of the set.
+3. Read the result: `Layak: <tahap>` with validity and fee, or `Belum layak`, the criteria ticks and a short reason.
+4. Press the `Mohon` button. Log in with the pemohon login, or register a new account. Register in one of two ways:
+   - Tab `No. Pendaftaran`: type of registration, a made-up organisation number, your own email and a password. Confirm with the code sent to your email. Later you can log in with the organisation number and password, or with the email and password.
+   - Tab `E-mel`: email and password only (for organisations with no registration).
+5. Page 1 and 2: the figures from the check are filled in already. Fill the rest.
+6. Page 3: choose the five files of the same set (`sijil`, `tujuan`, `akaun_pengurusan`, `akaun_beraudit`, `laporan_impak`), tick the declaration, submit.
+7. Check that the application shows in `Permohonan Saya` with the status `Dihantar`.
 
 Which set gives which result (staff will see this after screening):
 
@@ -37,17 +39,17 @@ Which set gives which result (staff will see this after screening):
 
 Also try once: upload `imbasan/sijil-imbasan.png` (a picture of a sijil) in place of `sijil.pdf`.
 
-Check that the pemohon never sees a tier, a score or an amount.
+Check that the pemohon sees the tier only in the self-check result, and never sees the staff score or an amount.
 
 ## 4. Staff flow
 
-1. Open `<alamat ujian>/staf.html` and log in with the staff login.
-2. Open the list. Pick an application with the status `DIHANTAR`.
-3. Screening: press the screening button. Wait. The page checks every 3 seconds. When it is done, the status is `DISARING`. Read the differences, the flags and the score card. Check them against the table in section 3.
-4. Decision: choose a category (`Aspiring SE`, `SE.B`, `SE.Ac` or `Tidak layak`), write a note, type the amount given, then confirm. The status becomes `DISAHKAN`.
+1. Open `<alamat ujian>/admin-login.html` (link `Admin` on the first page) and log in with the staff login.
+2. Tab `Permohonan`. Pick an application with the status `Dihantar` and press `Buka`.
+3. Screening: press the screening button. Wait. The page checks every 3 seconds. When it is done, the status is `Disaring`. Read the differences, the flags and the score card. Check them against the table in section 3.
+4. Decision: choose a category (`Aspiring SE`, `SE.B`, `SE.Ac` or `Tidak layak`), write a note, type the amount given, then confirm. The status becomes `Disahkan`.
 5. Report: press the report button. Download the PPTX and the PDF. Open both. Check that they match the application.
-6. Bajet: open the bajet section. Check the total, the amount given and the balance. Change the total, save, and check the balance changes.
-7. Dashboard: open the dashboard section (section 6 says what to look for).
+6. Bajet: open the `Bajet` tab. Check the total, the amount given and the balance. Change the total, save, and check the balance changes.
+7. Dashboard: open the `Dashboard` tab (section 6 says what to look for).
 
 ## 5. Seed data
 

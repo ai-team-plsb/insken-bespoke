@@ -387,6 +387,22 @@ Resources:
       AuthorizationType: NONE
       Target: !Sub integrations/${ApiIntegration}
 
+  RouteAuthDaftar:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref HttpApi
+      RouteKey: POST /api/auth/daftar
+      AuthorizationType: NONE
+      Target: !Sub integrations/${ApiIntegration}
+
+  RouteAuthMasuk:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref HttpApi
+      RouteKey: POST /api/auth/masuk
+      AuthorizationType: NONE
+      Target: !Sub integrations/${ApiIntegration}
+
   RouteApplications:
     Type: AWS::ApiGatewayV2::Route
     Properties:
@@ -417,7 +433,7 @@ Resources:
   ApiStage:
     Type: AWS::ApiGatewayV2::Stage
     # RouteSettings below names a route, so every route must exist before the stage is made.
-    DependsOn: [RouteConfig, RouteCheck, RouteApplications, RouteApplicationsProxy, RouteAdminProxy]
+    DependsOn: [RouteConfig, RouteCheck, RouteAuthDaftar, RouteAuthMasuk, RouteApplications, RouteApplicationsProxy, RouteAdminProxy]
     Properties:
       ApiId: !Ref HttpApi
       StageName: $default
@@ -427,6 +443,12 @@ Resources:
         ThrottlingRateLimit: 10
       RouteSettings:
         'POST /api/check':
+          ThrottlingBurstLimit: 5
+          ThrottlingRateLimit: 2
+        'POST /api/auth/daftar':
+          ThrottlingBurstLimit: 3
+          ThrottlingRateLimit: 1
+        'POST /api/auth/masuk':
           ThrottlingBurstLimit: 5
           ThrottlingRateLimit: 2
       Tags:

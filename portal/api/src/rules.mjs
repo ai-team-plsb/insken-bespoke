@@ -27,6 +27,8 @@ export const kategoriLabel = (id) => KATEGORI.find((k) => k.id === id)?.label ??
 
 export const UPLOAD = { maxBytes: 4194304, types: ['application/pdf', 'image/jpeg', 'image/png'] };
 
-const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-// Matches any tier name; used to keep tier names away from the pemohon.
-export const TIER_NAME_RE = new RegExp(S.TIERS.flatMap((t) => [t.ringkas, t.nama]).map(esc).join('|') + '|Perusahaan Sosial (Asas|Diakreditasi)', 'i');
+// Public view of a tier: name, validity and fee, all from the rules file.
+export const tierInfo = (t) => ({ id: t.id, ringkas: t.ringkas, nama: t.nama, sah: t.sahLaku, yuran: t.yuran });
+
+// Organisation bodies that can be used to log in (the last option of badanPendaftaran means "not registered").
+export const BADAN_LOGIN = S.PROFILE_FIELDS.find((f) => f.key === 'badanPendaftaran').options.filter((o) => o !== 'Tiada Pendaftaran Organisasi');

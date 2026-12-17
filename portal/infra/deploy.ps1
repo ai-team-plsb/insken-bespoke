@@ -77,7 +77,8 @@ try {
     }
 
     Say 'Step 6 of 9: uploading the web pages...'
-    $syncArgs = @('s3', 'sync', (Join-Path $PortalDir 'web'), "s3://$($o['SiteBucketName'])", '--delete')
+    # The browser test scripts in web/test are for developers only and are never uploaded.
+    $syncArgs = @('s3', 'sync', (Join-Path $PortalDir 'web'), "s3://$($o['SiteBucketName'])", '--delete', '--exclude', 'test/*')
     # test keeps the sample documents that are copied below, so the sync does not delete them.
     if ($Env -eq 'test') { $syncArgs += @('--exclude', 'samples/*') }
     $out = Invoke-Aws @syncArgs

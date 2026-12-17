@@ -87,7 +87,9 @@
         try { j = t ? JSON.parse(t) : {}; } catch (_e) { j = null; }
         if (r.ok) return j || {};
         var msg = j && j.error ? j.error : 'Ralat pelayan (' + r.status + '). Cuba lagi.';
-        throw fail(msg, r.status);
+        var err = fail(msg, r.status);
+        if (j && j.code) err.code = j.code;
+        throw err;
       });
     }
     return once().catch(net).then(function (r) {
@@ -101,6 +103,14 @@
       return parse(r);
     });
   };
+
+  // Menu mudah alih (butang .burger buka/tutup .menu).
+  document.addEventListener('click', function (ev) {
+    var b = ev.target.closest && ev.target.closest('.burger');
+    if (!b) return;
+    var m = document.querySelector('.menu');
+    if (m) b.setAttribute('aria-expanded', m.classList.toggle('open') ? 'true' : 'false');
+  });
 
   P.config().then(P.applyEnv, function () {});
 })();

@@ -1,6 +1,6 @@
 // Browser test (CONTRACT 16): node portal/web/test/browser.mjs
 // Starts portal/api/local.mjs on a free port with an empty data folder, serves the pages through a proxy that adds the
-// Content-Security-Policy header, drives headless Edge/Chrome through both flows and exits non-zero on any failed
+// Content-Security-Policy header, drives headless Edge/Chrome through the pemohon and admin flows and exits non-zero on any failed
 // check, unexpected console error or CSP violation.
 // Env: BROWSER_PATH (browser executable), SHOTS_DIR (write screenshots there; none when unset).
 import fs from 'node:fs';
@@ -23,7 +23,7 @@ async function cleanup() {
   for (const f of [() => browser?.stop(), () => proxy?.stop(), () => api?.stop()]) { try { await f(); } catch (e) { console.log('cleanup: ' + e.message); } }
   if (scratch) fs.rmSync(scratch, { recursive: true, force: true });
 }
-const watchdog = setTimeout(async () => { console.log('FAIL watchdog: test took longer than 4 minutes'); await cleanup(); process.exit(1); }, 240000);
+const watchdog = setTimeout(async () => { console.log('FAIL watchdog: test took longer than 6 minutes'); await cleanup(); process.exit(1); }, 360000);
 for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, async () => { await cleanup(); process.exit(130); });
 
 // A stand-in /samples/index.json, used only when portal/samples/index.json does not exist yet.
@@ -67,55 +67,62 @@ try {
   const getJson = async (p, init) => (await fetch(B + p, init)).json();
   fs.writeFileSync(path.join(scratch, 'ok.pdf'), '%PDF-1.4 test');
   const pdf = path.join(scratch, 'ok.pdf');
+  const png = path.join(scratch, 'ok.png');
+  fs.writeFileSync(png, Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64'));
   const cfg = await getJson('/api/config');
   ok(proxy.state.csp.includes("script-src 'self'") && !/unsafe-/.test(proxy.state.csp), 'pages are served with the contract CSP (no unsafe-*)');
   console.log(`INFO config env: ${proxy.state.envAdded ? 'API sent no "env": STAND-IN, the proxy adds "test"' : JSON.stringify(cfg.env)}`);
 
-  // ------------------------------------------------------------ environment bar and nav link (CONTRACT 12)
-  const pages = ['/index.html', '/program.html', '/staf.html', '/contoh.html'];
-  proxy.state.env = 'poc';
-  for (const p of pages) {
-    await c.goto(B + p); await c.waitFor(`document.querySelector('.pocbar')`); await c.sleep(300);
-    ok((await c.text('.pocbar')) === POC_BAR && (await c.ev(`document.getElementById('nav-contoh').hidden`)), `env poc ${p}: poc bar text, no Dokumen Contoh link`);
+  // ------------------------------------------------------------ shell: environment bar and nav link (CONTRACT 12)
+  // Every page has the bar. Only pages with a #nav-contoh link get the link checks (login, admin pages have none).
+  const barBg = {};
+  async function shell(pages, tag) {
+    proxy.state.env = 'poc';
+    for (const p of pages) {
+      await c.goto(B + p); await c.waitFor(`document.querySelector('.pocbar')`); await c.sleep(400);
+      ok((await c.text('.pocbar')) === POC_BAR && (await c.ev(`(()=>{const a=document.getElementById('nav-contoh');return !a||a.hidden})()`)), `${tag} env poc ${p}: poc bar text, no Dokumen Contoh link`);
+    }
+    proxy.state.env = 'test';
+    for (const p of pages) {
+      await c.goto(B + p); await c.waitFor(`document.querySelector('.pocbar').textContent===${JSON.stringify(TEST_BAR)}`);
+      barBg[p] = await c.ev(`getComputedStyle(document.querySelector('.pocbar')).backgroundColor`);
+      const link = await c.ev(`(()=>{const a=document.getElementById('nav-contoh');return a?{hidden:a.hidden,text:a.textContent,href:a.getAttribute('href')}:null})()`);
+      ok(!link || (!link.hidden && link.text === 'Dokumen Contoh' && link.href === '/contoh.html'), `${tag} env test ${p}: test bar text${link ? ' and visible Dokumen Contoh link' : ' (page has no Contoh link)'}`);
+      ok(await c.ev(`!!document.querySelector('.pocbar--test')`), `${tag} env test ${p}: .pocbar--test class`);
+    }
   }
-  proxy.state.env = 'test';
-  const bg = {};
-  for (const p of pages) {
-    await c.goto(B + p); await c.waitFor(`document.querySelector('.pocbar').textContent===${JSON.stringify(TEST_BAR)}`);
-    bg[p] = await c.ev(`getComputedStyle(document.querySelector('.pocbar')).backgroundColor`);
-    const link = await c.ev(`(()=>{const a=document.getElementById('nav-contoh');return {hidden:a.hidden,text:a.textContent,href:a.getAttribute('href')}})()`);
-    ok(!link.hidden && link.text === 'Dokumen Contoh' && link.href === '/contoh.html', `env test ${p}: test bar text and visible Dokumen Contoh link`);
-  }
-  await c.goto(B + '/index.html'); await c.waitFor(`document.querySelector('.pocbar--test')`);
-  proxy.state.env = 'poc'; await c.goto(B + '/index.html'); await c.sleep(300);
+  const noScroll = async (label) => { await c.viewport(390); ok((await c.overflowX()) <= 1, `${label}: no sideways scroll at 390 px`); await c.viewport(1280); };
+  const unlabelled = async (label) => {
+    const u = await c.ev(UNLABELLED); ok(u.length === 0, `${label}: every field has a label${u.length ? ' ' + JSON.stringify(u) : ''}`);
+    const n = await c.ev(NAMELESS_LINKS); ok(n.length === 0, `${label}: every link and button has a name${n.length ? ' ' + JSON.stringify(n) : ''}`);
+  };
+  const count = (sel) => c.ev(`document.querySelectorAll(${JSON.stringify(sel)}).length`);
+
+  await shell(['/index.html', '/login.html', '/contoh.html', '/admin-login.html'], 'public');
+  proxy.state.env = 'poc'; await c.goto(B + '/index.html'); await c.sleep(400);
   const pocBg = await c.ev(`getComputedStyle(document.querySelector('.pocbar')).backgroundColor`);
-  ok(pocBg !== bg['/index.html'], `test bar colour differs from poc bar (${bg['/index.html']} vs ${pocBg})`);
+  ok(pocBg !== barBg['/index.html'], `test bar colour differs from poc bar (${barBg['/index.html']} vs ${pocBg})`);
   proxy.state.env = 'test'; await c.goto(B + '/index.html'); await c.waitFor(`document.querySelector('.pocbar--test')`);
   const ratio = await c.ev(CONTRAST);
   ok(ratio >= 4.5, `test bar text contrast ${ratio.toFixed(1)}:1 (needs 4.5:1)`);
 
-  // ------------------------------------------------------------ program.html (script moved out of the page)
-  await c.goto(B + '/program.html');
-  await c.waitFor(`document.querySelectorAll('#list article').length>0`);
-  ok(true, 'program.html lists the programmes');
-  await c.shot(SHOTS, 'program');
-
   // ------------------------------------------------------------ contoh.html (CONTRACT 13)
   const idx = await getJson('/samples/index.json');
   await c.goto(B + '/contoh.html');
-  await c.waitFor(`document.querySelectorAll('#sets .panel').length===${idx.sets.length}`);
+  await c.waitFor(`document.querySelectorAll('#sets .card.set').length===${idx.sets.length}`);
   ok(true, `contoh.html shows ${idx.sets.length} set(s)`);
   ok((await c.text('#nota')) === idx.catatan, 'contoh.html shows the catatan from index.json');
   const allFields = cfg.profileFields.concat(cfg.financialFields);
   for (const s of idx.sets) {
-    const panel = await c.ev(`(()=>{const p=[...document.querySelectorAll('#sets .panel')].find(x=>x.querySelector('h2').textContent===${JSON.stringify(s.nama)});if(!p)return null;
-      return {chip:p.querySelector('.chip').textContent,text:p.textContent,
+    const panel = await c.ev(`(()=>{const p=[...document.querySelectorAll('#sets .card.set')].find(x=>x.querySelector('h2').textContent===${JSON.stringify(s.nama)});if(!p)return null;
+      return {chip:p.querySelector('.pill').textContent,text:p.textContent,
         links:[...p.querySelectorAll('ul.files a')].map(a=>({href:a.getAttribute('href'),text:a.textContent})),
         dl:[...p.querySelectorAll('dl.sum')].flatMap(d=>[...d.querySelectorAll('dt')].map(t=>[t.textContent,t.nextElementSibling.textContent]))}})()`);
     ok(!!panel, `set "${s.nama}" shown with its name`);
     if (!panel) continue;
-    ok(panel.chip.includes(s.jangkaan) && (!s.penerangan || panel.text.includes(s.penerangan)), `set "${s.id}": expected result ${s.jangkaan} and description shown`);
+    ok(panel.chip === 'Keputusan dijangka: ' + s.jangkaan && (!s.penerangan || panel.text.includes(s.penerangan)), `set "${s.id}": expected result ${s.jangkaan} and description shown`);
     ok(panel.links.length === s.fail.length && s.fail.every((f, i) => panel.links[i].href === '/samples/' + f.path.split('/').map(encodeURIComponent).join('/')), `set "${s.id}": one download link per file`);
+    ok(panel.links.every((l) => /^Muat turun .+ \((PDF|PNG|JPG)\)$/.test(l.text)), `set "${s.id}": download links say what they do`);
     for (const l of panel.links) { const r = await fetch(B + l.href); ok(r.ok, `download ${l.href} answers ${r.status}`); }
     let good = true;
     for (const [kind, vals] of [['profil', s.angka.profil], ['kewangan', s.angka.kewangan]]) {
@@ -132,90 +139,237 @@ try {
   }
   ok(await c.ev(`document.querySelectorAll('#lain-list a').length===${(idx.lain || []).length} && (${(idx.lain || []).length}===0 || !document.getElementById('lain').hidden)`), 'contoh.html lists the extra files');
   ok((await c.ev(NAMELESS_LINKS)).length === 0, 'contoh.html: every link has a name');
-  ok((await c.ev(`[...document.querySelectorAll('#sets a')].every(a=>/^Muat turun /.test(a.textContent))`)), 'contoh.html: download links say what they do');
-  await c.viewport(390); ok((await c.overflowX()) <= 1, 'contoh.html: no sideways scroll at 390 px'); await c.viewport(1280);
+  await noScroll('contoh.html');
   await c.shot(SHOTS, 'contoh');
   proxy.state.samples = 'off'; c.expect(/samples\/index\.json/);
   await c.goto(B + '/contoh.html'); await c.waitFor(`!document.getElementById('err').hidden`);
-  ok((await c.text('#err')) === 'Dokumen contoh tidak tersedia dalam persekitaran ini.' && (await c.ev(`document.querySelectorAll('#sets .panel').length===0`)), 'contoh.html: plain BM note when index.json is missing');
+  ok((await c.text('#err')) === 'Dokumen contoh tidak tersedia dalam persekitaran ini.' && (await count('#sets .card.set')) === 0, 'contoh.html: plain BM note when index.json is missing');
   proxy.state.samples = 'on';
 
-  // ------------------------------------------------------------ pemohon flow
+  // ------------------------------------------------------------ landing: programmes
   await c.goto(B + '/index.html');
-  await c.waitFor(`document.querySelectorAll('#check-fields .field').length>5`);
-  ok((await c.ev(UNLABELLED)).length === 0, 'index.html step 1: every field has a label: ' + JSON.stringify(await c.ev(UNLABELLED)));
-  await c.set('#c-badanPendaftaran', 'SSM');
-  await c.set('#c-tarikhMula', '2024-01-15'); await c.set('#c-statusOperasi', 'Beroperasi'); await c.set('#c-misi', 'Membantu belia <b>kurang</b> bernasib baik.');
-  await c.click('#c-kumpulanSasar-0'); await c.click('#c-kumpulanSasar-8');
-  for (const [k, v] of [['hasilPerniagaanPct', 5], ['untungBersih', 12000], ['untungMisiPct', 60], ['sokonganPct', 30], ['bahanMentahPct', 10], ['pekerjaanPct', 20]]) await c.set('#c-' + k, v);
-  await c.viewport(390); ok((await c.overflowX()) <= 1, 'index.html step 1: no sideways scroll at 390 px'); await c.viewport(1280);
+  await c.waitFor(`document.querySelectorAll('#p-list .prog').length>0 && document.querySelectorAll('#semak-fields .field').length>5`);
+  const prog = (await getJson('/data/program.json')).program;
+  ok(prog.length === 52 && (await c.text('#st-prog')) === '52', `landing: ${prog.length} programmes, count shown in #st-prog`);
+  ok((await count('#p-list .prog')) === 9 && !(await c.ev(`document.getElementById('p-more').hidden`)), 'landing: 9 programmes first, "Lihat lagi" shown');
+  await c.click('#p-more');
+  ok((await count('#p-list .prog')) === 18, 'landing: "Lihat lagi" shows 9 more');
+  const jenis = prog[0].jenis, nJenis = prog.filter((p) => p.jenis === jenis).length;
+  await c.set('#p-jenis', jenis);
+  ok((await count('#p-list .prog')) === Math.min(9, nJenis), `landing: type filter "${jenis}" gives ${Math.min(9, nJenis)} cards of ${nJenis}`);
+  await c.set('#p-jenis', '');
+  const word = (prog[3].lokasi || prog[3].tajuk).split(/[\s,]+/).find((w) => w.length > 3) || prog[3].tajuk.slice(0, 4);
+  const nWord = prog.filter((p) => ((p.tajuk || '') + ' ' + (p.lokasi || '')).toLowerCase().includes(word.toLowerCase())).length;
+  await c.set('#p-cari', word);
+  ok((await count('#p-list .prog')) === Math.min(9, nWord), `landing: search "${word}" gives ${Math.min(9, nWord)} cards of ${nWord}`);
+  await c.set('#p-cari', 'zzzz-tiada-program');
+  ok((await count('#p-list .prog')) === 0 && (await count('#p-list .empty')) === 1, 'landing: no match shows the empty note');
+  await c.set('#p-cari', '');
+  ok(await c.ev(`document.querySelectorAll('#l-matlamat li,#l-sasar li,#l-tahap li').length>10`), 'landing: Tentang lists filled (#l-matlamat, #l-sasar, #l-tahap)');
+  ok(await c.ev(`['nav-login','nav-mohon','hero-mohon'].every(i=>document.getElementById(i).getAttribute('href')==='/login.html')`), 'landing: signed-out links go to /login.html');
+
+  // ------------------------------------------------------------ landing: self-check
+  ok((await c.ev(UNLABELLED)).length === 0, 'index.html: every field has a label: ' + JSON.stringify(await c.ev(UNLABELLED)));
+  await c.click('#btn-semak');
+  ok(await c.ev(`!document.getElementById('sk-misi-err').hidden && !document.getElementById('sk-badanPendaftaran-err').hidden && document.getElementById('hasil').hidden`), 'self-check: empty form shows field errors, no result');
+  const MISI = 'Membantu belia <b>kurang</b> bernasib baik.';
+  await c.set('#sk-badanPendaftaran', 'SSM'); await c.set('#sk-tarikhMula', '2024-01-15'); await c.set('#sk-statusOperasi', 'Beroperasi'); await c.set('#sk-misi', MISI);
+  await c.click('#sk-kumpulanSasar-0'); await c.click('#sk-kumpulanSasar-8');
+  for (const [k, v] of [['hasilPerniagaanPct', 5], ['untungBersih', 12000], ['untungMisiPct', 60], ['sokonganPct', 30], ['bahanMentahPct', 10], ['pekerjaanPct', 20]]) await c.set('#sk-' + k, v);
+  ok(await c.ev(`document.getElementById('sk-keahlianKoperasiPct').closest('.field').hidden`), 'self-check: keahlian koperasi field hidden for SSM');
+  await c.set('#sk-badanPendaftaran', 'SKM');
+  ok(await c.ev(`!document.getElementById('sk-keahlianKoperasiPct').closest('.field').hidden && !!document.getElementById('sk-komunitiManfaat-ya')`), 'self-check: keahlian koperasi and komuniti fields appear for SKM');
+  await c.set('#sk-badanPendaftaran', 'SSM');
+  // a document of the wrong type
+  fs.writeFileSync(path.join(scratch, 'bad.txt'), 'bukan pdf');
+  await c.files('#sk-doc-sijil', [path.join(scratch, 'bad.txt')]);
+  await c.waitFor(`!document.getElementById('sk-doc-sijil-err').hidden`);
+  ok(/jenis fail tidak diterima/.test(await c.text('#sk-doc-sijil-err')) && (await c.text('#sk-doc-sijil-st')) === 'Belum dipilih', 'document slot: .txt file shows a plain BM type error and is not kept');
+  await noScroll('index.html filled');
   await c.shot(SHOTS, '02-check-filled');
-  await c.click('#btn-check'); await c.waitFor(`!document.getElementById('s2').hidden`);
-  ok((await c.text('#result h2')) === 'Tidak sesuai', 'real rules: 5% trading income gives Tidak sesuai');
-  ok(await c.ev(`document.getElementById('r-next').hidden && !!document.querySelector('#result a[href="/program.html"]')`), 'cannot continue + link to Senarai Program SE');
-  ok(!/Aspiring|SE\.B|SE\.Ac|Tunas/i.test(await c.text('#result')), 'no tier name shown to the pemohon');
+  await c.click('#btn-semak'); await c.waitFor(`!document.getElementById('hasil').hidden && document.getElementById('kad-tajuk')`);
+  ok((await c.text('#kad-tajuk')) === 'Belum layak', 'real rules: 5% trading income gives "Belum layak"');
+  ok(await c.ev(`!document.getElementById('kad-tahap') && !!document.getElementById('kad-sebab') && document.getElementById('kad-sebab').textContent.length>5`), 'tidak sesuai: reason shown, no tier detail');
+  ok(await c.ev(`[...document.querySelectorAll('#kad-kriteria li')].some(li=>/GAGAL/.test(li.textContent)) && document.querySelectorAll('#kad-kriteria li').length>3`), 'tidak sesuai: criteria listed with at least one GAGAL');
+  ok(await c.ev(`document.querySelectorAll('#kad-pill .pill').length===3 && document.querySelectorAll('#kad-pill .pill.ok').length===0 && [...document.querySelectorAll('#kad-pill .pill')].every(p=>p.dataset.tahap)`), 'tidak sesuai: 3 tier pills, none ok');
+  ok(/Dokumen belum lengkap/.test(await c.text('#kad-dok-tajuk')) && (await c.text('#kad-dok-kira')) === '0 daripada 3 dokumen diterima.', 'document card: 0 of 3, belum lengkap');
+  ok(await c.ev(`!!document.getElementById('btn-ulang') && document.getElementById('btn-mohon').textContent==='Log masuk dan mohon'`), 'btn-ulang present; btn-mohon plain when not layak');
+  let saved = await c.ev(`JSON.parse(sessionStorage.getItem('semy_semak'))`);
+  ok(saved && saved.hasilPerniagaanPct === 5 && saved.badanPendaftaran === 'SSM' && saved.misi === MISI, 'semy_semak saved after the check');
+  ok(await c.ev(`document.getElementById('hasil').querySelector('b,i,u')===null`), 'result card: applicant text is not parsed as HTML');
   await c.shot(SHOTS, '03-result-no');
-  await c.click('#r-back'); await c.set('#c-hasilPerniagaanPct', 40); await c.click('#btn-check');
-  await c.waitFor(`!document.getElementById('s2').hidden && document.querySelector('#result h2').textContent==='Sesuai'`);
-  ok(await c.ev(`!document.getElementById('r-next').hidden`), 'real rules: 40% gives Sesuai, can continue');
-  await c.click('#r-next'); await c.waitFor(`!document.getElementById('s3').hidden`);
-  await c.click('#d-next');
-  ok(await c.ev(`!document.getElementById('s3').hidden && document.querySelectorAll('#slots .err:not([hidden])').length>=1`), 'missing required documents block step 3');
+  await c.click('#btn-ulang');
+  await c.set('#sk-hasilPerniagaanPct', 40);
+  for (const s of ['sijil', 'tujuan']) await c.files('#sk-doc-' + s, [pdf]);
+  await c.files('#sk-doc-akaun_pengurusan', [png]);
+  await c.waitFor(`document.getElementById('kad-dok-kira').textContent==='3 daripada 3 dokumen diterima.'`);
+  ok(await c.ev(`document.getElementById('sk-doc-sijil-err').hidden`) && /Dokumen lengkap/.test(await c.text('#kad-dok-tajuk')), 'document slots: good PDF and PNG accepted, error cleared, card updates to 3 of 3');
+  await c.click('#btn-semak');
+  await c.waitFor(`/^Layak: /.test(document.getElementById('kad-tajuk').textContent)`);
+  const sasarOpts = cfg.profileFields.find((f) => f.key === 'kumpulanSasar').options;
+  const chk = await (await fetch(B + '/api/check', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ profil: { badanPendaftaran: 'SSM', tarikhMula: '2024-01-15', statusOperasi: 'Beroperasi', misi: MISI, kumpulanSasar: [sasarOpts[0], sasarOpts[8]] }, kewangan: { hasilPerniagaanPct: 40, untungBersih: 12000, untungMisiPct: 60, sokonganPct: 30, bahanMentahPct: 10, pekerjaanPct: 20 } }) })).json();
+  ok(chk.sesuai === true && !!chk.tahap && (await c.text('#kad-tajuk')) === 'Layak: ' + chk.tahap.ringkas, `real rules: 40% gives "Layak: ${chk.tahap && chk.tahap.ringkas}"`);
+  ok(await c.ev(`!!document.getElementById('kad-tahap') && document.getElementById('kad-tahap').textContent.includes(${JSON.stringify(chk.tahap.nama)})`), 'sesuai: tier name, validity and fee line shown');
+  ok(await c.ev(`document.querySelectorAll('#kad-pill .pill').length===3 && !!document.querySelector('#kad-pill .pill.ok[data-tahap=${chk.tahap.id}]') && document.querySelectorAll('#kad-pill .pill.ok').length===${chk.semua.filter((x) => x.layak).length} && document.querySelectorAll('#kad-pill .pill.g').length===${chk.semua.filter((x) => !x.layak).length}`), 'sesuai: pills mark each tier ok or g as the API says');
+  ok((await count('#kad-kriteria li')) > 3, 'sesuai: criteria listed');
+  ok(await c.ev(`document.getElementById('btn-mohon').textContent==='Log masuk dan mohon ${chk.tahap.ringkas}' && document.getElementById('btn-mohon').getAttribute('href')==='/login.html'`), 'sesuai: btn-mohon names the tier and goes to /login.html');
+  ok(/Dokumen lengkap/.test(await c.text('#kad-dok-tajuk')) && (await c.text('#kad-dok-kira')) === '3 daripada 3 dokumen diterima.', 'document card: 3 of 3 lengkap');
+  saved = await c.ev(`JSON.parse(sessionStorage.getItem('semy_semak'))`);
+  ok(saved.hasilPerniagaanPct === 40, 'semy_semak updated after the second check');
+  await unlabelled('index.html with result');
+  await noScroll('index.html with result');
+  await c.shot(SHOTS, '04-result-yes');
+
+  // ------------------------------------------------------------ login
+  const ORG = { jenis: 'SSM', no: 'SSM-20240001', pw: 'Ujian1234' };
+  await c.goto(B + '/login.html'); await c.waitFor(`document.getElementById('f')`);
+  await unlabelled('login.html');
+  ok((await c.text('#tajuk')) === 'Log Masuk' && (await c.ev(`document.getElementById('jenis').value`)) === 'SSM', 'login: heading, jenis preselected from the self-check');
+  await noScroll('login.html');
+  await c.click('#tukar'); await c.waitFor(`document.getElementById('kata2')`);
+  ok((await c.text('#tajuk')) === 'Daftar Akaun' && (await c.ev(UNLABELLED)).length === 0, 'login: register form (heading, every field labelled)');
+  await c.shot(SHOTS, '05-daftar');
+  await c.set('#jenis', ORG.jenis); await c.set('#no', ORG.no); await c.set('#email', 'pemohon@example.my'); await c.set('#kata', ORG.pw); await c.set('#kata2', 'Lain1234x');
+  await c.click('#btn'); await c.waitFor(`!document.getElementById('err').hidden`);
+  ok((await c.text('#err')) === 'Kata laluan tidak sama.', 'register: mismatched passwords give a plain BM error');
+  await c.set('#kata2', ORG.pw); await c.click('#btn');
+  await c.waitFor(`location.pathname==='/pemohon.html' && document.getElementById('siapa') && document.getElementById('siapa').textContent`);
+  ok(true, 'register by organisation number lands on pemohon.html');
+  ok((await c.text('#siapa')) === 'pemohon@example.my', 'pemohon.html shows the signed-in e-mail');
+
+  // ------------------------------------------------------------ pemohon: prefill, three pages
+  await c.waitFor(`document.getElementById('pp-nama')`);
+  const pre = await c.ev(`({bp:document.getElementById('pp-badanPendaftaran').value,tm:document.getElementById('pp-tarikhMula').value,so:document.getElementById('pp-statusOperasi').value,misi:document.getElementById('pp-misi').value,
+    ks:[...document.querySelectorAll('[id^=pp-kumpulanSasar-]')].filter(x=>x.checked).length,hp:document.getElementById('pk-hasilPerniagaanPct').value,ub:document.getElementById('pk-untungBersih').value,pk:document.getElementById('pk-pekerjaanPct').value})`);
+  ok(pre.bp === 'SSM' && pre.tm === '2024-01-15' && pre.so === 'Beroperasi' && pre.misi === MISI && pre.ks === 2 && pre.hp === '40' && pre.ub === '12000' && pre.pk === '20', 'pemohon: values from the self-check are prefilled in pp-/pk- fields: ' + JSON.stringify(pre));
+  ok(await c.ev(`document.querySelector('#p1 b,#p1 i')===null`), 'pemohon: misi with HTML is a text value, not parsed');
+  ok((await c.text('#hal-lbl')) === 'Halaman 1 dari 3 (33%)' && await c.ev(`document.getElementById('hal-bar').style.width==='33%' && !document.getElementById('p1').hidden && document.getElementById('p2').hidden && document.getElementById('b-back').hidden`), 'pemohon: page 1 of 3, progress 33%');
+  await unlabelled('pemohon page 1');
+  await c.click('#b-next');
+  ok(await c.ev(`!document.getElementById('p1').hidden && !document.getElementById('pp-nama-err').hidden`), 'pemohon: page 1 blocks Seterusnya while required fields are empty');
+  const NAMA = 'Koperasi Contoh <i>Bhd</i>';
+  await c.set('#pp-nama', NAMA); await c.set('#pp-noPendaftaran', ORG.no); await c.set('#pp-produk', 'Roti'); await c.set('#pp-liputan', 'Selangor');
+  await c.set('#pp-negeri', 'Selangor'); await c.set('#pp-bidang', 'Peruncitan');
+  await c.shot(SHOTS, '06-pemohon-p1');
+  await noScroll('pemohon page 1');
+  await c.click('#b-next'); await c.waitFor(`!document.getElementById('p2').hidden`);
+  ok((await c.text('#hal-lbl')) === 'Halaman 2 dari 3 (67%)' && await c.ev(`document.getElementById('p1').hidden && !document.getElementById('b-back').hidden`), 'pemohon: page 2 of 3, back button shown');
+  await unlabelled('pemohon page 2');
+  await c.click('#b-next');
+  ok(await c.ev(`!document.getElementById('p2').hidden && !document.getElementById('pk-tahunKewangan-err').hidden`), 'pemohon: page 2 blocks Seterusnya while required fields are empty');
+  await c.set('#pk-tahunKewangan', '2025'); await c.set('#pk-jenisAkaun', 'Pengurusan'); await c.set('#pk-namaDalamAkaun', 'Koperasi Contoh'); await c.set('#pk-noDalamAkaun', ORG.no); await c.set('#pk-jumlahHasil', 250000);
+  await noScroll('pemohon page 2');
+  await c.click('#b-back'); await c.waitFor(`!document.getElementById('p1').hidden`);
+  ok((await c.ev(`document.getElementById('pp-nama').value`)) === NAMA, 'pemohon: back keeps what was typed');
+  await c.click('#b-next'); await c.waitFor(`!document.getElementById('p2').hidden`); await c.click('#b-next'); await c.waitFor(`!document.getElementById('p3').hidden`);
+  ok((await c.text('#hal-lbl')) === 'Halaman 3 dari 3 (100%)' && await c.ev(`document.getElementById('b-next').hidden && !document.getElementById('b-hantar').hidden && document.getElementById('b-hantar').textContent==='Hantar Permohonan'`), 'pemohon: page 3 of 3 with Hantar Permohonan');
+  await c.waitFor(`/^Layak: /.test((document.getElementById('kad-tajuk')||{}).textContent||'')`);
+  ok(true, 'pemohon page 3: self-check result card shows the tier');
+  await c.click('#b-hantar');
+  ok(/Lengkapkan semua dokumen wajib/.test(await c.text('#hantar-err')), 'pemohon: missing documents block submit');
+  fs.writeFileSync(path.join(scratch, 'bad2.txt'), 'x');
+  await c.files('#doc-sijil', [path.join(scratch, 'bad2.txt')]);
+  await c.waitFor(`!document.getElementById('doc-sijil-err').hidden`);
+  ok(/jenis fail tidak diterima/.test(await c.text('#doc-sijil-err')), 'pemohon: wrong file type shows an error');
   for (const s of ['sijil', 'tujuan', 'akaun_pengurusan', 'akaun_beraudit']) await c.files('#doc-' + s, [pdf]);
-  await c.sleep(300);
-  ok((await c.ev(UNLABELLED)).length === 0, 'index.html step 3: every file input has a label');
-  await c.shot(SHOTS, '05-docs');
-  await c.click('#d-next'); await c.waitFor(`!document.getElementById('s4').hidden`);
-  await c.set('#lg-email', 'pemohon@example.my'); await c.click('#login-box button[type=submit]');
-  await c.waitFor(`!document.getElementById('s5').hidden`);
-  ok((await c.ev(`document.getElementById('a-hasilPerniagaanPct').value`)) === '40', 'step 5 is prefilled from step 1');
-  await c.set('#a-nama', 'Koperasi Contoh <i>Bhd</i>'); await c.set('#a-noPendaftaran', 'SSM-1'); await c.set('#a-produk', 'Roti'); await c.set('#a-liputan', 'Selangor');
-  await c.set('#a-negeri', 'Selangor'); await c.set('#a-bidang', 'Peruncitan'); await c.set('#a-tahunKewangan', '2025'); await c.set('#a-jenisAkaun', 'Pengurusan');
-  await c.set('#a-namaDalamAkaun', 'Koperasi Contoh'); await c.set('#a-noDalamAkaun', 'SSM-1'); await c.set('#a-jumlahHasil', 250000);
-  ok((await c.ev(UNLABELLED)).length === 0, 'index.html step 5: every field has a label');
-  await c.shot(SHOTS, '07-app-filled');
-  await c.click('#a-submit');
-  try { await c.waitFor(`!document.getElementById('s6').hidden`, 15000); } catch (e) { console.log('submit error text: ' + await c.text('#submit-err')); throw e; }
+  await c.files('#doc-laporan_impak', [png]);
+  await c.waitFor(`document.getElementById('doc-sijil-err').hidden && document.getElementById('kad-dok-kira') && /4 daripada 4/.test(document.getElementById('kad-dok-kira').textContent)`);
+  ok(true, 'pemohon: four required documents and an optional PNG chosen, card shows 4 of 4');
+  await unlabelled('pemohon page 3');
+  await c.click('#b-hantar');
+  ok((await c.text('#hantar-err')) === 'Sila tandakan pengesahan.', 'pemohon: akuan must be ticked');
+  await noScroll('pemohon page 3');
+  await c.shot(SHOTS, '07-pemohon-p3');
+  await c.click('#akuan'); await c.click('#b-hantar');
+  try { await c.waitFor(`!document.getElementById('v-selesai').hidden`, 20000); } catch (e) { console.log('submit error text: ' + await c.text('#hantar-err')); throw e; }
   const id = await c.text('#done-id');
   ok(/^A-\d{8}-[A-Z0-9]{6}$/.test(id), 'application id shown: ' + id);
   const list0 = await getJson('/api/admin/applications', staf);
   ok(list0.items.length === 1 && list0.items[0].id === id && list0.items[0].status === 'DIHANTAR', 'API holds exactly one submitted application (fresh data folder)');
   const det0 = await getJson('/api/admin/applications/' + id, staf);
-  ok(Object.keys(det0.record.dokumen).length === 4 && det0.record.profil.negeri === 'Selangor' && det0.record.profil.bidang === 'Peruncitan', 'record has 4 documents, negeri and bidang');
+  ok(Object.keys(det0.record.dokumen).length === 5 && det0.record.profil.negeri === 'Selangor' && det0.record.profil.bidang === 'Peruncitan' && det0.record.profil.nama === NAMA, 'record has 5 documents, negeri, bidang and nama');
+  ok(!!det0.record.pemohon && det0.record.pemohon.no === ORG.no.replace(/-/g, '') && det0.record.pemohon.jenis === ORG.jenis, 'record keeps the organisation login (jenis and no.): ' + JSON.stringify(det0.record.pemohon));
   const docRes = await fetch(det0.dokumenUrl.sijil); ok(docRes.ok && (await docRes.text()).startsWith('%PDF'), 'uploaded document downloads');
-  await c.click('#done-saya'); await c.waitFor(`document.querySelectorAll('#saya-rows tr').length===1`);
-  ok((await c.text('#saya-rows')).includes('Dihantar'), 'Permohonan Saya shows the application as Dihantar');
-  ok(await c.ev(`document.querySelector('#saya-rows b, #saya-rows i')===null`), 'Permohonan Saya: applicant text is not parsed as HTML');
+  ok(await c.ev(`sessionStorage.getItem('semy_semak')===null`), 'semy_semak cleared after submit');
+  await c.shot(SHOTS, '08-selesai');
+  await c.click('#done-saya'); await c.waitFor(`document.querySelectorAll('#saya-rows tr[data-id]').length===1`);
+  ok((await c.ev(`document.querySelector('#saya-rows tr[data-id] .pill').textContent`)) === 'Dihantar' && (await c.ev(`document.querySelector('#saya-rows tr').dataset.id`)) === id && await c.ev(`document.getElementById('saya-empty').hidden`), 'Permohonan Saya shows the application as Dihantar');
+  ok(await c.ev(`document.querySelector('#saya-rows b, #saya-rows i')===null`) && (await c.text('#saya-rows')).includes(NAMA), 'Permohonan Saya: applicant text is not parsed as HTML');
+  await unlabelled('pemohon Permohonan Saya');
+  await noScroll('pemohon Permohonan Saya');
   await c.shot(SHOTS, '10-saya');
+  await shell(['/pemohon.html'], 'signed-in');
+
+  // ------------------------------------------------------------ login again: logout, wrong and right password, email
+  await c.goto(B + '/pemohon.html'); await c.waitFor(`document.getElementById('keluar')`);
+  await c.click('#keluar'); await c.waitFor(`location.pathname==='/index.html'`);
+  ok(await c.ev(`sessionStorage.getItem('semy.pemohon.id')===null`), 'logout clears the pemohon session and returns to the landing page');
+  await c.goto(B + '/pemohon.html'); await c.waitFor(`location.pathname==='/login.html'`);
+  ok(true, 'pemohon.html without a session goes to login.html');
+  await c.waitFor(`document.getElementById('f')`);
+  c.expect(/status of 40[013]/);
+  await c.set('#jenis', ORG.jenis); await c.set('#no', ORG.no); await c.set('#kata', 'Salah1234'); await c.click('#btn');
+  await c.waitFor(`!document.getElementById('err').hidden`);
+  ok((await c.text('#err')) === 'No. pendaftaran atau kata laluan tidak betul.' && (await c.ev(`location.pathname`)) === '/login.html', 'org login with a wrong password: plain BM error, stays on login');
+  await c.set('#kata', ORG.pw); await c.click('#btn');
+  await c.waitFor(`location.pathname==='/pemohon.html' && document.getElementById('siapa') && document.getElementById('siapa').textContent`);
+  ok(true, 'org login with the right password lands on pemohon.html');
+  await c.click('#nav-saya'); await c.waitFor(`document.querySelectorAll('#saya-rows tr[data-id]').length===1`);
+  ok((await c.text('#saya-rows')).includes(id), 'org login again: Permohonan Saya still shows the application');
+  await c.click('#keluar'); await c.waitFor(`location.pathname==='/index.html'`);
+  await c.goto(B + '/login.html'); await c.waitFor(`document.getElementById('tab-email')`);
+  await c.click('#tab-email'); await c.waitFor(`document.getElementById('email') && !document.getElementById('kata')`);
+  ok(!(await c.ev(`!!document.getElementById('jenis')`)) && (await c.ev(UNLABELLED)).length === 0, 'login: e-mel tab has no password field in local mode, every field labelled');
+  await c.set('#email', 'lain@example.my'); await c.click('#btn');
+  await c.waitFor(`location.pathname==='/pemohon.html' && document.getElementById('siapa') && document.getElementById('siapa').textContent==='lain@example.my'`);
+  ok(true, 'e-mail login lands on pemohon.html');
+  await c.click('#keluar'); await c.waitFor(`location.pathname==='/index.html'`);
 
   // ------------------------------------------------------------ staff flow
-  await c.goto(B + '/staf.html');
-  await c.waitFor(`!document.getElementById('login').hidden`);
-  ok((await c.ev(UNLABELLED)).length === 0, 'staf.html login: every field has a label');
+  await c.goto(B + '/staf.html'); await c.waitFor(`location.pathname==='/admin-login.html'`);
+  ok(true, 'staf.html redirects to /admin-login.html');
+  await c.waitFor(`document.getElementById('login-form') && document.getElementById('pw-wrap').hidden`);
+  ok(await c.ev(`document.getElementById('pw-wrap').hidden && !document.getElementById('local-note').hidden`), 'admin-login: no password field in local mode');
+  await unlabelled('admin-login.html');
+  await noScroll('admin-login.html');
   await c.ev(`sessionStorage.clear(); sessionStorage.setItem('semy.staf.id','local:x@y.my'); sessionStorage.setItem('semy.staf.email','x@y.my')`);
   c.expect(/status of 403/);
-  await c.goto(B + '/staf.html'); await c.waitFor(`!document.getElementById('login').hidden && document.getElementById('login-msg').textContent`);
-  ok((await c.text('#login-msg')) === 'Akaun ini bukan akaun staf.', 'a pemohon token on the staff page gets the 403 message');
+  await c.goto(B + '/admin-login.html'); await c.waitFor(`document.getElementById('login-msg').textContent`);
+  ok((await c.text('#login-msg')) === 'Akaun ini bukan akaun staf.', 'a pemohon token on the admin login page gets the 403 message');
   await c.set('#st-email', 'staf@example.my'); await c.click('#st-go');
-  await c.waitFor(`!document.getElementById('app').hidden && document.querySelectorAll('#rows tr').length===1`);
-  await c.shot(SHOTS, '12-staf-list');
-  await c.click('#rows button'); await c.waitFor(`document.querySelector('#v-butiran h2')?.textContent.startsWith('A-')`);
-  ok(await c.ev(`document.querySelector('#v-butiran').textContent.includes('Koperasi Contoh <i>Bhd</i>') && !document.querySelector('#v-butiran i')`), 'staff page shows applicant text escaped');
+  await c.waitFor(`location.pathname==='/admin.html' && document.querySelectorAll('#rows tr').length===1`);
+  ok(true, 'staff login lands on admin.html with one application in the list');
+  ok((await c.ev(`document.querySelector('#rows tr td').textContent`)) === id && await c.ev(`document.querySelector('#rows tr').textContent.includes('Dihantar')`), 'admin list: the new application, status Dihantar');
+  ok(await c.ev(`!!document.querySelector('#rows button[aria-label="Buka ${id}"]')`), 'admin list: row button named "Buka <id>"');
+  await c.set('#f-cari', 'tiada-padanan'); ok((await count('#rows tr')) === 0 && await c.ev(`!document.getElementById('rows-empty').hidden`), 'admin list: search with no match shows the empty note');
+  await c.set('#f-cari', ''); await c.set('#filter', 'DISAHKAN'); ok((await count('#rows tr')) === 0, 'admin list: status filter hides the Dihantar row');
+  await c.set('#filter', '');
+  await unlabelled('admin.html list');
+  await noScroll('admin.html list');
+  await c.shot(SHOTS, '12-admin-list');
+  await c.click('#rows button'); await c.waitFor(`document.getElementById('drawer').classList.contains('open') && document.getElementById('d-status')`);
+  ok(await c.ev(`document.getElementById('d-status').textContent==='Dihantar'`), 'drawer opens with status Dihantar');
+  ok(await c.ev(`document.getElementById('d-org').textContent.includes(${JSON.stringify(ORG.no.replace(/-/g, ''))}) && document.getElementById('d-org').textContent.includes('SSM')`), 'drawer shows the organisation login (#d-org)');
+  ok(await c.ev(`document.querySelector('#v-butiran').textContent.includes(${JSON.stringify(NAMA)}) && !document.querySelector('#v-butiran i')`), 'admin page shows applicant text escaped');
   ok(await c.ev(`[...document.querySelectorAll('#v-butiran a[target=_blank]')].length>=4 && [...document.querySelectorAll('#v-butiran a[target=_blank]')].every(a=>/noopener/.test(a.rel))`), 'document links open in a new tab with rel=noopener');
-  await c.shot(SHOTS, '13-staf-detail-before');
-  await c.ev(`[...document.querySelectorAll('#v-butiran button')].find(b=>b.textContent==='Jalankan Saringan').click()`);
-  await c.waitFor(`document.querySelector('#d-status').textContent==='Disaring'`, 20000);
+  ok(await c.ev(`document.getElementById('btn-saring').textContent==='Jalankan Saringan'`), 'screening button says "Jalankan Saringan"');
+  await c.shot(SHOTS, '13-admin-detail-before');
+  const tScreen = Date.now();
+  await c.click('#btn-saring');
+  // The screening runs in the background and the page polls every 3 s. A 20 s wait was flaky on CI: poll the chip for up to 60 s.
+  await c.waitFor(`document.querySelector('#d-status') && document.querySelector('#d-status').textContent==='Disaring'`, 60000);
+  console.log(`INFO screening took ${((Date.now() - tScreen) / 1000).toFixed(1)} s`);
   await c.sleep(500);
-  const tahap = await c.ev(`document.getElementById('k-kat').value`);
-  ok(tahap === 'seb', 'real rules: screening gives SE.B and the decision form preselects it');
+  ok(await c.ev(`document.getElementById('btn-saring').textContent==='Jalankan Saringan Semula'`), 'after screening the button says "... Semula"');
+  ok((await c.ev(`document.getElementById('k-kat').value`)) === 'seb', 'real rules: screening gives SE.B and the decision form preselects it');
 
-  // scorecard layout (item 5)
+  // scorecard layout
   const rec = (await getJson('/api/admin/applications/' + id, staf)).record;
   const tiers = rec.saringan.kadSkor.perTier, topName = cfg.tiers.find((t) => t.id === rec.saringan.kadSkor.tahapLayak)?.ringkas;
-  const MEASURE = `(()=>{const t=[...document.querySelectorAll('#v-butiran .tier')],r=t.map(x=>x.getBoundingClientRect()),lab=[...document.querySelectorAll('#v-butiran .tier .c-lab')].map(x=>x.getBoundingClientRect().width);
+  const MEASURE = `(()=>{const t=[...document.querySelectorAll('#v-butiran .tiers > section.tier')],r=t.map(x=>x.getBoundingClientRect()),lab=[...document.querySelectorAll('#v-butiran .tier .c-lab')].map(x=>x.getBoundingClientRect().width);
     return {n:t.length,stacked:r.every((x,i)=>i===0||x.top>=r[i-1].bottom-1),minW:Math.min(...r.map(x=>x.width)),minLab:Math.min(...lab),rows:document.querySelectorAll('#v-butiran .tier tbody tr').length,
     top:t.filter(x=>x.classList.contains('is-top')).map(x=>x.querySelector('h4').textContent),
-    ids:[...document.querySelectorAll('#v-butiran .tier tbody tr')].every(tr=>tr.querySelector('.c-id').textContent&&tr.querySelector('.c-val')&&tr.querySelector('.chip')),
+    ids:[...document.querySelectorAll('#v-butiran .tier tbody tr')].every(tr=>tr.querySelector('.c-id').textContent&&tr.querySelector('.c-val')&&tr.querySelector('.c-st .chip')),
     over:document.documentElement.scrollWidth-document.documentElement.clientWidth}})()`;
   for (const [w, minLab, minW] of [[1280, 300, 900], [390, 140, 280]]) {
     await c.viewport(w);
@@ -228,14 +382,14 @@ try {
   }
   await c.viewport(1280);
   ok(await c.ev(`[...document.querySelectorAll('#v-butiran .tier')].every(t=>t.querySelector('.bar i').style.width!=='' && t.querySelector('caption.sr'))`), 'scorecard: progress bar widths set from script, tables have captions');
-  await c.shot(SHOTS, '14-staf-detail-scorecard');
-  await c.set('#k-cat', 'Lulus'); await c.set('#k-amt', 2500);
-  await c.click('#v-butiran form button[type=submit]'); await c.waitFor(`document.querySelector('#d-status').textContent==='Disahkan'`);
+  await c.shot(SHOTS, '14-admin-scorecard');
+  await c.set('#k-cat', 'Lulus saringan'); await c.set('#k-amt', 2500);
+  await c.click('#k-go'); await c.waitFor(`document.querySelector('#d-status').textContent==='Disahkan' && !document.getElementById('k-ok').hidden`);
   const det1 = await getJson('/api/admin/applications/' + id, staf);
-  ok(det1.record.keputusan.jumlahDisalurkan === 2500 && det1.record.keputusan.kategori === 'seb', 'decision stored by the API');
-  ok((await c.ev(UNLABELLED)).length === 0, 'staf.html detail: every field has a label');
-  await c.ev(`[...document.querySelectorAll('#v-butiran button')].find(b=>b.textContent==='Jana Laporan').click()`);
-  await c.waitFor(`document.querySelectorAll('#lap-links a').length===2`, 20000);
+  ok(det1.record.keputusan.jumlahDisalurkan === 2500 && det1.record.keputusan.kategori === 'seb' && det1.record.keputusan.catatan === 'Lulus saringan', 'decision (kategori, catatan, amount) stored by the API');
+  await unlabelled('admin.html drawer');
+  await c.click('#btn-lap');
+  await c.waitFor(`document.querySelectorAll('#lap-links a').length===2`, 30000);
   const links = await c.ev(`[...document.querySelectorAll('#lap-links a')].map(a=>a.href)`);
   ok(await c.ev(`[...document.querySelectorAll('#lap-links a')].every(a=>/noopener/.test(a.rel))`), 'report links carry rel=noopener');
   for (const u of links) {
@@ -243,21 +397,33 @@ try {
     const kind = b.subarray(0, 4).toString() === '%PDF' ? 'pdf' : (b.subarray(0, 2).toString() === 'PK' ? 'pptx' : 'unknown');
     ok(r.ok && kind !== 'unknown', `report file downloads: ${kind} ${b.length} bytes`);
   }
-  await c.shot(SHOTS, '14b-staf-detail-decided');
+  await c.shot(SHOTS, '14b-admin-decided');
+  await c.click('#tutup'); await c.waitFor(`!document.getElementById('drawer').classList.contains('open')`);
+  await c.waitFor(`document.querySelector('#rows tr') && document.querySelector('#rows tr').textContent.includes('Disahkan')`);
+  ok(true, 'drawer closes and the list shows Disahkan');
   await c.click('#tabs [data-v=bajet]'); await c.waitFor(`document.getElementById('bj-salur').textContent==='RM 2,500'`);
-  await c.set('#bj-in', 20000); await c.click('#bj-form button'); await c.waitFor(`document.getElementById('bj-bajet').textContent==='RM 20,000'`);
+  await c.set('#bj-in', 20000); await c.click('#bj-go'); await c.waitFor(`document.getElementById('bj-bajet').textContent==='RM 20,000' && !document.getElementById('bj-ok').hidden`);
   ok((await c.text('#bj-baki')) === 'RM 17,500', 'bajet baki is RM 17,500');
-  await c.shot(SHOTS, '15-staf-bajet');
+  await unlabelled('admin.html bajet');
+  await noScroll('admin.html bajet');
+  await c.shot(SHOTS, '15-admin-bajet');
   const embed = (await getJson('/api/admin/dashboard', staf)).embedUrl;
   await c.click('#tabs [data-v=dashboard]');
   await c.waitFor(`!document.getElementById('dash-msg').hidden || !document.getElementById('dash').hidden`);
   if (/^https:\/\//i.test(embed)) ok(await c.ev(`document.getElementById('dash').src===${JSON.stringify(embed)}`), 'dashboard: https embed url is shown in the frame');
   else ok((await c.text('#dash-msg')) === 'Dashboard tidak tersedia.' && (await c.ev(`document.getElementById('dash').hidden && !document.getElementById('dash').getAttribute('src')`)), `dashboard: non-https embed url (${embed.split('/').slice(0, 3).join('/')}) is refused, message shown, no frame`);
-  await c.shot(SHOTS, '16-staf-dashboard');
+  ok((await count('#d-kpi .kpi')) === 4 && (await c.ev(`document.querySelector('#d-kpi .kpi b').textContent`)) === '1', 'dashboard: four KPI tiles, one application');
+  await noScroll('admin.html dashboard');
+  await c.shot(SHOTS, '16-admin-dashboard');
   const csv = fs.readFileSync(path.join(api.dataDir, 'quick/applications/applications.csv'), 'utf8').trim().split('\n');
   ok(csv.length === 2 && csv[1].includes('"DISAHKAN","1"') && csv[1].includes('"SE.B"') && csv[1].includes('"2500"'), 'Quick applications table row: ' + csv[1]);
   const bud = fs.readFileSync(path.join(api.dataDir, 'quick/budget/budget.csv'), 'utf8').trim().split('\n');
   ok(bud[1].startsWith('"20000","2500","17500"'), 'Quick budget table row: ' + bud[1]);
+  await shell(['/admin.html'], 'staff');
+  await c.click('#nav-keluar'); await c.waitFor(`location.pathname==='/admin-login.html'`);
+  ok(await c.ev(`sessionStorage.getItem('semy.staf.id')===null`), 'admin Log Keluar clears the staff session and returns to admin-login');
+  await c.goto(B + '/admin.html'); await c.waitFor(`location.pathname==='/admin-login.html'`);
+  ok(true, 'admin.html without a session goes to admin-login.html');
 
   // ------------------------------------------------------------ console and CSP
   ok(c.csp.length === 0, `no Content-Security-Policy violations${c.csp.length ? ': ' + c.csp.slice(0, 5).join(' | ') : ''}`);

@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Ruang Admin - SEMy2030</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/assets/style.css">
+<link rel="stylesheet" href="/assets/admin.css">
+</head>
+<body class="admin">
+<div class="pocbar">POC - untuk ujian sahaja, bukan laman rasmi SEMy2030 / INSKEN.</div>
+<header class="atop"><div class="wrap">
+  <a class="brand" href="/admin.html"><span class="mark"></span><span>SEMy2030<small>RUANG ADMIN INSKEN</small></span></a>
+  <nav class="tabs" id="tabs" aria-label="Menu admin">
+    <button type="button" data-v="senarai" class="on" aria-current="true">Permohonan</button>
+    <button type="button" data-v="bajet" aria-current="false">Bajet</button>
+    <button type="button" data-v="dashboard" aria-current="false">Dashboard</button>
+    <button type="button" id="nav-keluar">Log Keluar</button>
+  </nav>
+</div></header>
+
+<main class="wrap admin__main" id="main">
+  <h1 class="sr" tabindex="-1">Ruang Admin</h1>
+  <div id="load-err" class="amsg amsg--err" role="alert" hidden></div>
+  <div id="v-err" class="amsg amsg--err" role="alert" hidden></div>
+
+  <section id="v-senarai" class="card">
+    <h2 class="card__h">Permohonan</h2>
+    <div class="filters filters--left">
+      <div class="field"><label for="filter">Status</label>
+        <select id="filter">
+          <option value="">Semua status</option>
+          <option value="DIHANTAR">Dihantar</option>
+          <option value="SARINGAN_BERJALAN">Saringan berjalan</option>
+          <option value="DISARING">Disaring</option>
+          <option value="DISAHKAN">Disahkan</option>
+        </select></div>
+      <div class="field"><label for="f-kat">Kategori</label>
+        <select id="f-kat"><option value="">Semua kategori</option></select></div>
+      <div class="field"><label for="f-cari">Cari</label>
+        <input type="text" id="f-cari" placeholder="Nama atau no. permohonan" autocomplete="off"></div>
+    </div>
+    <div class="tablewrap"><table class="table">
+      <thead><tr><th scope="col">No.</th><th scope="col">Nama</th><th scope="col">Negeri</th><th scope="col">Bidang</th><th scope="col">Badan</th><th scope="col">Dihantar</th><th scope="col">Status</th><th scope="col">Kategori</th><th scope="col" class="num">Skor</th><th scope="col" class="num">Disalurkan</th><th scope="col"><span class="sr">Tindakan</span></th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table></div>
+    <p class="empty" id="rows-empty" hidden>Tiada permohonan.</p>
+  </section>
+
+  <section id="v-bajet" class="card" hidden>
+    <h2 class="card__h">Bajet</h2>
+    <div class="kpis">
+      <div class="kpi"><span>Bajet</span><b id="bj-bajet">-</b></div>
+      <div class="kpi"><span>Disalurkan</span><b id="bj-salur">-</b></div>
+      <div class="kpi"><span>Baki</span><b id="bj-baki">-</b></div>
+    </div>
+    <form id="bj-form" class="form form--one form--narrow" novalidate>
+      <div class="field"><label for="bj-in">Jumlah bajet (RM)</label>
+        <div class="affix"><span>RM</span><input type="number" id="bj-in" min="0" step="any" inputmode="decimal" aria-describedby="bj-err"></div>
+        <p class="err" id="bj-err" hidden></p></div>
+      <div><button type="submit" class="btn" id="bj-go">Simpan Bajet</button></div>
+      <p class="amsg amsg--ok" id="bj-ok" role="status" hidden>Bajet disimpan.</p>
+    </form>
+  </section>
+
+  <section id="v-dashboard" class="card" hidden>
+    <h2 class="card__h">Dashboard</h2>
+    <div class="kpis kpis--4" id="d-kpi"></div>
+    <div id="dash-msg" class="amsg amsg--info" hidden></div>
+    <div class="dash-slot" id="quick-embed">
+      <iframe class="dash" id="dash" title="Dashboard Amazon Quick" hidden></iframe>
+    </div>
+  </section>
+</main>
+
+<div class="drawer" id="drawer"><div class="in" id="drawer-in" role="dialog" aria-modal="true" aria-labelledby="dr-title" tabindex="-1">
+  <div class="drawer__bar"><h2 id="dr-title" class="drawer__title">Butiran</h2><button type="button" class="btn line sm" id="tutup">Tutup</button></div>
+  <div id="v-butiran"></div>
+</div></div>
+
+<script src="/assets/api.js"></script>
+<script src="/assets/auth.js"></script>
+<script src="/assets/admin.js"></script>
+</body>
+</html>

@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Permohonan – SEMy2030</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/assets/style.css">
+</head>
+<body>
+<div class="pocbar">POC - untuk ujian sahaja, bukan laman rasmi SEMy2030 / INSKEN.</div>
+<header class="top"><div class="wrap">
+  <a class="brand" href="/index.html"><span class="mark"></span><span>SEMy2030<small>RUANG PEMOHON</small></span></a>
+  <button type="button" class="burger" aria-label="Menu" aria-expanded="false">&#9776;</button>
+  <nav class="menu" aria-label="Menu pemohon">
+    <button type="button" id="nav-baru" data-v="borang">Permohonan Baru</button>
+    <button type="button" id="nav-saya" data-v="saya">Permohonan Saya</button>
+    <a href="/index.html#program">Program SE</a>
+    <a href="/contoh.html" id="nav-contoh" hidden>Dokumen Contoh</a>
+    <span class="sp"></span><span class="user" id="siapa"></span>
+    <button type="button" id="keluar" class="ghost">Log Keluar</button>
+  </nav>
+</div></header>
+
+<main class="page"><div class="wrap">
+  <div id="load-err" class="note err" role="alert" hidden></div>
+
+  <div id="v-borang">
+    <h1 id="h-borang" tabindex="-1">Borang Permohonan Penarafan Perusahaan Sosial</h1>
+    <p class="hint lead-hint">Ruangan semak kelayakan diisi dari laman utama. Semak dan lengkapkan.</p>
+    <div class="sheet">
+      <div class="hint" id="hal-lbl" aria-live="polite">Halaman 1 dari 3 (33%)</div>
+      <div class="progress" role="progressbar" aria-label="Kemajuan borang" aria-valuemin="0" aria-valuemax="100" aria-valuenow="33" id="hal-prog"><i id="hal-bar"></i></div>
+
+      <div data-p="1" id="p1">
+        <div class="barhead" id="h-p1" tabindex="-1">Maklumat Organisasi</div>
+        <div class="rows" id="f-profil"></div>
+      </div>
+      <div data-p="2" id="p2" hidden>
+        <div class="barhead" id="h-p2" tabindex="-1">Maklumat Kewangan</div>
+        <div class="rows" id="f-kewangan"></div>
+      </div>
+      <div data-p="3" id="p3" hidden>
+        <div class="barhead" id="h-p3" tabindex="-1">Dokumen</div>
+        <p class="hint" id="doc-lead"></p>
+        <div id="f-slots"></div>
+        <div class="barhead">Semakan Sebelum Hantar</div>
+        <div class="grid2" id="f-hasil"></div>
+        <label class="opt akuan" for="akuan"><input type="checkbox" id="akuan"> Saya mengesahkan maklumat yang diberikan adalah benar.</label>
+        <div id="hantar-prog" hidden>
+          <div class="barhead">Kemajuan</div>
+          <ul class="proglist" id="prog" aria-live="polite"></ul>
+        </div>
+        <p class="err err-box" id="hantar-err" role="alert" hidden></p>
+      </div>
+
+      <div class="pager">
+        <button type="button" class="btn line" id="b-back" hidden>&larr; Kembali</button>
+        <span></span>
+        <button type="button" class="btn" id="b-next">Seterusnya &rarr;</button>
+        <button type="button" class="btn teal" id="b-hantar" hidden>Hantar Permohonan</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="v-selesai" hidden>
+    <div class="sheet center">
+      <div class="result ok done">
+        <span class="tag">Permohonan dihantar</span>
+        <h4 id="h-selesai" tabindex="-1">No. permohonan: <span id="done-id"></span></h4>
+        <p>Pasukan INSKEN akan menyemak dokumen dan maklumat anda. Lihat status di "Permohonan Saya".</p>
+        <button class="btn" id="done-saya" data-v="saya" type="button">Lihat Permohonan Saya</button>
+        <button class="btn line" id="done-baru" type="button">Permohonan Baru</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="v-saya" hidden>
+    <h1 id="h-saya" tabindex="-1" class="mb14">Permohonan Saya</h1>
+    <div id="saya-err" class="note err" role="alert" hidden></div>
+    <div class="sheet"><div class="tablewrap" role="region" aria-label="Senarai permohonan" tabindex="0"><table class="table">
+      <caption class="sr-only">Senarai permohonan anda</caption>
+      <thead><tr><th scope="col">No.</th><th scope="col">Nama</th><th scope="col">Status</th><th scope="col">Dicipta</th><th scope="col">Dihantar</th></tr></thead>
+      <tbody id="saya-rows"></tbody></table></div>
+      <p class="empty" id="saya-empty" hidden>Belum ada permohonan.</p>
+      <div class="pager"><span></span><button class="btn" type="button" id="saya-baru" data-v="borang">Permohonan Baru</button></div>
+    </div>
+  </div>
+</div></main>
+<script src="/assets/api.js"></script>
+<script src="/assets/auth.js"></script>
+<script src="/assets/form.js"></script>
+<script src="/assets/pemohon.js"></script>
+</body>
+</html>

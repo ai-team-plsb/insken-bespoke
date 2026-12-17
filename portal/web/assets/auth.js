@@ -75,6 +75,17 @@
           .then(function (res) { ss.setItem(K + 'email', email); keep(res); });
       });
     };
+    // Log masuk dengan jenis + no. pendaftaran organisasi (POST /api/auth/masuk). Simpan token seperti keep().
+    A.loginOrg = function (jenis, no, password) {
+      return P.request('POST', '/api/auth/masuk', { jenis: jenis, no: no, password: password }).then(function (res) {
+        ss.setItem(K + 'email', res.email || '');
+        keep({ AuthenticationResult: { IdToken: res.idToken, RefreshToken: res.refreshToken } });
+      });
+    };
+    // Daftar akaun organisasi (POST /api/auth/daftar). Janji: { email, perluSah }.
+    A.signUpOrg = function (jenis, no, email, password) {
+      return P.request('POST', '/api/auth/daftar', { jenis: jenis, no: no, email: email, password: password });
+    };
     A.refresh = function () {
       return cfg().then(function (c) {
         var rt = ss.getItem(K + 'refresh');

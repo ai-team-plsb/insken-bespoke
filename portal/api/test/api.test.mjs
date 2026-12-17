@@ -2,9 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { setup, call, ev, profil, kewangan, createBody, uploadAll, submitted, screened, PEMOHON, PEMOHON2, STAF } from './helpers.mjs';
 import { createFakeAi } from '../src/fakes.mjs';
-import { TIER_NAME_RE } from '../src/rules.mjs';
-
-const noTierNames = (obj) => assert.doesNotMatch(JSON.stringify(obj), /Aspiring|SE\.B|SE\.Ac|Tunas Perusahaan|Perusahaan Sosial/i);
+import { createFakeCognito } from '../src/fakes.mjs';
 
 test('config lists contract fields', async () => {
   const t = setup();
@@ -16,26 +14,98 @@ test('config lists contract fields', async () => {
   assert.equal(body.local, undefined);
 });
 
-test('check: sesuai, tier name never present', async () => {
+test('check: sesuai, gives the tier with validity and fee from the rules file', async () => {
   const t = setup();
   const { status, body } = await call(t.handler, 'POST', '/api/check', { body: { profil: profil(), kewangan: kewangan() } });
   assert.equal(status, 200);
   assert.equal(body.sesuai, true);
+  assert.equal(body.tahap.id, 'seac');
+  assert.equal(body.tahap.ringkas, 'SE.Ac');
+  assert.equal(body.tahap.sah, '5 tahun');
+  assert.equal(body.tahap.yuran, 'RM300');
+  assert.deepEqual(body.semua.map((x) => [x.id, x.layak]), [['aspiring', true], ['seb', true], ['seac', true]]);
   assert.ok(body.sebab.length > 10);
   assert.ok(body.kriteria.length >= 4 && body.kriteria.every((k) => k.id && k.label && k.status));
-  noTierNames(body);
 });
 
-test('check: tidak sesuai, tier name never present, even if the model names a tier', async () => {
-  const ai = createFakeAi({ extractOverride: null });
-  ai.reason = async () => 'Anda layak untuk Aspiring SE.';
-  const t = setup({ ai });
+test('check: tidak sesuai, tahap null, every tier marked not layak', async () => {
+  const t = setup();
   const p = { ...profil(), statusOperasi: 'Tidak aktif', tarikhMula: '2026-12-01' };
   const { body } = await call(t.handler, 'POST', '/api/check', { body: { profil: p, kewangan: kewangan() } });
   assert.equal(body.sesuai, false);
+  assert.equal(body.tahap, null);
+  assert.ok(body.semua.every((x) => x.layak === false));
   assert.ok(body.kriteria.some((k) => k.status === 'GAGAL'));
-  assert.doesNotMatch(body.sebab, TIER_NAME_RE);
-  noTierNames(body);
+});
+
+test('config: tiers carry validity and fee, login bodies exclude "Tiada"', async () => {
+  const t = setup();
+  const { body } = await call(t.handler, 'GET', '/api/config');
+  assert.ok(body.tiers.every((x) => x.sah && x.yuran));
+  assert.ok(body.badanLogin.includes('SSM') && !body.badanLogin.includes('Tiada Pendaftaran Organisasi'));
+});
+
+// ---- log in by organisation number (CONTRACT 10)
+const ORG = { jenis: 'SSM', no: '2020-0101 2345', email: 'Kafe@Contoh.my', password: 'Rahsia123' };
+
+test('auth: daftar then masuk by organisation number; number is normalised', async () => {
+  const t = setup();
+  const d = await call(t.handler, 'POST', '/api/auth/daftar', { body: ORG });
+  assert.equal(d.status, 201);
+  assert.equal(d.body.email, 'kafe@contoh.my');
+  assert.equal(d.body.perluSah, true);
+  const m = await call(t.handler, 'POST', '/api/auth/masuk', { body: { jenis: 'SSM', no: '20200101-2345', password: 'Rahsia123' } });
+  assert.equal(m.status, 200);
+  assert.equal(m.body.email, 'kafe@contoh.my');
+  assert.ok(m.body.idToken);
+  assert.deepEqual(await t.store.getJson('akaun/sub/local_kafe_contoh_my.json'), { jenis: 'SSM', no: '202001012345' });
+});
+
+test('auth: same organisation twice gives 409, Cognito not called again', async () => {
+  const t = setup();
+  await call(t.handler, 'POST', '/api/auth/daftar', { body: ORG });
+  const r = await call(t.handler, 'POST', '/api/auth/daftar', { body: { ...ORG, email: 'lain@contoh.my' } });
+  assert.equal(r.status, 409);
+  assert.match(r.body.error, /sudah didaftarkan/);
+  assert.equal(t.cognito.users.size, 1);
+});
+
+test('auth: unknown organisation and wrong password give the same 401, no email leaked', async () => {
+  const t = setup();
+  await call(t.handler, 'POST', '/api/auth/daftar', { body: ORG });
+  const a = await call(t.handler, 'POST', '/api/auth/masuk', { body: { jenis: 'SSM', no: '999999', password: 'Rahsia123' } });
+  const b = await call(t.handler, 'POST', '/api/auth/masuk', { body: { jenis: 'SSM', no: ORG.no, password: 'Salah1234' } });
+  assert.equal(a.status, 401); assert.equal(b.status, 401);
+  assert.equal(a.body.error, b.body.error);
+  assert.doesNotMatch(JSON.stringify(b.body), /contoh\.my/);
+});
+
+test('auth: bad input and "Tiada Pendaftaran Organisasi" give 400; weak password gives 400 and no mapping', async () => {
+  const t = setup();
+  for (const body of [{ ...ORG, jenis: 'Tiada Pendaftaran Organisasi' }, { ...ORG, no: 'x' }, { ...ORG, email: 'bukan-emel' }, { ...ORG, password: 'pendek' }]) {
+    assert.equal((await call(t.handler, 'POST', '/api/auth/daftar', { body })).status, 400);
+  }
+  assert.equal((await call(t.handler, 'POST', '/api/auth/daftar', { body: { ...ORG, password: 'semuahurufkecil1' } })).status, 400);
+  assert.equal(await t.store.getJson('akaun/org/SSM/202001012345.json'), null);
+});
+
+test('auth: unconfirmed user gets 403 with code UserNotConfirmed', async () => {
+  const cognito = createFakeCognito();
+  cognito.login = async () => { throw Object.assign(new Error('x'), { code: 'UserNotConfirmedException' }); };
+  const t = setup({ cognito });
+  await call(t.handler, 'POST', '/api/auth/daftar', { body: ORG });
+  const r = await call(t.handler, 'POST', '/api/auth/masuk', { body: { jenis: 'SSM', no: ORG.no, password: ORG.password } });
+  assert.equal(r.status, 403);
+  assert.equal(r.body.code, 'UserNotConfirmed');
+});
+
+test('application records the organisation of a user who registered by number', async () => {
+  const t = setup();
+  await call(t.handler, 'POST', '/api/auth/daftar', { body: ORG });
+  const claims = { sub: 'local-kafe@contoh.my', email: 'kafe@contoh.my' };
+  const c = await call(t.handler, 'POST', '/api/applications', { body: createBody(), claims });
+  const r = await t.store.getJson(`applications/${c.body.id}/record.json`);
+  assert.deepEqual(r.pemohon, { sub: 'local-kafe@contoh.my', email: 'kafe@contoh.my', jenis: 'SSM', no: '202001012345' });
 });
 
 test('check: Bedrock failure falls back to fixed text', async () => {

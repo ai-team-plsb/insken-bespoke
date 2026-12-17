@@ -6,7 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHandler } from './src/index.mjs';
 import { createFileStore } from './src/store.mjs';
-import { createFakeAi, createFakeQuick } from './src/fakes.mjs';
+import { createFakeAi, createFakeQuick, createFakeCognito } from './src/fakes.mjs';
 
 const HOST = '127.0.0.1';
 const PORT = Number(process.env.PORT || 8787);
@@ -17,7 +17,7 @@ const BASE = `http://${HOST}:${PORT}`;
 
 const store = createFileStore(process.env.LOCAL_DATA_DIR || path.join(here, '.local-data'), BASE);
 const handler = createHandler({
-  store, ai: createFakeAi(), quick: createFakeQuick({ embedUrl: `${BASE}/_local/quick` }),
+  store, ai: createFakeAi(), quick: createFakeQuick({ embedUrl: `${BASE}/_local/quick` }), cognito: createFakeCognito({ lenient: true }),
   local: true, env: { ENV_NAME: 'test', DATA_BUCKET: 'local', AWS_REGION: 'ap-southeast-2', USER_POOL_ID: 'local', USER_POOL_CLIENT_ID: 'local' },
   invokeSelf: async (payload) => { setImmediate(() => handler(payload).catch(() => {})); }
 });

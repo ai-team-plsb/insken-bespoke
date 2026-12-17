@@ -34,3 +34,23 @@ export function createFakeQuick({ embedUrl = 'http://127.0.0.1:8787/_local/quick
     }
   };
 }
+
+// Fake Cognito for tests and local.mjs. Users live in memory. In local mode (lenient) an email the fake has not seen,
+// e.g. after a restart, logs in with any password, like the local email login.
+export function createFakeCognito({ lenient = false } = {}) {
+  const users = new Map();
+  const err = (code) => Object.assign(new Error(code), { code });
+  return {
+    users,
+    async signUp(email, pw) {
+      if (users.has(email)) throw err('UsernameExistsException');
+      if (!/[a-z]/.test(pw) || !/[A-Z]/.test(pw) || !/\d/.test(pw)) throw err('InvalidPasswordException');
+      users.set(email, pw);
+      return { UserSub: `local-${email}`, UserConfirmed: lenient };
+    },
+    async login(email, pw) {
+      if (users.has(email) ? users.get(email) !== pw : !lenient) throw err('NotAuthorizedException');
+      return { AuthenticationResult: { IdToken: `local:${email}`, RefreshToken: null } };
+    }
+  };
+}

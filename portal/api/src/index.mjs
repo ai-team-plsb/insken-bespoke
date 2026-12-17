@@ -1,6 +1,6 @@
 // SEMy Portal POC API: one Lambda for every route (API Gateway HTTP API payload v2) plus two direct invocations.
 import { randomInt } from 'node:crypto';
-import { S, PROFILE_ALL, FINANCIAL_ALL, CHECK_FIELDS, KATEGORI, UPLOAD, kategoriLabel } from './rules.mjs';
+import { S, PROFILE_ALL, FINANCIAL_ALL, CHECK_FIELDS, KATEGORI, UPLOAD, BADAN_LOGIN, kategoriLabel, tierInfo } from './rules.mjs';
 import {
   HttpError, bad, cleanFields, cleanText, cleanNumber, cleanDokumen, parseGroups, requireId, isObject
 } from './validation.mjs';
@@ -8,6 +8,7 @@ import { createS3Store } from './store.mjs';
 import { createBedrockAi } from './ai.mjs';
 import { createQuick } from './quick.mjs';
 import { selfCheck } from './check.mjs';
+import { daftar, masuk, orgOf, createCognito } from './auth.mjs';
 import { runScreening } from './screening.mjs';
 import { reportData, buildPptx, buildPdf } from './report.mjs';
 import { rebuildQuick, budgetView, kategoriId, isDraft } from './tables.mjs';
@@ -20,7 +21,7 @@ const keyOf = (id) => `applications/${id}/record.json`;
 const field = (f) => ({ key: f.key, label: f.label, type: f.type, options: f.options || [], ...(f.koperasiSahaja !== undefined ? { koperasiSahaja: !!f.koperasiSahaja } : {}) });
 
 export function createHandler(deps) {
-  const { store, ai, quick, invokeSelf } = deps;
+  const { store, ai, quick, invokeSelf, cognito } = deps;
   const env = deps.env || {};
   const local = !!deps.local;
   const envName = env.ENV_NAME || 'poc';
@@ -54,7 +55,7 @@ export function createHandler(deps) {
 
   const config = () => ({
     env: envName, region: env.AWS_REGION || 'ap-southeast-2', userPoolId: env.USER_POOL_ID || '', userPoolClientId: env.USER_POOL_CLIENT_ID || '',
-    tiers: S.TIERS.map((t) => ({ id: t.id, ringkas: t.ringkas, nama: t.nama })),
+    tiers: S.TIERS.map(tierInfo), badanLogin: BADAN_LOGIN,
     docSlots: S.DOC_SLOTS.map((d) => ({ id: d.id, label: d.label, wajib: d.wajib })),
     profileFields: PROFILE_ALL.map(field), financialFields: FINANCIAL_ALL.map(field),
     checkFields: CHECK_FIELDS, kategori: KATEGORI, upload: UPLOAD,
@@ -82,9 +83,10 @@ export function createHandler(deps) {
       const post = await store.presignPost(key, d.type, UPLOAD.maxBytes);
       uploads.push({ slot, url: post.url, fields: post.fields });
     }
+    const org = await orgOf(store, user.sub);
     const record = {
       id, status: 'DRAF', createdAt: t, updatedAt: t, submittedAt: null,
-      pemohon: { sub: user.sub, email: user.email }, profil, kewangan, semakanKendiri, dokumen,
+      pemohon: { sub: user.sub, email: user.email, ...(org ? { jenis: org.jenis, no: org.no } : {}) }, profil, kewangan, semakanKendiri, dokumen,
       saringan: null, saringanRalat: null, keputusan: null, laporan: null
     };
     await store.putJson(keyOf(id), record);
@@ -269,6 +271,8 @@ export function createHandler(deps) {
 
     if (method === 'GET' && is('config')) return json(200, config());
     if (method === 'POST' && is('check')) return json(200, await selfCheck(parseBody(event), ai));
+    if (method === 'POST' && is('auth', 'daftar')) return json(201, await daftar({ store, cognito, now }, parseBody(event)));
+    if (method === 'POST' && is('auth', 'masuk')) return json(200, await masuk({ store, cognito }, parseBody(event)));
 
     if (p[0] === 'admin') {
       const u = staff(event);
@@ -299,7 +303,7 @@ export function createHandler(deps) {
     try {
       return await route(event || {});
     } catch (e) {
-      if (e instanceof HttpError) return json(e.status, { error: e.message });
+      if (e instanceof HttpError) return json(e.status, { error: e.message, ...(e.code ? { code: e.code } : {}) });
       console.error('ralat dalaman:', e?.name, e?.message);
       return json(500, { error: 'Ralat dalaman. Sila cuba lagi.' });
     }
@@ -314,6 +318,7 @@ function realDeps() {
     store: createS3Store({ bucket: env.DATA_BUCKET }),
     ai: createBedrockAi({ modelExtract: env.MODEL_ID_EXTRACT || 'au.anthropic.claude-sonnet-5-5', modelReason: env.MODEL_ID_REASON || 'au.anthropic.claude-haiku-5-5' }),
     quick: createQuick({ env }),
+    cognito: createCognito({ region: env.AWS_REGION, clientId: env.USER_POOL_CLIENT_ID }),
     async invokeSelf(payload) {
       const m = await import('@aws-sdk/client-lambda');
       lambda ??= new m.LambdaClient({});

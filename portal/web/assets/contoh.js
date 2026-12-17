@@ -27,9 +27,9 @@
     return dl;
   }
   function drawSet(s, cfg) {
-    var angka = s.angka || {}, panel = h('section', { class: 'panel', 'aria-labelledby': 'set-' + s.id });
+    var angka = s.angka || {}, panel = h('section', { class: 'card set', 'aria-labelledby': 'set-' + s.id });
     panel.appendChild(h('h2', { id: 'set-' + s.id }, s.nama || s.id));
-    panel.appendChild(h('p', {}, h('span', { class: 'chip chip--status' }, 'Keputusan dijangka: ' + (s.jangkaan || '—'))));
+    panel.appendChild(h('p', {}, h('span', { class: 'pill' }, 'Keputusan dijangka: ' + (s.jangkaan || '—'))));
     if (s.penerangan) panel.appendChild(h('p', {}, s.penerangan));
     panel.appendChild(h('h3', {}, 'Fail untuk dimuat naik'));
     var ul = h('ul', { class: 'files' });

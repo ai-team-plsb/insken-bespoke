@@ -4,115 +4,137 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Mohon Penarafan - SEMy2030 Portal</title>
+<title>SEMy2030 – Penarafan Perusahaan Sosial</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="/assets/portal.css">
+<link rel="stylesheet" href="/assets/style.css">
 </head>
 <body>
 <div class="pocbar">POC - untuk ujian sahaja, bukan laman rasmi SEMy2030 / INSKEN.</div>
-<header class="top"><div class="top__in">
-  <a class="wordmark" href="/index.html">SEMy2030 <span>Portal</span></a>
-  <nav class="nav" aria-label="Menu utama">
-    <a href="/index.html" aria-current="page">Mohon</a>
-    <button type="button" id="nav-saya">Permohonan Saya</button>
-    <a href="/program.html">Senarai Program SE</a>
+<header class="top"><div class="wrap">
+  <a class="brand" href="/index.html"><span class="mark"></span><span>SEMy2030<small>Penarafan Perusahaan Sosial</small></span></a>
+  <button type="button" class="burger" aria-label="Menu" aria-expanded="false">&#9776;</button>
+  <nav class="menu" aria-label="Menu utama">
+    <a href="#semak">Semak Kelayakan</a>
+    <a href="#program">Program SE</a>
+    <a href="#tentang">Tentang SE</a>
     <a href="/contoh.html" id="nav-contoh" hidden>Dokumen Contoh</a>
-    <a href="/staf.html">Staf</a>
-    <button type="button" id="nav-keluar" hidden>Log keluar</button>
+    <span class="sp"></span>
+    <a href="/admin-login.html" class="mini">Admin</a>
+    <a href="/login.html" class="ghost" id="nav-login">Log Masuk</a>
+    <a href="/login.html" class="cta" id="nav-mohon">Mohon</a>
   </nav>
 </div></header>
-<main class="wrap">
-  <div id="load-err" class="alert alert--err" role="alert" hidden></div>
 
-  <section id="view-mohon">
-    <h1>Mohon Penarafan Perusahaan Sosial</h1>
-    <p class="lead">Semak kelayakan anda dahulu, kemudian hantar permohonan.</p>
-    <ol class="stepper" id="stepper" aria-label="Langkah permohonan"></ol>
-    <p class="muted" id="stepnow" aria-hidden="true"></p>
-
-    <section class="panel" id="s1" hidden>
-      <h2 tabindex="-1">1. Semak Kelayakan</h2>
-      <p class="lead">Isi maklumat ringkas di bawah. Semua ruangan wajib diisi.</p>
-      <form id="f-check" novalidate>
-        <div id="check-fields" class="form"></div>
-        <div class="actions"><button type="submit" class="btn" id="btn-check">Semak</button></div>
-      </form>
-    </section>
-
-    <section class="panel" id="s2" hidden>
-      <h2 tabindex="-1">2. Keputusan</h2>
-      <div id="result"></div>
-      <div class="actions">
-        <button type="button" class="btn btn--ghost" id="r-back">Ubah angka dan semak semula</button>
-        <button type="button" class="btn" id="r-next">Teruskan</button>
-      </div>
-    </section>
-
-    <section class="panel" id="s3" hidden>
-      <h2 tabindex="-1">3. Dokumen</h2>
-      <p class="lead" id="doc-lead"></p>
-      <div id="slots"></div>
-      <div class="actions">
-        <button type="button" class="btn btn--ghost" id="d-back">Kembali</button>
-        <button type="button" class="btn" id="d-next">Teruskan</button>
-      </div>
-    </section>
-
-    <section class="panel" id="s4" hidden>
-      <h2 tabindex="-1">4. Log Masuk</h2>
-      <div id="login-box"></div>
-      <div class="actions"><button type="button" class="btn btn--ghost" id="l-back">Kembali</button></div>
-    </section>
-
-    <section class="panel" id="s5" hidden>
-      <h2 tabindex="-1">5. Permohonan</h2>
-      <p class="lead">Semak dan lengkapkan maklumat. Ruangan diisi dari semakan kelayakan.</p>
-      <form id="f-app" novalidate>
-        <div id="app-fields" class="form"></div>
-        <h3>Dokumen yang dipilih</h3>
-        <ul id="file-sum"></ul>
-        <div id="submit-area" hidden>
-          <h3>Kemajuan</h3>
-          <ul class="prog" id="prog" aria-live="polite"></ul>
-        </div>
-        <div id="submit-err" class="alert alert--err" role="alert" hidden></div>
-        <div class="actions">
-          <button type="button" class="btn btn--ghost" id="a-back">Kembali</button>
-          <button type="submit" class="btn" id="a-submit">Hantar Permohonan</button>
-        </div>
-      </form>
-    </section>
-
-    <section class="panel" id="s6" hidden>
-      <h2 tabindex="-1">6. Selesai</h2>
-      <div class="alert alert--ok">Permohonan anda telah dihantar.</div>
-      <p>No. permohonan: <strong id="done-id"></strong></p>
-      <h3>Apa seterusnya</h3>
-      <ol>
-        <li>Pasukan INSKEN akan menyemak dokumen dan maklumat anda.</li>
-        <li>Anda boleh melihat status permohonan di "Permohonan Saya".</li>
-        <li>Simpan nombor permohonan ini untuk rujukan.</li>
-      </ol>
-      <div class="actions"><button type="button" class="btn" id="done-saya">Lihat Permohonan Saya</button></div>
-    </section>
-  </section>
-
-  <section id="view-saya" hidden>
-    <h1 tabindex="-1">Permohonan Saya</h1>
-    <div id="saya-login" class="panel" hidden></div>
-    <div id="saya-body" hidden>
-      <div id="saya-err" class="alert alert--err" role="alert" hidden></div>
-      <div class="panel"><div class="tablewrap"><table>
-        <caption class="hint cap">Senarai permohonan anda</caption>
-        <thead><tr><th scope="col">No.</th><th scope="col">Nama</th><th scope="col">Status</th><th scope="col">Dicipta</th><th scope="col">Dihantar</th></tr></thead>
-        <tbody id="saya-rows"></tbody>
-      </table></div><p class="muted" id="saya-empty" hidden>Belum ada permohonan.</p></div>
-      <div class="actions"><button type="button" class="btn" id="saya-baru">Permohonan Baharu</button></div>
+<main>
+<section class="hero"><div class="wrap">
+  <div>
+    <span class="eyebrow">Portal penarafan oleh INSKEN</span>
+    <h1>Sahkan status <em>perusahaan sosial</em> anda dalam beberapa minit.</h1>
+    <p>Isi semakan ringkas dan muat naik 3 dokumen. Sistem terus beri keputusan kelayakan dan keputusan dokumen, sebelum anda memohon.</p>
+    <div class="acts">
+      <a href="#semak" class="btn teal leaf">Semak kelayakan</a>
+      <a href="/login.html" class="btn line" id="hero-mohon">Log masuk untuk mohon</a>
     </div>
-  </section>
+    <div class="stats">
+      <div><b>3</b><span>Tahap penarafan</span></div>
+      <div><b>2</b><span>Keputusan serta-merta</span></div>
+      <div><b id="st-prog">52</b><span>Program SE INSKEN</span></div>
+    </div>
+  </div>
+  <div class="preview" aria-hidden="true">
+    <div class="ph"><b>Semakan anda</b><span>Contoh</span></div>
+    <div class="pstep"><span class="d">1</span><div>Semak kelayakan<small>Pendaftaran, tempoh operasi, misi, kewangan</small></div></div>
+    <div class="pstep"><span class="d">3</span><div>Muat naik dokumen<small>Sijil, tujuan penubuhan, akaun pengurusan</small></div></div>
+    <div class="pstep"><span class="d">&#10003;</span><div>Dapat keputusan<small>Kelayakan dan dokumen</small></div></div>
+    <div class="pres"><div>Kelayakan<b>Layak SE.B</b></div><div>Dokumen<b>3 / 3 diterima</b></div></div>
+    <div class="float">&#10003; Tidak perlu log masuk untuk semak</div>
+  </div>
+</div></section>
+
+<section class="band grey" id="cara"><div class="wrap">
+  <span class="kicker">Cara ia berfungsi</span>
+  <h2 class="sec-h">Dari semakan ke penarafan</h2>
+  <p class="sec-sub">Penarafan Perusahaan Sosial mengesahkan status organisasi anda supaya mudah mendapat sokongan dan peluang untuk berkembang.</p>
+  <div class="how">
+    <div><b>Semak kelayakan</b><p>Jawab soalan ringkas dan muat naik 3 dokumen.</p></div>
+    <div><b>Lihat 2 keputusan</b><p>Tahap yang layak dan status dokumen.</p></div>
+    <div><b>Log masuk dan mohon</b><p>Borang diisi dari semakan anda.</p></div>
+    <div><b>Disemak INSKEN</b><p>Pegawai menyaring dan mengesahkan permohonan.</p></div>
+  </div>
+</div></section>
+
+<section class="band" id="semak"><div class="wrap">
+  <span class="kicker">Semakan</span><h2 class="sec-h">Semak Kelayakan</h2>
+  <p class="sec-sub">Isi semakan kelayakan dan muat naik 3 dokumen. Anda akan dapat 2 keputusan: kelayakan dan dokumen. Tidak perlu log masuk.</p>
+  <div id="semak-err" class="note err wide" role="alert" hidden></div>
+  <form id="f-semak" novalidate>
+    <div class="grid2">
+      <div class="card">
+        <div class="blockh"><h3>Semak kelayakan<small>Semua ruangan wajib diisi</small></h3></div>
+        <div id="semak-fields" class="form"></div>
+      </div>
+      <div class="card">
+        <div class="blockh p"><h3>Dokumen<small id="semak-doc-sub">PDF, JPG atau PNG</small></h3></div>
+        <p class="hint tight">Gunakan dokumen contoh sahaja. Jangan muat naik dokumen sebenar.</p>
+        <div id="semak-slots"></div>
+        <p class="hint" id="hint-contoh" hidden>Tiada dokumen? Muat turun di <a href="/contoh.html" id="link-contoh">Dokumen Contoh</a>.</p>
+      </div>
+    </div>
+    <div class="center mt26"><button class="btn leaf" type="submit" id="btn-semak">Semak</button></div>
+  </form>
+
+  <div id="hasil" class="hasil" hidden>
+    <h3 class="sec-h sm" tabindex="-1" id="hasil-h">Keputusan</h3>
+    <div class="grid2" id="hasil-kad"></div>
+    <div class="btn-row mt24">
+      <a class="btn" id="btn-mohon" href="/login.html">Log masuk dan mohon</a>
+      <button type="button" class="btn line" id="btn-ulang">Ubah dan semak semula</button>
+    </div>
+  </div>
+</div></section>
+
+<section class="band grey" id="program"><div class="wrap">
+  <span class="kicker">Program</span><h2 class="sec-h">Senarai Program SE</h2>
+  <p class="sec-sub">Program keusahawanan sosial anjuran INSKEN. Organisasi yang ingin memohon SE.B digalakkan mengikuti Kursus Asas Keusahawanan Sosial.</p>
+  <div class="filters">
+    <div class="field"><label for="p-jenis">Jenis program</label>
+      <select id="p-jenis"><option value="">Semua jenis program</option></select></div>
+    <div class="field"><label for="p-cari">Cari program</label>
+      <input type="text" id="p-cari" placeholder="Cari lokasi atau nama program"></div>
+  </div>
+  <div id="p-err" class="note err wide" role="alert" hidden></div>
+  <div class="grid3" id="p-list"></div>
+  <div class="more"><button type="button" class="btn line" id="p-more">Lihat lagi</button></div>
+  <p class="updated" id="p-nota">Sumber: insken.gov.my. Tarikh ialah tarikh hebahan.</p>
+</div></section>
+
+<section class="band navy" id="tentang"><div class="wrap about">
+  <div>
+    <span class="kicker left">Tentang</span>
+    <h2 class="sec-h left">Apa itu perusahaan sosial?</h2>
+    <p class="lead">Entiti berdaftar di Malaysia, didorong oleh matlamat sosial, dengan model perniagaan yang berdaya maju untuk menangani cabaran sosial dan/atau alam sekitar.</p>
+    <div class="traits">
+      <div><span aria-hidden="true">&#127919;</span>Didorong oleh matlamat</div>
+      <div><span aria-hidden="true">&#128200;</span>Perniagaan berdaya maju</div>
+      <div><span aria-hidden="true">&#127793;</span>Menangani cabaran sosial atau alam sekitar</div>
+      <div><span aria-hidden="true">&#11088;</span>Mencapai impak positif</div>
+    </div>
+    <p class="warn-note">Organisasi MLM, sistem ejen atau dropship mungkin tidak menepati deskripsi perusahaan sosial.</p>
+  </div>
+  <div class="lists">
+    <details open><summary>Matlamat keusahawanan sosial</summary><ul id="l-matlamat"></ul></details>
+    <details><summary>Kumpulan sasar</summary><ul id="l-sasar"></ul></details>
+    <details><summary>Tahap penarafan</summary><ul id="l-tahap"></ul></details>
+  </div>
+</div></section>
 </main>
+<footer><div class="wrap">
+  <div><b>SEMy2030</b> · Penarafan Perusahaan Sosial<br>Institut Keusahawanan Negara (INSKEN)</div>
+  <div><a href="/contoh.html" id="foot-contoh" hidden>Dokumen Contoh</a> <a href="/login.html">Log Masuk Pemohon</a> · <a href="/admin-login.html">Log Masuk Admin</a></div>
+</div></footer>
 <script src="/assets/api.js"></script>
 <script src="/assets/auth.js"></script>
-<script src="/assets/pemohon.js"></script>
+<script src="/assets/form.js"></script>
+<script src="/assets/index.js"></script>
 </body>
 </html>

@@ -6,7 +6,7 @@ This file is the single source of truth for the three parts of the portal. If co
 
 A new portal for INSKEN's SEMy2030 social enterprise accreditation. One flow:
 
-1. Pemohon checks suitability (types key numbers). Result: sesuai or tidak, with a short reason.
+1. Pemohon checks suitability (types key numbers). Result: sesuai or tidak, the tier the numbers reach (name, validity, fee), and a short reason.
 2. Pemohon picks the documents, logs in or registers, confirms details, submits.
 3. Documents and the record are stored for the admin side.
 4. Staff screen the application: AI reads the documents, fixed code works out the tier, staff confirm.
@@ -54,6 +54,8 @@ Two extra profile fields, both `select`, both required: `negeri` (label `Negeri`
 | `applications/{id}/record.json` | The application record (below) |
 | `applications/{id}/docs/{slot}` | One uploaded document per slot. Slot ids come from `DOC_SLOTS`. |
 | `reports/{id}/laporan.pptx`, `reports/{id}/laporan.pdf` | Generated report |
+| `akaun/org/{JENIS}/{NO}.json` | `{ "email", "sub", "at" }`: the account behind an organisation number (section 6, Auth). `JENIS` and `NO` have every run of characters other than `A-Z a-z 0-9` replaced by `_`. Never deleted by `reset-test`. |
+| `akaun/sub/{sub}.json` | `{ "jenis", "no" }`: the organisation of a Cognito user who registered by number |
 | `config/budget.json` | `{ "jumlahBajet": number, "updatedAt": iso, "updatedBy": email }` |
 | `quick/applications/applications.csv`, `quick/budget/budget.csv` | Flat tables for Quick (section 9), one folder per table |
 
@@ -66,7 +68,7 @@ Record:
   "id": "A-20261217-8F3K2Q",
   "status": "DRAF | DIHANTAR | SARINGAN_BERJALAN | DISARING | DISAHKAN",
   "createdAt": "iso", "updatedAt": "iso", "submittedAt": "iso or null",
-  "pemohon": { "sub": "cognito sub", "email": "a@b.c" },
+  "pemohon": { "sub": "cognito sub", "email": "a@b.c", "jenis": "SSM (only when registered by number)", "no": "202001012345" },
   "profil": { "...PROFILE_FIELDS keys": "...", "negeri": "Selangor", "bidang": "Peruncitan" },
   "kewangan": { "...FINANCIAL_FIELDS keys": "..." },
   "semakanKendiri": { "sesuai": true, "sebab": "..." },
@@ -103,7 +105,7 @@ Record:
 
 ## 6. API
 
-Base path `/api`. JSON in and out. Errors: `{ "error": "mesej dalam BM" }` with status 400, 401, 403, 404, 409, 500 or 503. API Gateway HTTP API, payload format 2.0, one Lambda for every route.
+Base path `/api`. JSON in and out. Errors: `{ "error": "mesej dalam BM" }` with status 400, 401, 403, 404, 409, 429, 500 or 503. Some errors add a machine `code` (only `UserNotConfirmed` today). API Gateway HTTP API, payload format 2.0, one Lambda for every route.
 
 Auth: Cognito ID token in `Authorization: Bearer <idToken>`. API Gateway validates it. Claims arrive at `event.requestContext.authorizer.jwt.claims` with `sub`, `email` and `cognito:groups`. HTTP API passes the groups claim as a string such as `"[staf]"` or `"[staf admin]"`. Parse that form and a real array. Staff routes need the group `staf`, otherwise 403.
 
@@ -114,7 +116,8 @@ Auth: Cognito ID token in `Authorization: Bearer <idToken>`. API Gateway validat
 ```json
 {
   "region": "ap-southeast-2", "userPoolId": "...", "userPoolClientId": "...",
-  "tiers": [ { "id": "aspiring", "ringkas": "Aspiring SE", "nama": "..." } ],
+  "tiers": [ { "id": "aspiring", "ringkas": "Aspiring SE", "nama": "...", "sah": "1 tahun", "yuran": "Percuma" } ],
+  "badanLogin": ["SSM", "SKM", "ROS", "PBT", "Pesuruhjaya Sukan"],
   "docSlots": [ { "id": "sijil", "label": "...", "wajib": true } ],
   "profileFields": [ { "key": "nama", "label": "...", "type": "text | select | date | textarea | multi", "options": [] } ],
   "financialFields": [ { "key": "jumlahHasil", "label": "...", "type": "text | select | money | pct | bool", "options": [], "koperasiSahaja": false } ],
@@ -130,12 +133,23 @@ Auth: Cognito ID token in `Authorization: Bearer <idToken>`. API Gateway validat
 `POST /api/check`, body `{ "profil": {}, "kewangan": {} }` (only the `checkFields` keys are needed)
 
 ```json
-{ "sesuai": true, "sebab": "2 to 3 short BM sentences",
+{ "sesuai": true,
+  "tahap": { "id": "seb", "ringkas": "SE.B", "nama": "...", "sah": "3 tahun", "yuran": "..." },
+  "semua": [ { "id": "aspiring", "ringkas": "Aspiring SE", "layak": true }, { "id": "seb", "ringkas": "SE.B", "layak": true }, { "id": "seac", "ringkas": "SE.Ac", "layak": false } ],
+  "sebab": "2 to 3 short BM sentences",
   "kriteria": [ { "id": "U1", "label": "...", "status": "LULUS | GAGAL | T/B | TIADA DATA" } ],
   "bendera": [ { "tahap": "amaran | info", "teks": "..." } ] }
 ```
 
-`sesuai` is true when `scoreCriteria` returns a `tahapLayak`. `kriteria` is the counted rows of the lowest tier (Aspiring SE). The tier name is never sent to the pemohon. `sebab` is written by Bedrock from the result, with a fixed-text fallback if Bedrock fails. The result never depends on Bedrock.
+`sesuai` is true when `scoreCriteria` returns a `tahapLayak`; `tahap` is that tier (null otherwise), with `sah` and `yuran` from the rules file. `kriteria` is the counted rows of that tier, or of the lowest tier (Aspiring SE) when none is reached. The tier is shown to the pemohon (owner decision, 2026-12-17); it is a guide only, the final category is the staff decision. `sebab` is written by Bedrock from the result, with a fixed-text fallback if Bedrock fails. The result never depends on Bedrock.
+
+### Auth by organisation number (public)
+
+The user pool keeps the email as the user name. A pemohon can also register and log in with the organisation's registration body and number; the API maps that to the email (section 5, `akaun/`). Email login, confirm code, resend and forgot password stay in the browser (section 10).
+
+`POST /api/auth/daftar`, body `{ "jenis": "SSM", "no": "2020-0101 2345", "email": "a@b.c", "password": "..." }`. `jenis` must be one of `badanLogin`. `no` is upper-cased with spaces and `-` removed, then must match `[A-Z0-9./]{3,30}`. Calls Cognito `SignUp`, then writes the mapping with a conditional put. Returns 201 `{ "email": "a@b.c", "perluSah": true }`; the browser then asks for the code (`ConfirmSignUp`). 409 if the organisation or the email is already registered.
+
+`POST /api/auth/masuk`, body `{ "jenis", "no", "password" }`. Calls Cognito `InitiateAuth` (`USER_PASSWORD_AUTH`) with the mapped email. Returns `{ "idToken", "refreshToken", "email" }`. An unknown number and a wrong password give the same 401. An unconfirmed account gives 403 with `code: "UserNotConfirmed"`. The email is returned only after the right password. Request bodies of these routes are never logged. Both routes have their own API Gateway throttling.
 
 ### Signed in (any user)
 
@@ -145,7 +159,7 @@ Returns 201: `{ "id": "A-...", "uploads": [ { "slot": "sijil", "url": "https://.
 
 `POST /api/applications/{id}/submit` (owner only). Checks that each declared document exists in S3. Sets status `DIHANTAR`. Returns `{ "id": "...", "status": "DIHANTAR" }`. 409 if a document is missing.
 
-`GET /api/applications/mine` returns `{ "items": [ { "id": "...", "status": "...", "statusLabel": "Draf | Dihantar | Dalam semakan | Selesai disemak", "nama": "...", "createdAt": "iso", "submittedAt": "iso" } ] }`. The pemohon never sees the tier, score or amount.
+`GET /api/applications/mine` returns `{ "items": [ { "id": "...", "status": "...", "statusLabel": "Draf | Dihantar | Dalam semakan | Selesai disemak", "nama": "...", "createdAt": "iso", "submittedAt": "iso" } ] }`. The list never shows the screening tier, score or amount.
 
 ### Staff (group `staf`)
 
@@ -218,16 +232,19 @@ Flat files, served from the site root:
 
 | File | Who | What |
 |---|---|---|
-| `/index.html` | Pemohon | The whole pemohon flow in one page, so picked files stay in memory |
-| `/program.html` | Public | Senarai Program SE, from `/data/program.json` |
-| `/staf.html` | Staff | Login, list, application detail, bajet, dashboard |
+| `/index.html` | Public | Landing page: Semak Kelayakan (`/api/check`), Senarai Program SE (from `/data/program.json`, 52 INSKEN programmes taken from insken.gov.my on 2026-12-17), about SEMy |
+| `/login.html` | Pemohon | Log in or register by organisation number (`/api/auth/*`) or by email (Cognito), confirm code, forgot password |
+| `/pemohon.html` | Pemohon | 3-page application (organisation, finance, documents), submit, Permohonan Saya. Picked files stay in memory on this page. Self-check values carry over from the landing page in `sessionStorage` key `semy_semak`. |
+| `/contoh.html` | Public (test only) | Dokumen Contoh, from `/samples/index.json` |
+| `/admin-login.html`, `/admin.html` | Staff | Login; Permohonan (list, filters, detail drawer: documents, screening, scorecard, decision, report), Bajet, Dashboard |
+| `/staf.html` | | Old address; redirects to `/admin-login.html` |
 | `/assets/*` | | CSS and JS |
 
-Cognito is called straight from the browser with `fetch` (no library): `POST https://cognito-idp.<region>.amazonaws.com/` with headers `Content-Type: application/x-amz-json-1.1` and `X-Amz-Target: AWSCognitoIdentityProviderService.<Action>`. Actions: `SignUp`, `ConfirmSignUp`, `ResendConfirmationCode`, `InitiateAuth` (`USER_PASSWORD_AUTH`, and `REFRESH_TOKEN_AUTH`), `ForgotPassword`, `ConfirmForgotPassword`. The user name is the email. Tokens live in `sessionStorage`. Region and client id come from `GET /api/config`.
+Cognito is called straight from the browser with `fetch` (no library): `POST https://cognito-idp.<region>.amazonaws.com/` with headers `Content-Type: application/x-amz-json-1.1` and `X-Amz-Target: AWSCognitoIdentityProviderService.<Action>`. Actions: `SignUp`, `ConfirmSignUp`, `ResendConfirmationCode`, `InitiateAuth` (`USER_PASSWORD_AUTH`, and `REFRESH_TOKEN_AUTH`), `ForgotPassword`, `ConfirmForgotPassword`. The user name is the email. Tokens live in `sessionStorage`. Region and client id come from `GET /api/config`. Log-in by organisation number goes through `/api/auth/*` (section 6) and stores the returned tokens the same way.
 
 ## 11. Local development
 
-`portal/api/local.mjs` (API worker) runs the real handler on `http://127.0.0.1:8787` with a file-based store instead of S3, fake Bedrock, fake Quick, and serves `portal/web` as static files. In local mode `/api/config` returns `"local": true`. In local mode the web pages skip Cognito: the login form accepts any email and sends `Authorization: Bearer local:<email>` (pemohon) or `Bearer local-staf:<email>` (staff). The local server turns that into claims.
+`portal/api/local.mjs` (API worker) runs the real handler on `http://127.0.0.1:8787` with a file-based store instead of S3, fake Bedrock, fake Quick, and serves `portal/web` as static files. In local mode `/api/config` returns `"local": true`. In local mode the web pages skip Cognito: the email login form accepts any email and sends `Authorization: Bearer local:<email>` (pemohon) or `Bearer local-staf:<email>` (staff). The local server turns that into claims. `/api/auth/*` uses a fake Cognito held in memory; after a restart an organisation number already on disk logs in with any password, like the local email login.
 
 ## 12. Environments
 
