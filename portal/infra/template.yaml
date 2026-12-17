@@ -112,6 +112,13 @@ Resources:
             Status: Enabled
             AbortIncompleteMultipartUpload:
               DaysAfterInitiation: 1
+          # Athena writes the dashboard's query results here (see quick.yaml). They are throwaway.
+          - Id: expire-athena-results
+            Status: Enabled
+            Prefix: athena-results/
+            ExpirationInDays: 7
+            NoncurrentVersionExpiration:
+              NoncurrentDays: 1
       Tags:
         - Key: Project
           Value: semy-portal-poc

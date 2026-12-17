@@ -1,0 +1,517 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >-
+  SEMy Portal POC dashboard. Amazon Quick reads the portal's two CSV tables live through Athena
+  (direct query, no SPICE refresh). Query results go to the data bucket under athena-results/.
+  All resources are new and named semy-portal-poc.
+
+Parameters:
+  DataBucketName:
+    Type: String
+    Description: The portal's data bucket (output DataBucketName of stack semy-portal-poc).
+  StaffGroupName:
+    Type: String
+    Default: semy-portal-staf
+    Description: Quick group that may view the dashboard. deploy.ps1 creates it before this stack.
+  OwnerUserArn:
+    Type: String
+    Default: arn:aws:quicksight:ap-southeast-2:141287515082:user/default/AWSReservedSSO_AWSAdministratorAccess_176fbeced4c583e6/kuskop@pepperlabs.my
+    Description: Quick user who may edit the data source, datasets and dashboard.
+
+Resources:
+  # ---------------------------------------------------------------- Athena
+  AthenaWorkGroup:
+    Type: AWS::Athena::WorkGroup
+    Properties:
+      Name: semy-portal-poc
+      Description: Queries from the SEMy Portal POC dashboard
+      State: ENABLED
+      RecursiveDeleteOption: true
+      WorkGroupConfiguration:
+        EnforceWorkGroupConfiguration: true
+        PublishCloudWatchMetricsEnabled: false
+        # The tables are a few kilobytes. This cap stops a runaway query from costing money.
+        BytesScannedCutoffPerQuery: 104857600
+        ResultConfiguration:
+          OutputLocation: !Sub s3://${DataBucketName}/athena-results/
+          EncryptionConfiguration:
+            EncryptionOption: SSE_S3
+      Tags:
+        - Key: Project
+          Value: semy-portal-poc
+
+  # ---------------------------------------------------------------- Glue tables over the CSV files
+  GlueDatabase:
+    Type: AWS::Glue::Database
+    Properties:
+      CatalogId: !Ref AWS::AccountId
+      DatabaseInput:
+        Name: semy_portal_poc
+        Description: SEMy Portal POC flat tables for the dashboard
+
+  ApplicationsTable:
+    Type: AWS::Glue::Table
+    Properties:
+      CatalogId: !Ref AWS::AccountId
+      DatabaseName: !Ref GlueDatabase
+      TableInput:
+        Name: applications
+        TableType: EXTERNAL_TABLE
+        Parameters:
+          classification: csv
+          skip.header.line.count: '1'
+        StorageDescriptor:
+          Location: !Sub s3://${DataBucketName}/quick/applications/
+          InputFormat: org.apache.hadoop.mapred.TextInputFormat
+          OutputFormat: org.apache.hadoop.hive.ql.io.HiveIgnoreKeyTextOutputFormat
+          SerdeInfo:
+            SerializationLibrary: org.apache.hadoop.hive.serde2.OpenCSVSerde
+            Parameters:
+              separatorChar: ','
+              quoteChar: '"'
+          Columns:
+            - {Name: id, Type: string}
+            - {Name: tarikh_mohon, Type: string}
+            - {Name: status, Type: string}
+            - {Name: disemak, Type: string}
+            - {Name: nama, Type: string}
+            - {Name: negeri, Type: string}
+            - {Name: bidang, Type: string}
+            - {Name: badan_pendaftaran, Type: string}
+            - {Name: kategori, Type: string}
+            - {Name: skor, Type: string}
+            - {Name: jumlah_disalurkan, Type: string}
+            - {Name: bilangan, Type: string}
+
+  BudgetTable:
+    Type: AWS::Glue::Table
+    Properties:
+      CatalogId: !Ref AWS::AccountId
+      DatabaseName: !Ref GlueDatabase
+      TableInput:
+        Name: budget
+        TableType: EXTERNAL_TABLE
+        Parameters:
+          classification: csv
+          skip.header.line.count: '1'
+        StorageDescriptor:
+          Location: !Sub s3://${DataBucketName}/quick/budget/
+          InputFormat: org.apache.hadoop.mapred.TextInputFormat
+          OutputFormat: org.apache.hadoop.hive.ql.io.HiveIgnoreKeyTextOutputFormat
+          SerdeInfo:
+            SerializationLibrary: org.apache.hadoop.hive.serde2.OpenCSVSerde
+            Parameters:
+              separatorChar: ','
+              quoteChar: '"'
+          Columns:
+            - {Name: jumlah_bajet, Type: string}
+            - {Name: jumlah_disalurkan, Type: string}
+            - {Name: baki, Type: string}
+            - {Name: dikemaskini, Type: string}
+
+  # ---------------------------------------------------------------- Role Quick uses for this data source only
+  # Set as RoleArn on the data source, so the account's existing Quick service role is not changed.
+  QuickDataRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: semy-portal-poc-quick-data
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: quicksight.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: athena-over-portal-tables
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Sid: RunQueriesInOwnWorkGroup
+                Effect: Allow
+                Action:
+                  - athena:StartQueryExecution
+                  - athena:StopQueryExecution
+                  - athena:GetQueryExecution
+                  - athena:GetQueryResults
+                  - athena:GetQueryResultsStream
+                  - athena:BatchGetQueryExecution
+                  - athena:ListQueryExecutions
+                  - athena:GetWorkGroup
+                Resource: !Sub arn:aws:athena:${AWS::Region}:${AWS::AccountId}:workgroup/semy-portal-poc
+              - Sid: BrowseCatalog
+                Effect: Allow
+                Action:
+                  - athena:ListDataCatalogs
+                  - athena:GetDataCatalog
+                  - athena:ListDatabases
+                  - athena:GetDatabase
+                  - athena:ListTableMetadata
+                  - athena:GetTableMetadata
+                  - athena:ListWorkGroups
+                Resource: '*'
+              - Sid: ReadOwnGlueTables
+                Effect: Allow
+                Action:
+                  - glue:GetDatabase
+                  - glue:GetDatabases
+                  - glue:GetTable
+                  - glue:GetTables
+                  - glue:GetPartition
+                  - glue:GetPartitions
+                Resource:
+                  - !Sub arn:aws:glue:${AWS::Region}:${AWS::AccountId}:catalog
+                  - !Sub arn:aws:glue:${AWS::Region}:${AWS::AccountId}:database/semy_portal_poc
+                  - !Sub arn:aws:glue:${AWS::Region}:${AWS::AccountId}:table/semy_portal_poc/*
+              - Sid: ReadPortalTables
+                Effect: Allow
+                Action: s3:GetObject
+                Resource: !Sub arn:aws:s3:::${DataBucketName}/quick/*
+              - Sid: ListPortalTables
+                Effect: Allow
+                Action: [s3:ListBucket, s3:GetBucketLocation, s3:ListBucketMultipartUploads]
+                Resource: !Sub arn:aws:s3:::${DataBucketName}
+              - Sid: QueryResults
+                Effect: Allow
+                Action: [s3:GetObject, s3:PutObject, s3:AbortMultipartUpload, s3:ListMultipartUploadParts]
+                Resource: !Sub arn:aws:s3:::${DataBucketName}/athena-results/*
+      Tags:
+        - Key: Project
+          Value: semy-portal-poc
+
+  # ---------------------------------------------------------------- Quick
+  QuickDataSource:
+    Type: AWS::QuickSight::DataSource
+    DependsOn: [ApplicationsTable, BudgetTable]
+    Properties:
+      AwsAccountId: !Ref AWS::AccountId
+      DataSourceId: semy-portal-poc-athena
+      Name: SEMy Portal POC (Athena)
+      Type: ATHENA
+      DataSourceParameters:
+        AthenaParameters:
+          WorkGroup: !Ref AthenaWorkGroup
+          RoleArn: !GetAtt QuickDataRole.Arn
+      SslProperties:
+        DisableSsl: false
+      Permissions:
+        - Principal: !Ref OwnerUserArn
+          Actions:
+            - quicksight:DescribeDataSource
+            - quicksight:DescribeDataSourcePermissions
+            - quicksight:PassDataSource
+            - quicksight:UpdateDataSource
+            - quicksight:DeleteDataSource
+            - quicksight:UpdateDataSourcePermissions
+      Tags:
+        - Key: Project
+          Value: semy-portal-poc
+
+  ApplicationsDataSet:
+    Type: AWS::QuickSight::DataSet
+    Properties:
+      AwsAccountId: !Ref AWS::AccountId
+      DataSetId: semy-portal-poc-applications
+      Name: SEMy Portal POC - Permohonan
+      ImportMode: DIRECT_QUERY
+      PhysicalTableMap:
+        permohonan:
+          CustomSql:
+            DataSourceArn: !GetAtt QuickDataSource.Arn
+            Name: permohonan
+            SqlQuery: >-
+              SELECT id,
+              TRY(date_parse(tarikh_mohon, '%Y-%m-%d')) AS tarikh_mohon,
+              status,
+              TRY_CAST(disemak AS integer) AS disemak,
+              nama, negeri, bidang, badan_pendaftaran, kategori,
+              TRY_CAST(NULLIF(skor, '') AS double) AS skor,
+              COALESCE(TRY_CAST(jumlah_disalurkan AS double), 0) AS jumlah_disalurkan,
+              TRY_CAST(bilangan AS integer) AS bilangan
+              FROM semy_portal_poc.applications
+            Columns:
+              - {Name: id, Type: STRING}
+              - {Name: tarikh_mohon, Type: DATETIME}
+              - {Name: status, Type: STRING}
+              - {Name: disemak, Type: INTEGER}
+              - {Name: nama, Type: STRING}
+              - {Name: negeri, Type: STRING}
+              - {Name: bidang, Type: STRING}
+              - {Name: badan_pendaftaran, Type: STRING}
+              - {Name: kategori, Type: STRING}
+              - {Name: skor, Type: DECIMAL}
+              - {Name: jumlah_disalurkan, Type: DECIMAL}
+              - {Name: bilangan, Type: INTEGER}
+      LogicalTableMap:
+        permohonan:
+          Alias: permohonan
+          Source:
+            PhysicalTableId: permohonan
+      Permissions:
+        - Principal: !Ref OwnerUserArn
+          Actions:
+            - quicksight:DescribeDataSet
+            - quicksight:DescribeDataSetPermissions
+            - quicksight:PassDataSet
+            - quicksight:DescribeIngestion
+            - quicksight:ListIngestions
+            - quicksight:UpdateDataSet
+            - quicksight:DeleteDataSet
+            - quicksight:CreateIngestion
+            - quicksight:CancelIngestion
+            - quicksight:UpdateDataSetPermissions
+      Tags:
+        - Key: Project
+          Value: semy-portal-poc
+
+  BudgetDataSet:
+    Type: AWS::QuickSight::DataSet
+    Properties:
+      AwsAccountId: !Ref AWS::AccountId
+      DataSetId: semy-portal-poc-budget
+      Name: SEMy Portal POC - Bajet
+      ImportMode: DIRECT_QUERY
+      PhysicalTableMap:
+        bajet:
+          CustomSql:
+            DataSourceArn: !GetAtt QuickDataSource.Arn
+            Name: bajet
+            SqlQuery: >-
+              SELECT COALESCE(TRY_CAST(jumlah_bajet AS double), 0) AS jumlah_bajet,
+              COALESCE(TRY_CAST(jumlah_disalurkan AS double), 0) AS jumlah_disalurkan,
+              COALESCE(TRY_CAST(baki AS double), 0) AS baki,
+              dikemaskini
+              FROM semy_portal_poc.budget
+            Columns:
+              - {Name: jumlah_bajet, Type: DECIMAL}
+              - {Name: jumlah_disalurkan, Type: DECIMAL}
+              - {Name: baki, Type: DECIMAL}
+              - {Name: dikemaskini, Type: STRING}
+      LogicalTableMap:
+        bajet:
+          Alias: bajet
+          Source:
+            PhysicalTableId: bajet
+      Permissions:
+        - Principal: !Ref OwnerUserArn
+          Actions:
+            - quicksight:DescribeDataSet
+            - quicksight:DescribeDataSetPermissions
+            - quicksight:PassDataSet
+            - quicksight:DescribeIngestion
+            - quicksight:ListIngestions
+            - quicksight:UpdateDataSet
+            - quicksight:DeleteDataSet
+            - quicksight:CreateIngestion
+            - quicksight:CancelIngestion
+            - quicksight:UpdateDataSetPermissions
+      Tags:
+        - Key: Project
+          Value: semy-portal-poc
+
+  Dashboard:
+    Type: AWS::QuickSight::Dashboard
+    Properties:
+      AwsAccountId: !Ref AWS::AccountId
+      DashboardId: semy-portal-poc-dashboard
+      Name: SEMy Portal POC - Dashboard Dalaman
+      DashboardPublishOptions:
+        AdHocFilteringOption:
+          AvailabilityStatus: DISABLED
+        ExportToCSVOption:
+          AvailabilityStatus: ENABLED
+        SheetControlsOption:
+          VisibilityState: COLLAPSED
+      Permissions:
+        - Principal: !Sub arn:aws:quicksight:${AWS::Region}:${AWS::AccountId}:group/default/${StaffGroupName}
+          Actions:
+            - quicksight:DescribeDashboard
+            - quicksight:ListDashboardVersions
+            - quicksight:QueryDashboard
+        - Principal: !Ref OwnerUserArn
+          Actions:
+            - quicksight:DescribeDashboard
+            - quicksight:ListDashboardVersions
+            - quicksight:QueryDashboard
+            - quicksight:UpdateDashboard
+            - quicksight:DeleteDashboard
+            - quicksight:DescribeDashboardPermissions
+            - quicksight:UpdateDashboardPermissions
+            - quicksight:UpdateDashboardPublishedVersion
+      Tags:
+        - Key: Project
+          Value: semy-portal-poc
+      Definition:
+        DataSetIdentifierDeclarations:
+          - Identifier: permohonan
+            DataSetArn: !GetAtt ApplicationsDataSet.Arn
+          - Identifier: bajet
+            DataSetArn: !GetAtt BudgetDataSet.Arn
+        Sheets:
+          - SheetId: ringkasan
+            Name: Ringkasan
+            ContentType: INTERACTIVE
+            Visuals:
+              - KPIVisual:
+                  VisualId: kpi-pemohon
+                  Title: {Visibility: VISIBLE, FormatText: {PlainText: Jumlah pemohon}}
+                  Subtitle: {Visibility: HIDDEN}
+                  ChartConfiguration:
+                    FieldWells:
+                      Values:
+                        - CategoricalMeasureField:
+                            FieldId: kpi-pemohon-v
+                            Column: {DataSetIdentifier: permohonan, ColumnName: id}
+                            AggregationFunction: DISTINCT_COUNT
+              - KPIVisual:
+                  VisualId: kpi-disemak
+                  Title: {Visibility: VISIBLE, FormatText: {PlainText: Permohonan disemak}}
+                  Subtitle: {Visibility: HIDDEN}
+                  ChartConfiguration:
+                    FieldWells:
+                      Values:
+                        - NumericalMeasureField:
+                            FieldId: kpi-disemak-v
+                            Column: {DataSetIdentifier: permohonan, ColumnName: disemak}
+                            AggregationFunction: {SimpleNumericalAggregation: SUM}
+              - KPIVisual:
+                  VisualId: kpi-bajet
+                  Title: {Visibility: VISIBLE, FormatText: {PlainText: Bajet (RM)}}
+                  Subtitle: {Visibility: HIDDEN}
+                  ChartConfiguration:
+                    FieldWells:
+                      Values:
+                        - NumericalMeasureField:
+                            FieldId: kpi-bajet-v
+                            Column: {DataSetIdentifier: bajet, ColumnName: jumlah_bajet}
+                            AggregationFunction: {SimpleNumericalAggregation: SUM}
+              - KPIVisual:
+                  VisualId: kpi-disalurkan
+                  Title: {Visibility: VISIBLE, FormatText: {PlainText: Telah disalurkan (RM)}}
+                  Subtitle: {Visibility: HIDDEN}
+                  ChartConfiguration:
+                    FieldWells:
+                      Values:
+                        - NumericalMeasureField:
+                            FieldId: kpi-disalurkan-v
+                            Column: {DataSetIdentifier: bajet, ColumnName: jumlah_disalurkan}
+                            AggregationFunction: {SimpleNumericalAggregation: SUM}
+              - KPIVisual:
+                  VisualId: kpi-baki
+                  Title: {Visibility: VISIBLE, FormatText: {PlainText: Baki (RM)}}
+                  Subtitle: {Visibility: HIDDEN}
+                  ChartConfiguration:
+                    FieldWells:
+                      Values:
+                        - NumericalMeasureField:
+                            FieldId: kpi-baki-v
+                            Column: {DataSetIdentifier: bajet, ColumnName: baki}
+                            AggregationFunction: {SimpleNumericalAggregation: SUM}
+              - BarChartVisual:
+                  VisualId: bar-kategori
+                  Title: {Visibility: VISIBLE, FormatText: {PlainText: Permohonan mengikut kategori}}
+                  Subtitle: {Visibility: HIDDEN}
+                  ChartConfiguration:
+                    Orientation: HORIZONTAL
+                    BarsArrangement: CLUSTERED
+                    DataLabels: {Visibility: VISIBLE}
+                    FieldWells:
+                      BarChartAggregatedFieldWells:
+                        Category:
+                          - CategoricalDimensionField:
+                              FieldId: bar-kategori-c
+                              Column: {DataSetIdentifier: permohonan, ColumnName: kategori}
+                        Values:
+                          - NumericalMeasureField:
+                              FieldId: bar-kategori-v
+                              Column: {DataSetIdentifier: permohonan, ColumnName: bilangan}
+                              AggregationFunction: {SimpleNumericalAggregation: SUM}
+                    SortConfiguration:
+                      CategorySort:
+                        - FieldSort: {FieldId: bar-kategori-v, Direction: DESC}
+              - BarChartVisual:
+                  VisualId: bar-negeri
+                  Title: {Visibility: VISIBLE, FormatText: {PlainText: Demografi - negeri}}
+                  Subtitle: {Visibility: HIDDEN}
+                  ChartConfiguration:
+                    Orientation: HORIZONTAL
+                    BarsArrangement: CLUSTERED
+                    DataLabels: {Visibility: VISIBLE}
+                    FieldWells:
+                      BarChartAggregatedFieldWells:
+                        Category:
+                          - CategoricalDimensionField:
+                              FieldId: bar-negeri-c
+                              Column: {DataSetIdentifier: permohonan, ColumnName: negeri}
+                        Values:
+                          - NumericalMeasureField:
+                              FieldId: bar-negeri-v
+                              Column: {DataSetIdentifier: permohonan, ColumnName: bilangan}
+                              AggregationFunction: {SimpleNumericalAggregation: SUM}
+                    SortConfiguration:
+                      CategorySort:
+                        - FieldSort: {FieldId: bar-negeri-v, Direction: DESC}
+              - BarChartVisual:
+                  VisualId: bar-bidang
+                  Title: {Visibility: VISIBLE, FormatText: {PlainText: Demografi - bidang perniagaan}}
+                  Subtitle: {Visibility: HIDDEN}
+                  ChartConfiguration:
+                    Orientation: HORIZONTAL
+                    BarsArrangement: CLUSTERED
+                    DataLabels: {Visibility: VISIBLE}
+                    FieldWells:
+                      BarChartAggregatedFieldWells:
+                        Category:
+                          - CategoricalDimensionField:
+                              FieldId: bar-bidang-c
+                              Column: {DataSetIdentifier: permohonan, ColumnName: bidang}
+                        Values:
+                          - NumericalMeasureField:
+                              FieldId: bar-bidang-v
+                              Column: {DataSetIdentifier: permohonan, ColumnName: bilangan}
+                              AggregationFunction: {SimpleNumericalAggregation: SUM}
+                    SortConfiguration:
+                      CategorySort:
+                        - FieldSort: {FieldId: bar-bidang-v, Direction: DESC}
+              - TableVisual:
+                  VisualId: tbl-permohonan
+                  Title: {Visibility: VISIBLE, FormatText: {PlainText: Senarai permohonan}}
+                  Subtitle: {Visibility: HIDDEN}
+                  ChartConfiguration:
+                    FieldWells:
+                      TableUnaggregatedFieldWells:
+                        Values:
+                          - FieldId: tbl-id
+                            Column: {DataSetIdentifier: permohonan, ColumnName: id}
+                          - FieldId: tbl-nama
+                            Column: {DataSetIdentifier: permohonan, ColumnName: nama}
+                          - FieldId: tbl-negeri
+                            Column: {DataSetIdentifier: permohonan, ColumnName: negeri}
+                          - FieldId: tbl-bidang
+                            Column: {DataSetIdentifier: permohonan, ColumnName: bidang}
+                          - FieldId: tbl-status
+                            Column: {DataSetIdentifier: permohonan, ColumnName: status}
+                          - FieldId: tbl-kategori
+                            Column: {DataSetIdentifier: permohonan, ColumnName: kategori}
+                          - FieldId: tbl-disalurkan
+                            Column: {DataSetIdentifier: permohonan, ColumnName: jumlah_disalurkan}
+            Layouts:
+              - Configuration:
+                  GridLayout:
+                    Elements:
+                      - {ElementId: kpi-pemohon, ElementType: VISUAL, ColumnIndex: 0, ColumnSpan: 7, RowIndex: 0, RowSpan: 5}
+                      - {ElementId: kpi-disemak, ElementType: VISUAL, ColumnIndex: 7, ColumnSpan: 7, RowIndex: 0, RowSpan: 5}
+                      - {ElementId: kpi-bajet, ElementType: VISUAL, ColumnIndex: 14, ColumnSpan: 7, RowIndex: 0, RowSpan: 5}
+                      - {ElementId: kpi-disalurkan, ElementType: VISUAL, ColumnIndex: 21, ColumnSpan: 7, RowIndex: 0, RowSpan: 5}
+                      - {ElementId: kpi-baki, ElementType: VISUAL, ColumnIndex: 28, ColumnSpan: 8, RowIndex: 0, RowSpan: 5}
+                      - {ElementId: bar-kategori, ElementType: VISUAL, ColumnIndex: 0, ColumnSpan: 12, RowIndex: 5, RowSpan: 9}
+                      - {ElementId: bar-negeri, ElementType: VISUAL, ColumnIndex: 12, ColumnSpan: 12, RowIndex: 5, RowSpan: 9}
+                      - {ElementId: bar-bidang, ElementType: VISUAL, ColumnIndex: 24, ColumnSpan: 12, RowIndex: 5, RowSpan: 9}
+                      - {ElementId: tbl-permohonan, ElementType: VISUAL, ColumnIndex: 0, ColumnSpan: 36, RowIndex: 14, RowSpan: 10}
+
+Outputs:
+  DashboardId:
+    Value: semy-portal-poc-dashboard
+  DashboardArn:
+    Value: !GetAtt Dashboard.Arn
+  AthenaWorkGroup:
+    Value: !Ref AthenaWorkGroup

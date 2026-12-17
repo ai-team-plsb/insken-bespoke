@@ -98,12 +98,12 @@ try {
         $out = Invoke-Aws quicksight create-group --aws-account-id $Account --namespace default --group-name semy-portal-staf
         if ($script:AwsExit -ne 0) {
             if ($out -match 'ResourceExistsException|already exists') { Write-Host 'Quick group already exists.' }
-            else { Fail "Could not create the Quick group: $out" }
+            else { $quickFailed = $true; Write-Host "Could not create the Quick group: $out" -ForegroundColor Yellow }
         } else { Write-Host 'Quick group created.' }
         Clear-FailedStack "$Stack-quick"
         $out = Invoke-Aws cloudformation deploy --template-file quick.yaml --stack-name "$Stack-quick" --capabilities CAPABILITY_NAMED_IAM --no-fail-on-empty-changeset --parameter-overrides "DataBucketName=$($o['DataBucketName'])" StaffGroupName=semy-portal-staf --tags Project=semy-portal-poc
         Write-Host $out
-        if ($script:AwsExit -ne 0) { Show-StackFailures "$Stack-quick"; Fail 'The Quick dashboard deploy failed. Read the message above.' }
+        if ($script:AwsExit -ne 0) { Show-StackFailures "$Stack-quick"; $quickFailed = $true; Write-Host 'The dashboard step failed. The portal itself is live. The reason is saved in infra\.build\deploy-log.txt.' -ForegroundColor Yellow }
     } else {
         Write-Host 'No quick.yaml yet. The dashboard step is skipped.'
     }
@@ -115,4 +115,5 @@ finally {
 Say 'Step 9 of 9: done.'
 Write-Host ''
 Write-Host "Portal address: $url" -ForegroundColor Green
+if ($quickFailed) { Write-Host 'Dashboard: NOT ready (see the yellow message above).' -ForegroundColor Yellow }
 try { Stop-Transcript | Out-Null } catch { }
