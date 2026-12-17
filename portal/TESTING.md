@@ -9,7 +9,7 @@
 
 ## 2. Address and logins
 
-- The address is printed by `DEPLOY TEST.cmd` when it finishes. In this guide it is written `<alamat ujian>`.
+- The address is https://d390ghsfdv5g9h.cloudfront.net (deployed 17 Dec 2026). `DEPLOY TEST.cmd` prints it again each time it finishes. In this guide it is written `<alamat ujian>`.
 - The two shared logins are saved in `portal\infra\.build\test-logins.txt` on the computer that did the deploy. Ask that person, or open the file there.
 - Pemohon (applicant) login: `pemohon.ujian@example.com`
 - Staff login: `staf.ujian@example.com`
