@@ -1,1 +1,29 @@
-{"name":"semy-portal-api","version":"0.1.0","private":true,"type":"module","description":"SEMy Portal POC API (single Lambda)","scripts":{"test":"node --test","local":"node local.mjs"},"dependencies":{"@aws-sdk/s3-presigned-post":"^3.1192.0","@aws-sdk/s3-request-presigner":"^3.1192.0","pdfkit":"^0.21.0","pptxgenjs":"^4.0.1"},"devDependencies":{"@aws-sdk/client-bedrock-runtime":"^3.1192.0","@aws-sdk/client-lambda":"^3.1192.0","@aws-sdk/client-quicksight":"^3.1192.0","@aws-sdk/client-s3":"^3.1192.0"}}
+{
+  "name": "semy-portal-api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "SEMy Portal POC API (single Lambda)",
+  "scripts": {
+    "test": "node --test \"test/*.test.mjs\"",
+    "test:lambda": "node --no-experimental-detect-module --no-experimental-require-module --test \"test/*.test.mjs\"",
+    "test:e2e": "node test/e2e-local.mjs",
+    "local": "node local.mjs",
+    "samples": "node scripts/samples.mjs"
+  },
+  "dependencies": {
+    "@aws-sdk/s3-presigned-post": "^3.1192.0",
+    "@aws-sdk/s3-request-presigner": "^3.1192.0",
+    "pdfkit": "^0.21.0",
+    "pptxgenjs": "^4.0.1"
+  },
+  "devDependencies": {
+    "@aws-sdk/client-bedrock-runtime": "^3.1192.0",
+    "@aws-sdk/client-lambda": "^3.1192.0",
+    "@aws-sdk/client-quicksight": "^3.1192.0",
+    "@aws-sdk/client-s3": "^3.1192.0"
+  },
+  "overrides": {
+    "image-size": "^2.0.3"
+  }
+}

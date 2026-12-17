@@ -173,10 +173,10 @@
       box.appendChild(ul);
     }
     (r.bendera || []).forEach(function (b) {
-      box.appendChild(h('div', { class: 'alert ' + (b.tahap === 'amaran' ? 'alert--warn' : 'alert--info'), style: 'margin-top:12px' }, b.teks));
+      box.appendChild(h('div', { class: 'alert ' + (b.tahap === 'amaran' ? 'alert--warn' : 'alert--info') + ' mt12' }, b.teks));
     });
     if (!ok) {
-      box.appendChild(h('div', { class: 'alert alert--info', style: 'margin-top:16px' },
+      box.appendChild(h('div', { class: 'alert alert--info mt16' },
         'Anda belum boleh meneruskan permohonan. Ubah angka jika ada kesilapan, atau lihat ', h('a', { href: '/program.html' }, 'Senarai Program SE'), '.'));
     }
     $('r-next').hidden = !ok;
@@ -228,7 +228,7 @@
     function field(id, label, type, val, hint) {
       var input = h('input', { type: type, id: id, required: true, autocomplete: type === 'password' ? 'current-password' : type === 'email' ? 'email' : 'one-time-code' });
       if (val) input.value = val;
-      var wrap = h('div', { class: 'field', style: 'margin-bottom:14px' }, h('label', { for: id }, label), input);
+      var wrap = h('div', { class: 'field' }, h('label', { for: id }, label), input);
       if (hint) { wrap.appendChild(h('p', { class: 'hint', id: id + '-h' }, hint)); input.setAttribute('aria-describedby', id + '-h'); }
       return { wrap: wrap, input: input };
     }
@@ -302,7 +302,7 @@
         };
       }
       var btn = h('button', { type: 'submit', class: 'btn' }, btnLabel);
-      var row = h('div', { style: 'display:flex;gap:12px;flex-wrap:wrap;align-items:center' }, btn);
+      var row = h('div', { class: 'row' }, btn);
       if (mode === 'sah') {
         row.appendChild(h('button', { type: 'button', class: 'linkbtn', onclick: function () {
           setErr(msg, ''); auth.resend(email).then(function () { info.hidden = false; info.textContent = 'Kod baharu telah dihantar.'; }, function (e) { setErr(msg, e.message); });
@@ -379,7 +379,7 @@
         Object.keys(u.fields || {}).forEach(function (k) { fd.append(k, u.fields[k]); });
         fd.append('file', st.files[u.slot]);
         var r;
-        try { r = await fetch(u.url, { method: 'POST', body: fd }); } catch (e) { throw new Error('Muat naik gagal. Semak sambungan internet.'); }
+        try { r = await fetch(u.url, { method: 'POST', body: fd }); } catch (e) { throw new Error('Muat naik gagal. Semak sambungan internet.', { cause: e }); }
         if (!r.ok) throw new Error('Muat naik gagal (kod ' + r.status + ').');
         sub.done[u.slot] = true; mark(it, 'ok');
       }

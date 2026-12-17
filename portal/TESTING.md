@@ -1,0 +1,103 @@
+# Testing the SEMy Portal test site
+
+## 1. What this is
+
+- This is a test copy of the SEMy2030 portal. It is not the official site.
+- All data in it is made up. Do not upload real documents.
+- Every page shows this bar at the top: `PERSEKITARAN UJIAN - data rekaan sahaja. Jangan muat naik dokumen sebenar.`
+- You can break things. Use `RESET TEST DATA.cmd` to start over (section 7).
+
+## 2. Address and logins
+
+- The address is printed by `DEPLOY TEST.cmd` when it finishes. In this guide it is written `<alamat ujian>`.
+- The two shared logins are saved in `portal\infra\.build\test-logins.txt` on the computer that did the deploy. Ask that person, or open the file there.
+- Pemohon (applicant) login: `pemohon.ujian@example.com`
+- Staff login: `staf.ujian@example.com`
+- Never copy a password into an email, a chat or a screenshot.
+
+## 3. Pemohon flow
+
+Open `<alamat ujian>` in Chrome or Edge.
+
+1. Open the page `Dokumen Contoh` (link in the menu, or `<alamat ujian>/contoh.html`). Download the files of the set you want to try.
+2. Go back to the first page. Type the figures of that set in the suitability check. The page `Dokumen Contoh` lists the figures for each set. The same list is in `portal\samples\ANGKA.md`.
+3. Read the result: `sesuai` or `tidak`, with a short reason.
+4. Choose the documents. Use the five files of the same set (`sijil`, `tujuan`, `akaun_pengurusan`, `akaun_beraudit`, `laporan_impak`).
+5. Log in with the pemohon login, or register a new account with your own email and confirm it with the code sent to you.
+6. Check the details on the screen, then submit.
+7. Check that the application shows in your list with the status `Dihantar`.
+
+Which set gives which result (staff will see this after screening):
+
+| Set | Expected result |
+|---|---|
+| `kafe-harapan` | `SE.Ac` |
+| `koperasi-wanita-tani` | `SE.B`, and the keahlian criterion is counted |
+| `hijau-lestari` | `Aspiring SE`, with missing figures and a registration number that differs between the sijil and the accounts |
+
+Also try once: upload `imbasan/sijil-imbasan.png` (a picture of a sijil) in place of `sijil.pdf`.
+
+Check that the pemohon never sees a tier, a score or an amount.
+
+## 4. Staff flow
+
+1. Open `<alamat ujian>/staf.html` and log in with the staff login.
+2. Open the list. Pick an application with the status `DIHANTAR`.
+3. Screening: press the screening button. Wait. The page checks every 3 seconds. When it is done, the status is `DISARING`. Read the differences, the flags and the score card. Check them against the table in section 3.
+4. Decision: choose a category (`Aspiring SE`, `SE.B`, `SE.Ac` or `Tidak layak`), write a note, type the amount given, then confirm. The status becomes `DISAHKAN`.
+5. Report: press the report button. Download the PPTX and the PDF. Open both. Check that they match the application.
+6. Bajet: open the bajet section. Check the total, the amount given and the balance. Change the total, save, and check the balance changes.
+7. Dashboard: open the dashboard section (section 6 says what to look for).
+
+## 5. Seed data
+
+- The test site starts with 40 made-up applications. Their names start with `Contoh NN - `.
+- 8 are `DIHANTAR`, 10 are `DISARING` and 22 are `DISAHKAN`.
+- You can run a real screening on any `DIHANTAR` one.
+
+## 6. What to look for on the dashboard
+
+1. The dashboard opens inside the staff page and shows no error.
+2. It covers all 40 applications. Every negeri and every bidang shows at least once.
+3. The categories shown are `Aspiring SE`, `SE.B`, `SE.Ac`, `Tidak layak` and `Belum disaring`.
+4. The budget is RM 500,000. The amount given is the sum of the confirmed applications (RM 5,000 to RM 20,000 each).
+5. Confirm one more application. Reload the dashboard. The numbers must change by themselves, with no refresh button.
+
+If it says Quick is not ready (error 503), write that down (section 8).
+
+## 7. Start over
+
+1. Double-click `RESET TEST DATA.cmd` in the `portal` folder, on a computer that can deploy.
+2. Type `YES` when asked.
+3. Wait for it to say it is done. All applications go and the 40 made-up ones come back.
+
+## 8. Report a problem
+
+Write down:
+
+1. The time (date, hour and minute).
+2. Which login you used.
+3. The step (use the numbers in this guide).
+4. What you expected.
+5. What happened. Copy the message on screen word for word.
+6. A screenshot of the whole window. Hide any password first.
+
+Send it to the person who gave you this guide.
+
+## 9. For developers
+
+Run from the folder shown.
+
+| Folder | Command | What it does |
+|---|---|---|
+| `portal/api` | `npm test` | Unit and API tests |
+| `portal/api` | `npm run test:lambda` | Same tests with the Lambda Node.js 22 module settings |
+| `portal/api` | `npm run samples` | Rebuild `portal/samples/` |
+| `portal/api` | `npm run local` | Local server on 127.0.0.1:8787 (add `-- --seed` for seed data) |
+| `portal/api` | `node test/live.mjs` | Real handler against the `test` environment on AWS |
+| `portal/web` | `node test/browser.mjs` | Headless browser walk of both flows (`BROWSER_PATH` sets the browser) |
+| `portal` | `npm run lint` | ESLint over `api` and `web` |
+| `portal` | `DEPLOY.cmd`, `DEPLOY TEST.cmd` | Deploy `poc` or `test` |
+| `portal` | `RESET TEST DATA.cmd` | Reset the `test` data |
+
+GitHub runs the same checks on every change under `portal/` (`.github/workflows/portal-ci.yml`).

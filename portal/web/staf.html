@@ -16,6 +16,7 @@
     <a href="/index.html">Mohon</a>
     <a href="/index.html#saya">Permohonan Saya</a>
     <a href="/program.html">Senarai Program SE</a>
+    <a href="/contoh.html" id="nav-contoh" hidden>Dokumen Contoh</a>
     <a href="/staf.html" aria-current="page">Staf</a>
     <button type="button" id="nav-keluar" hidden>Log keluar</button>
   </nav>
@@ -29,8 +30,8 @@
     <div id="login-msg" class="alert alert--err" role="alert" hidden></div>
     <p class="alert alert--warn" id="local-note" hidden>Mod setempat: kata laluan tidak diperlukan.</p>
     <form id="login-form" class="narrow" novalidate>
-      <div class="field" style="margin-bottom:14px"><label for="st-email">E-mel</label><input type="email" id="st-email" autocomplete="email"></div>
-      <div class="field" style="margin-bottom:14px" id="pw-wrap"><label for="st-pw">Kata laluan</label><input type="password" id="st-pw" autocomplete="current-password"></div>
+      <div class="field"><label for="st-email">E-mel</label><input type="email" id="st-email" autocomplete="email"></div>
+      <div class="field" id="pw-wrap"><label for="st-pw">Kata laluan</label><input type="password" id="st-pw" autocomplete="current-password"></div>
       <button type="submit" class="btn" id="st-go">Log Masuk</button>
     </form>
   </section>
@@ -57,7 +58,7 @@
         </select>
       </div>
       <div class="tablewrap"><table>
-        <thead><tr><th scope="col">No.</th><th scope="col">Nama</th><th scope="col">Negeri</th><th scope="col">Bidang</th><th scope="col">Badan</th><th scope="col">Dihantar</th><th scope="col">Status</th><th scope="col">Kategori</th><th scope="col" class="num">Skor</th><th scope="col" class="num">Disalurkan</th><th scope="col"><span class="sr" style="position:absolute;left:-9999px">Tindakan</span></th></tr></thead>
+        <thead><tr><th scope="col">No.</th><th scope="col">Nama</th><th scope="col">Negeri</th><th scope="col">Bidang</th><th scope="col">Badan</th><th scope="col">Dihantar</th><th scope="col">Status</th><th scope="col">Kategori</th><th scope="col" class="num">Skor</th><th scope="col" class="num">Disalurkan</th><th scope="col"><span class="sr">Tindakan</span></th></tr></thead>
         <tbody id="rows"></tbody>
       </table></div>
       <p class="muted" id="rows-empty" hidden>Tiada permohonan.</p>
@@ -73,11 +74,11 @@
         <div class="fig"><span class="muted">Baki</span><b id="bj-baki">—</b></div>
       </div>
       <form id="bj-form" class="narrow" novalidate>
-        <div class="field" style="margin-bottom:14px"><label for="bj-in">Jumlah bajet (RM)</label>
+        <div class="field"><label for="bj-in">Jumlah bajet (RM)</label>
           <div class="affix"><span class="pre">RM</span><input type="number" id="bj-in" min="0" step="any" inputmode="decimal" aria-describedby="bj-err"></div>
           <p class="err" id="bj-err" hidden></p></div>
         <button type="submit" class="btn">Simpan Bajet</button>
-        <p class="alert alert--ok" id="bj-ok" role="status" hidden style="margin-top:14px">Bajet disimpan.</p>
+        <p class="alert alert--ok" id="bj-ok" role="status" hidden>Bajet disimpan.</p>
       </form>
     </section>
 

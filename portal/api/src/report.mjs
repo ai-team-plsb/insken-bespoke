@@ -15,6 +15,7 @@ const dash = (v) => (v === null || v === undefined || v === '' ? '-' : String(v)
 
 // pdfkit's built-in fonts only cover Latin-1: map the characters the rules texts use to ASCII.
 const MAP = { '\u2265': '>=', '\u2264': '<=', '\u2014': '-', '\u2013': '-', '\u2192': '->', '\u2713': '[x]', '\u2717': '[ ]', '\u2026': '...', '\u201c': '"', '\u201d': '"', '\u2018': "'", '\u2019': "'", '\u00a0': ' ', '\u2022': '-' };
+// eslint-disable-next-line no-control-regex -- on purpose: everything outside Latin-1 is mapped or replaced, pdfkit cannot draw it
 export const ascii = (s) => String(s ?? '').replace(/[^\x00-\xff]/g, (c) => MAP[c] ?? '?');
 
 export function reportData(record) {

@@ -228,3 +228,101 @@ Cognito is called straight from the browser with `fetch` (no library): `POST htt
 ## 11. Local development
 
 `portal/api/local.mjs` (API worker) runs the real handler on `http://127.0.0.1:8787` with a file-based store instead of S3, fake Bedrock, fake Quick, and serves `portal/web` as static files. In local mode `/api/config` returns `"local": true`. In local mode the web pages skip Cognito: the login form accepts any email and sends `Authorization: Bearer local:<email>` (pemohon) or `Bearer local-staf:<email>` (staff). The local server turns that into claims.
+
+## 12. Environments
+
+Two environments come from the same templates. The parameter `EnvName` is `poc` or `test`.
+
+| Thing | `poc` (already deployed, must not change) | `test` |
+|---|---|---|
+| Stacks | `semy-portal-poc`, `semy-portal-poc-quick` | `semy-portal-test`, `semy-portal-test-quick` |
+| Name prefix of every resource | `semy-portal-poc` | `semy-portal-test` |
+| Quick anchor role and Quick group | `semy-portal-staf` | `semy-portal-test-staf` |
+| Glue database | `semy_portal_poc` | `semy_portal_test` |
+| Athena workgroup | `semy-portal-poc` | `semy-portal-test` |
+| Quick ids | `semy-portal-poc-athena`, `-applications`, `-budget`, `-dashboard` | same with `semy-portal-test` |
+| Tag | `Project=semy-portal-poc` | `Project=semy-portal-test` |
+
+For `poc` every physical name stays byte-identical to what is deployed today. An update of the live `poc` stacks must show zero replaced or removed resources.
+
+The Lambda gets the environment variable `ENV_NAME` (`poc` or `test`). `GET /api/config` returns it as `"env"`. The local server reports `"env": "test"` and `"local": true`.
+
+The bar on every page: for `poc` the text in section 1. For `test`: `PERSEKITARAN UJIAN - data rekaan sahaja. Jangan muat naik dokumen sebenar.` The pages ship with the `poc` text and switch after `/api/config` answers.
+
+Two shared logins exist in `test` only: `pemohon.ujian@example.com` and `staf.ujian@example.com` (the second is in the group `staf`). The deploy script creates them and writes their generated passwords to `portal/infra/.build/test-logins.txt`, which is git-ignored. No password is ever written into the repo, a log, or a page.
+
+## 13. Sample documents
+
+`portal/samples/` holds made-up documents for manual testing. Every page of every document carries the line `DOKUMEN CONTOH - BUKAN DOKUMEN SEBENAR`.
+
+Three sets, taken from the prototype's demo organisations (`SCENARIOS` in the rules file) and marked as examples:
+
+| Folder | Organisation | Expected screening result |
+|---|---|---|
+| `kafe-harapan/` | a Sdn. Bhd. registered with SSM | `seac` |
+| `koperasi-wanita-tani/` | a koperasi registered with SKM | `seb`, with the keahlian criterion counted |
+| `hijau-lestari/` | a pertubuhan registered with ROS | `aspiring`, with missing figures and a registration number that differs between the sijil and the accounts |
+
+Each set has `sijil.pdf`, `tujuan.pdf`, `akaun_pengurusan.pdf`, `akaun_beraudit.pdf`, `laporan_impak.pdf`. One extra file `imbasan/sijil-imbasan.png` is a scanned-looking picture of the first set's sijil, for testing picture uploads. `ANGKA.md` lists, per set, the values to type in step 1 and step 5.
+
+`portal/samples/index.json`:
+
+```json
+{ "catatan": "Dokumen contoh. Bukan dokumen sebenar.",
+  "sets": [ { "id": "kafe-harapan", "nama": "CONTOH - ...", "jangkaan": "SE.Ac", "penerangan": "one BM sentence",
+    "fail": [ { "slot": "sijil", "label": "Salinan sijil pendaftaran organisasi", "path": "kafe-harapan/sijil.pdf", "type": "application/pdf" } ],
+    "angka": { "profil": { }, "kewangan": { } } } ],
+  "lain": [ { "label": "Sijil (imbasan PNG)", "path": "imbasan/sijil-imbasan.png", "type": "image/png" } ] }
+```
+
+`angka.profil` and `angka.kewangan` use the field keys of sections 4 and 6, so a page can show them with the field labels from `/api/config`.
+
+The documents are produced by code, not by hand: `portal/api/src/sampledocs.mjs` exports `SAMPLE_SETS` and `buildDocs(set) -> { slot: Buffer }` (pdfkit). `npm run samples` in `portal/api` writes `portal/samples/`. The same `buildDocs` makes the documents of the seed data (section 14).
+
+In the `test` environment the deploy script copies `portal/samples/` to the site bucket under `/samples/`. The page `/contoh.html` renders `/samples/index.json`. The nav link `Dokumen Contoh` is shown only when `env` is `test`.
+
+## 14. Seed data (test only)
+
+Direct invocations:
+
+- `{ "action": "seed-test" }`: writes the seed data when no application exists yet. Returns `{ "ok": true, "applications": n, "skipped": false }`, or `"skipped": true` when data already exists.
+- `{ "action": "reset-test" }`: deletes every object under `applications/`, `reports/`, `config/` and `quick/`, then seeds. Returns `{ "ok": true, "applications": n }`.
+
+Both return `{ "ok": false, "error": "..." }` and change nothing unless `ENV_NAME` is exactly `test`.
+
+The seed is deterministic (fixed pseudo-random seed, fixed reference date passed in or taken from `now`): the same call gives the same organisations, statuses and amounts. It writes 40 applications:
+
+- names start with `Contoh NN - `; pemohon emails are `contohNN@example.com`; each record carries `"contoh": true`;
+- every negeri and every bidang appears at least once; registration bodies are mixed, including some `SKM`;
+- statuses: 8 `DIHANTAR`, 10 `DISARING`, 22 `DISAHKAN`; the confirmed ones cover `aspiring`, `seb`, `seac` and `tidak_layak`;
+- `saringan` of screened records is computed by the fixed rules from the record's own values (never typed in by hand);
+- confirmed and approved records have `jumlahDisalurkan` between RM 5,000 and RM 20,000; the budget is RM 500,000;
+- application dates are spread over the 120 days before the reference date;
+- every record has its four required documents, built with `buildDocs` from the record's own figures, so staff can run a real screening on a `DIHANTAR` record.
+
+## 15. Content Security Policy
+
+In environments where it is switched on (template parameter `Csp`, `on` or `off`), CloudFront adds this header to every response, next to the security headers already sent:
+
+```
+default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self';
+connect-src 'self' https://cognito-idp.ap-southeast-2.amazonaws.com https://<data bucket>.s3.ap-southeast-2.amazonaws.com;
+frame-src https://ap-southeast-2.quicksight.aws.amazon.com; frame-ancestors 'none';
+base-uri 'self'; form-action 'self'; object-src 'none'
+```
+
+So the pages may hold no inline `<script>`, no inline event handler attributes, no `style` attributes and no `<style>` blocks. Setting `element.style.x` from JavaScript is allowed. `test` gets `Csp=on` first; `poc` follows after it is proven on `test`.
+
+## 16. Commands
+
+| Where | Command | What |
+|---|---|---|
+| `portal/api` | `npm test` | Unit and API tests |
+| `portal/api` | `npm run test:lambda` | The same tests with the module settings of the Lambda Node.js 22 runtime (`--no-experimental-detect-module --no-experimental-require-module`) |
+| `portal/api` | `npm run samples` | Rebuild `portal/samples/` |
+| `portal/api` | `npm run local` | Local server on 127.0.0.1:8787 (`PORT` overrides). `npm run local -- --seed` starts it with the seed data |
+| `portal/api` | `node test/live.mjs` | Runs the real handler against the real AWS services of the `test` environment. Refuses any other environment |
+| `portal/web` | `node test/browser.mjs` | Starts the local server and a headless browser, walks both flows, exits non-zero on a failed check. `BROWSER_PATH` overrides browser detection |
+| `portal` | `npm run lint` | ESLint over `api` and `web` |
+| `portal` | `DEPLOY.cmd`, `DEPLOY TEST.cmd` | Deploy `poc` or `test` |
+| `portal` | `RESET TEST DATA.cmd` | `reset-test` on the `test` environment, after typing YES |

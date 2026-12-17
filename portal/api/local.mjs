@@ -15,10 +15,10 @@ const WEB = path.resolve(here, '..', 'web');
 const MAX_BODY = 5 * 1024 * 1024;
 const BASE = `http://${HOST}:${PORT}`;
 
-const store = createFileStore(path.join(here, '.local-data'), BASE);
+const store = createFileStore(process.env.LOCAL_DATA_DIR || path.join(here, '.local-data'), BASE);
 const handler = createHandler({
   store, ai: createFakeAi(), quick: createFakeQuick({ embedUrl: `${BASE}/_local/quick` }),
-  local: true, env: { DATA_BUCKET: 'local', AWS_REGION: 'ap-southeast-2', USER_POOL_ID: 'local', USER_POOL_CLIENT_ID: 'local' },
+  local: true, env: { ENV_NAME: 'test', DATA_BUCKET: 'local', AWS_REGION: 'ap-southeast-2', USER_POOL_ID: 'local', USER_POOL_CLIENT_ID: 'local' },
   invokeSelf: async (payload) => { setImmediate(() => handler(payload).catch(() => {})); }
 });
 
@@ -115,5 +115,12 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-server.listen(PORT, HOST, () => console.log(`SEMy Portal POC tempatan: ${BASE}  (data: portal/api/.local-data)`));
+// `npm run local -- --seed`: load the test seed data first (skipped when the data folder already holds applications).
+if (process.argv.includes('--seed')) {
+  const r = await handler({ action: 'seed-test' });
+  console.log(r.skipped
+    ? ('Data seed dilangkau: ' + r.applications + ' permohonan sedia ada (padam portal/api/.local-data untuk mula semula).')
+    : ('Data seed dimuatkan: ' + r.applications + ' permohonan.'));
+}
 
+server.listen(PORT, HOST, () => console.log(`SEMy Portal POC tempatan: ${BASE}  (data: portal/api/.local-data)`));

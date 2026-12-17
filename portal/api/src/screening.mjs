@@ -14,7 +14,7 @@ function same(f, a, b) {
 }
 
 // Document value wins when found; otherwise the declared value; otherwise nothing (never invented).
-export function mergeFields(fields, declared, extracted, slotLabel = (k) => 'dokumen') {
+export function mergeFields(fields, declared, extracted, slotLabel = () => 'dokumen') {
   const values = {}, meta = {}, perbezaan = [];
   for (const f of fields) {
     const d = declared?.[f.key], e = extracted?.[f.key];
@@ -64,9 +64,10 @@ export function buildRingkasan(card, laporan, bendera, perbezaan) {
 }
 
 // Compute scorecard, flags and recommendation from merged values (also used by the report).
-export function evaluate(profil, kewangan, dokumen) {
+// tarikhNilai (optional, YYYY-MM-DD): the "as at" date for operating-period rules. The seed data passes its fixed reference date.
+export function evaluate(profil, kewangan, dokumen, tarikhNilai) {
   const docs = docPresence(dokumen);
-  const card = S.scoreCriteria({ profil, kewangan, profilDisahkan: true, kewanganDisahkan: true });
+  const card = S.scoreCriteria({ profil, kewangan, profilDisahkan: true, kewanganDisahkan: true, ...(tarikhNilai ? { tarikhNilai } : {}) });
   const bendera = [...S.validateProfile(profil), ...S.validateFinancials(kewangan, profil, docs)];
   const laporan = S.recommend({ profil, kewangan, dokumen: docs, bendera }, card, { audience: 'pegawai' });
   return { card, bendera, laporan };
@@ -101,14 +102,18 @@ export async function runScreening({ store, ai, modelId, id, by, now = () => new
   const p = mergeFields(PROFILE_ALL, record.profil, ep, labelOf);
   const k = mergeFields(FINANCIAL_ALL, record.kewangan, ek, labelOf);
 
-  const { card, bendera, laporan } = evaluate(p.values, k.values, record.dokumen);
+  return saringanFrom(p, k, record.dokumen, { at: now().toISOString(), by, model: modelId });
+}
+
+// The saringan object from merged profile (p) and financial (k) results. Shared with the seed data (tarikhNilai = its reference date).
+export function saringanFrom(p, k, dokumen, { at, by, model, tarikhNilai }) {
+  const { card, bendera, laporan } = evaluate(p.values, k.values, dokumen, tarikhNilai);
   const perbezaan = [...p.perbezaan, ...k.perbezaan];
-  const saringan = {
-    at: now().toISOString(), by, model: modelId,
+  return {
+    at, by, model,
     ekstrak: { profil: { values: p.values, meta: p.meta }, kewangan: { values: k.values, meta: k.meta } },
     perbezaan, bendera: bendera.map((b) => ({ tahap: b.tahap, medan: b.medan, teks: b.teks })),
     kadSkor: scorecardRows(card),
     ringkasan: buildRingkasan(card, laporan, bendera, perbezaan)
   };
-  return saringan;
 }

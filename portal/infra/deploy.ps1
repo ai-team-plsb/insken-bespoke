@@ -1,29 +1,27 @@
 # Deploys the SEMy Portal POC. Safe to run again and again.
+#   deploy.ps1            deploys poc (the live one)
+#   deploy.ps1 -Env test  deploys test
+param([ValidateSet('poc', 'test')][string]$Env = 'poc')
+
 . "$PSScriptRoot\common.ps1"
+. "$PSScriptRoot\deploy-lib.ps1"
+. "$PSScriptRoot\test-logins.ps1"
+Set-Env $Env
+
+# Content-Security-Policy per environment (template parameter Csp). poc follows after it is proven on test.
+$CspByEnv = @{ poc = 'off'; test = 'on' }
+$Csp = $CspByEnv[$Env]
+$ProjectTag = "semy-portal-$Env"
 
 $Artifacts = "semy-portal-poc-artifacts-$Account-$Region"
 $BuildDir  = Join-Path $InfraDir '.build'
 $StageDir  = Join-Path $BuildDir 'api'
 
 if (-not (Test-Path -LiteralPath $BuildDir)) { New-Item -ItemType Directory -Path $BuildDir | Out-Null }
-# Everything shown here is also saved, so a failed run can be read afterwards.
-try { Start-Transcript -Path (Join-Path $BuildDir 'deploy-log.txt') -Force | Out-Null } catch { }
+# Everything shown here is also saved, so a failed run can be read afterwards. Passwords are never printed.
+try { Start-Transcript -Path (Join-Path $BuildDir "deploy-log-$Env.txt") -Force | Out-Null } catch { }
 
-function Show-StackFailures([string]$name) {
-    $ev = Invoke-Aws cloudformation describe-stack-events --stack-name $name --max-items 60 --query 'StackEvents[?contains(ResourceStatus,`FAILED`)].[LogicalResourceId,ResourceStatusReason]' --output text
-    Write-Host 'What failed:' -ForegroundColor Yellow
-    Write-Host $ev
-}
-
-# A stack whose first create failed is left empty in ROLLBACK_COMPLETE and blocks the next deploy. Remove it.
-function Clear-FailedStack([string]$name) {
-    $status = (Invoke-Aws cloudformation describe-stacks --stack-name $name --query 'Stacks[0].StackStatus' --output text).Trim()
-    if ($script:AwsExit -eq 0 -and $status -eq 'ROLLBACK_COMPLETE') {
-        Write-Host "Removing the empty stack left by an earlier failed try ($name)."
-        $null = Invoke-Aws cloudformation delete-stack --stack-name $name
-        $null = Invoke-Aws cloudformation wait stack-delete-complete --stack-name $name
-    }
-}
+Say "Deploying environment: $Env (stack $Stack, Csp $Csp)"
 
 Say 'Step 1 of 9: checking your AWS sign-in...'
 Test-Login
@@ -52,7 +50,8 @@ if ($script:AwsExit -ne 0) { Fail "Could not lock the bucket: $out" }
 Say 'Step 4 of 9: building and deploying the portal (the first time takes about 10 minutes)...'
 Push-Location $InfraDir
 try {
-    $out = Invoke-Aws cloudformation package --template-file template.yaml --s3-bucket $Artifacts --output-template-file .build/packaged.yaml
+    $packaged = ".build/packaged-$Env.yaml"
+    $out = Invoke-Aws cloudformation package --template-file template.yaml --s3-bucket $Artifacts --output-template-file $packaged
     if ($script:AwsExit -ne 0) { Fail "Packaging failed: $out" }
 
     Clear-FailedStack $Stack
@@ -63,47 +62,69 @@ try {
     $origin = $origin.Trim()
     if ($origin -eq 'None') { $origin = '' }
 
-    $out = Invoke-Aws cloudformation deploy --template-file .build/packaged.yaml --stack-name $Stack --capabilities CAPABILITY_NAMED_IAM --no-fail-on-empty-changeset --parameter-overrides "PortalOrigin=$origin" --tags Project=semy-portal-poc
-    Write-Host $out
-    if ($script:AwsExit -ne 0) { Show-StackFailures $Stack; Fail 'The deploy failed. Read the message above.' }
+    # The guard reads the change set first and stops before anything is removed or replaced.
+    $null = Deploy-Stack -Name $Stack -TemplateFile $packaged -Overrides @{ PortalOrigin = $origin; EnvName = $Env; Csp = $Csp } -ProjectTag $ProjectTag
 
     Say 'Step 5 of 9: checking the portal address...'
     $o = Get-StackOutputs
     $url = $o['PortalUrl']
     if ($origin -ne $url) {
         Write-Host 'Setting the portal address inside the stack (second deploy).'
-        $out = Invoke-Aws cloudformation deploy --template-file .build/packaged.yaml --stack-name $Stack --capabilities CAPABILITY_NAMED_IAM --no-fail-on-empty-changeset --parameter-overrides "PortalOrigin=$url" --tags Project=semy-portal-poc
-        Write-Host $out
-        if ($script:AwsExit -ne 0) { Show-StackFailures $Stack; Fail 'The second deploy failed. Read the message above.' }
+        $null = Deploy-Stack -Name $Stack -TemplateFile $packaged -Overrides @{ PortalOrigin = $url; EnvName = $Env; Csp = $Csp } -ProjectTag $ProjectTag
         $o = Get-StackOutputs
     } else {
         Write-Host 'Already set.'
     }
 
     Say 'Step 6 of 9: uploading the web pages...'
-    $out = Invoke-Aws s3 sync (Join-Path $PortalDir 'web') "s3://$($o['SiteBucketName'])" --delete
+    $syncArgs = @('s3', 'sync', (Join-Path $PortalDir 'web'), "s3://$($o['SiteBucketName'])", '--delete')
+    # test keeps the sample documents that are copied below, so the sync does not delete them.
+    if ($Env -eq 'test') { $syncArgs += @('--exclude', 'samples/*') }
+    $out = Invoke-Aws @syncArgs
     Write-Host $out
     if ($script:AwsExit -ne 0) { Fail 'Uploading the web pages failed.' }
 
+    if ($Env -eq 'test') {
+        Say 'Step 6b of 9 (test only): sample documents...'
+        $samples = Join-Path $PortalDir 'samples'
+        if (Test-Path -LiteralPath $samples) {
+            $out = Invoke-Aws s3 sync $samples "s3://$($o['SiteBucketName'])/samples/"
+            Write-Host $out
+            if ($script:AwsExit -ne 0) { Fail 'Copying the sample documents failed.' }
+        } else {
+            Write-Host 'Note: the folder portal\samples does not exist yet. The sample documents are skipped.'
+        }
+
+        Say 'Step 6c of 9 (test only): shared test logins...'
+        Initialize-TestLogins $o['UserPoolId'] $url
+
+        Say 'Step 6d of 9 (test only): seeding the test data...'
+        $answer = Invoke-PortalLambda $o['ApiFunctionName'] '{"action":"seed-test"}'
+        Write-Host ('Answer: ' + $answer)
+    }
+
     Say 'Step 7 of 9: preparing the data tables for Quick...'
-    [System.IO.File]::WriteAllText((Join-Path $BuildDir 'payload.json'), '{"action":"rebuild-quick"}', (New-Object System.Text.UTF8Encoding($false)))
-    $out = Invoke-Aws lambda invoke --function-name $o['ApiFunctionName'] --cli-read-timeout 200 --payload fileb://.build/payload.json .build/invoke.json
-    if ($script:AwsExit -ne 0) { Fail "Could not run the function: $out" }
-    Write-Host $out
-    Write-Host ('Answer: ' + (Get-Content -LiteralPath (Join-Path $BuildDir 'invoke.json') -Raw))
+    $answer = Invoke-PortalLambda $o['ApiFunctionName'] '{"action":"rebuild-quick"}'
+    Write-Host ('Answer: ' + $answer)
 
     Say 'Step 8 of 9: Quick dashboard...'
     $quickFile = Join-Path $InfraDir 'quick.yaml'
     if (Test-Path -LiteralPath $quickFile) {
-        $out = Invoke-Aws quicksight create-group --aws-account-id $Account --namespace default --group-name semy-portal-staf
+        $out = Invoke-Aws quicksight create-group --aws-account-id $Account --namespace default --group-name $StafName
         if ($script:AwsExit -ne 0) {
             if ($out -match 'ResourceExistsException|already exists') { Write-Host 'Quick group already exists.' }
             else { $quickFailed = $true; Write-Host "Could not create the Quick group: $out" -ForegroundColor Yellow }
         } else { Write-Host 'Quick group created.' }
-        Clear-FailedStack "$Stack-quick"
-        $out = Invoke-Aws cloudformation deploy --template-file quick.yaml --stack-name "$Stack-quick" --capabilities CAPABILITY_NAMED_IAM --no-fail-on-empty-changeset --parameter-overrides "DataBucketName=$($o['DataBucketName'])" StaffGroupName=semy-portal-staf --tags Project=semy-portal-poc
-        Write-Host $out
-        if ($script:AwsExit -ne 0) { Show-StackFailures "$Stack-quick"; $quickFailed = $true; Write-Host 'The dashboard step failed. The portal itself is live. The reason is saved in infra\.build\deploy-log.txt.' -ForegroundColor Yellow }
+        # A failure here must not hide that the portal itself is live, so it is caught. A guard stop is not.
+        $script:SoftFail = $true
+        try {
+            $null = Deploy-Stack -Name "$Stack-quick" -TemplateFile 'quick.yaml' -Overrides @{ DataBucketName = $o['DataBucketName']; EnvName = $Env } -ProjectTag $ProjectTag
+        } catch {
+            $quickFailed = $true
+            Write-Host "The dashboard step failed. The portal itself is live. The reason is saved in infra\.build\deploy-log-$Env.txt." -ForegroundColor Yellow
+        } finally {
+            $script:SoftFail = $false
+        }
     } else {
         Write-Host 'No quick.yaml yet. The dashboard step is skipped.'
     }
@@ -115,5 +136,6 @@ finally {
 Say 'Step 9 of 9: done.'
 Write-Host ''
 Write-Host "Portal address: $url" -ForegroundColor Green
+if ($Env -eq 'test') { Write-Host "Test logins: $(Join-Path $BuildDir 'test-logins.txt')" -ForegroundColor Green }
 if ($quickFailed) { Write-Host 'Dashboard: NOT ready (see the yellow message above).' -ForegroundColor Yellow }
 try { Stop-Transcript | Out-Null } catch { }

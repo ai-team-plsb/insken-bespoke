@@ -22,7 +22,7 @@
     try {
       var b = jwt.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
       return JSON.parse(decodeURIComponent(escape(atob(b))));
-    } catch (e) { return {}; }
+    } catch (_e) { return {}; }
   }
 
   // create('pemohon' | 'staf') -> objek Auth. Token disimpan dalam sessionStorage, kunci berasingan setiap peranan.

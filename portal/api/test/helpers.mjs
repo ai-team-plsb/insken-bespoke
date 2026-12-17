@@ -9,7 +9,7 @@ export function setup(opts = {}) {
   const quick = opts.quick || createFakeQuick();
   const invoked = [];
   const handler = createHandler({
-    store, ai, quick, env: { DATA_BUCKET: 'test-bucket', AWS_REGION: 'ap-southeast-2' },
+    store, ai, quick, env: { DATA_BUCKET: 'test-bucket', AWS_REGION: 'ap-southeast-2', ...opts.env },
     invokeSelf: async (p) => { invoked.push(p); }
   });
   return { store, ai, quick, handler, invoked };

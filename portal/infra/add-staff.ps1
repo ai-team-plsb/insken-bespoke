@@ -1,6 +1,8 @@
 . "$PSScriptRoot\common.ps1"
 
-Say 'Checking your AWS sign-in...'
+Read-EnvChoice
+
+Say "Checking your AWS sign-in ($EnvName)..."
 Test-Login
 $pool = (Get-StackOutputs)['UserPoolId']
 

@@ -138,6 +138,7 @@ test('mergeFields: perbezaan only when both present and different', () => {
 // ---- Report
 test('ascii mapping removes characters pdfkit cannot draw', () => {
   assert.equal(ascii('≥6 bulan — [x] “a” ✓ …'), '>=6 bulan - [x] "a" [x] ...');
+  // eslint-disable-next-line no-control-regex -- the test checks the same Latin-1 boundary as ascii()
   assert.doesNotMatch(ascii('≥ — ✓ ✗ → ฿'), /[^\x00-\xff]/);
 });
 

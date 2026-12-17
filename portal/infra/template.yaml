@@ -8,6 +8,16 @@ Metadata:
     AWSAgentToolkit: aws-cloudformation@3
 
 Parameters:
+  EnvName:
+    Type: String
+    Default: poc
+    AllowedValues: [poc, test]
+    Description: Which environment this stack is. Drives every name. poc is the live one.
+  Csp:
+    Type: String
+    Default: 'off'
+    AllowedValues: ['on', 'off']
+    Description: 'on = CloudFront sends the Content-Security-Policy of CONTRACT section 15 (custom headers policy). off = managed SecurityHeadersPolicy only.'
   PortalOrigin:
     Type: String
     Default: ''
@@ -24,8 +34,16 @@ Parameters:
 
 Conditions:
   HasOrigin: !Not [!Equals [!Ref PortalOrigin, '']]
+  IsTest: !Equals [!Ref EnvName, test]
+  CspOn: !Equals [!Ref Csp, 'on']
 
 Mappings:
+  # Names that do not follow the plain semy-portal-<env> prefix. poc keeps today's deployed names.
+  Env:
+    poc:
+      StafName: semy-portal-staf
+    test:
+      StafName: semy-portal-test-staf
   # AWS managed CloudFront policies (global ids)
   CloudFrontPolicies:
     Ids:
@@ -38,7 +56,7 @@ Resources:
   SiteBucket:
     Type: AWS::S3::Bucket
     Properties:
-      BucketName: !Sub semy-portal-poc-site-${AWS::AccountId}-${AWS::Region}
+      BucketName: !Sub semy-portal-${EnvName}-site-${AWS::AccountId}-${AWS::Region}
       PublicAccessBlockConfiguration:
         BlockPublicAcls: true
         BlockPublicPolicy: true
@@ -53,7 +71,7 @@ Resources:
           - ObjectOwnership: BucketOwnerEnforced
       Tags:
         - Key: Project
-          Value: semy-portal-poc
+          Value: !Sub semy-portal-${EnvName}
 
   SiteBucketPolicy:
     Type: AWS::S3::BucketPolicy
@@ -85,7 +103,7 @@ Resources:
   DataBucket:
     Type: AWS::S3::Bucket
     Properties:
-      BucketName: !Sub semy-portal-poc-data-${AWS::AccountId}-${AWS::Region}
+      BucketName: !Sub semy-portal-${EnvName}-data-${AWS::AccountId}-${AWS::Region}
       PublicAccessBlockConfiguration:
         BlockPublicAcls: true
         BlockPublicPolicy: true
@@ -108,6 +126,14 @@ Resources:
             MaxAge: 3000
       LifecycleConfiguration:
         Rules:
+          # test only: the test data is reset now and then, so old versions are not kept.
+          - !If
+            - IsTest
+            - Id: expire-noncurrent-versions
+              Status: Enabled
+              NoncurrentVersionExpiration:
+                NoncurrentDays: 7
+            - !Ref AWS::NoValue
           - Id: abort-incomplete-multipart
             Status: Enabled
             AbortIncompleteMultipartUpload:
@@ -121,7 +147,7 @@ Resources:
               NoncurrentDays: 1
       Tags:
         - Key: Project
-          Value: semy-portal-poc
+          Value: !Sub semy-portal-${EnvName}
 
   DataBucketPolicy:
     Type: AWS::S3::BucketPolicy
@@ -145,7 +171,7 @@ Resources:
   UserPool:
     Type: AWS::Cognito::UserPool
     Properties:
-      UserPoolName: semy-portal-poc-users
+      UserPoolName: !Sub semy-portal-${EnvName}-users
       UsernameAttributes: [email]
       AutoVerifiedAttributes: [email]
       UsernameConfiguration:
@@ -164,12 +190,12 @@ Resources:
           - Name: verified_email
             Priority: 1
       UserPoolTags:
-        Project: semy-portal-poc
+        Project: !Sub semy-portal-${EnvName}
 
   UserPoolClient:
     Type: AWS::Cognito::UserPoolClient
     Properties:
-      ClientName: semy-portal-poc-web
+      ClientName: !Sub semy-portal-${EnvName}-web
       UserPoolId: !Ref UserPool
       GenerateSecret: false
       ExplicitAuthFlows:
@@ -195,16 +221,16 @@ Resources:
   ApiLogGroup:
     Type: AWS::Logs::LogGroup
     Properties:
-      LogGroupName: /aws/lambda/semy-portal-poc-api
+      LogGroupName: !Sub /aws/lambda/semy-portal-${EnvName}-api
       RetentionInDays: 30
       Tags:
         - Key: Project
-          Value: semy-portal-poc
+          Value: !Sub semy-portal-${EnvName}
 
   ApiRole:
     Type: AWS::IAM::Role
     Properties:
-      RoleName: semy-portal-poc-api-role
+      RoleName: !Sub semy-portal-${EnvName}-api-role
       AssumeRolePolicyDocument:
         Version: '2012-10-17'
         Statement:
@@ -213,14 +239,14 @@ Resources:
               Service: lambda.amazonaws.com
             Action: sts:AssumeRole
       Policies:
-        - PolicyName: semy-portal-poc-api
+        - PolicyName: !Sub semy-portal-${EnvName}-api
           PolicyDocument:
             Version: '2012-10-17'
             Statement:
               - Sid: Logs
                 Effect: Allow
                 Action: [logs:CreateLogStream, logs:PutLogEvents]
-                Resource: !Sub arn:aws:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/semy-portal-poc-api:*
+                Resource: !Sub arn:aws:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/semy-portal-${EnvName}-api:*
               - Sid: DataBucketObjects
                 Effect: Allow
                 Action: [s3:GetObject, s3:PutObject, s3:DeleteObject]
@@ -239,7 +265,7 @@ Resources:
               - Sid: InvokeSelf
                 Effect: Allow
                 Action: lambda:InvokeFunction
-                Resource: !Sub arn:aws:lambda:${AWS::Region}:${AWS::AccountId}:function:semy-portal-poc-api
+                Resource: !Sub arn:aws:lambda:${AWS::Region}:${AWS::AccountId}:function:semy-portal-${EnvName}-api
               - Sid: Quick
                 Effect: Allow
                 Action:
@@ -250,14 +276,14 @@ Resources:
                 Resource: !Sub arn:aws:quicksight:ap-southeast-2:${AWS::AccountId}:*
       Tags:
         - Key: Project
-          Value: semy-portal-poc
+          Value: !Sub semy-portal-${EnvName}
 
   # Identity anchor only: new Quick users are registered against this role. It has no permissions and is never assumed.
   # The trust names the Lambda service, not the API role, because a just-created role ARN can be rejected as a principal.
   StafRole:
     Type: AWS::IAM::Role
     Properties:
-      RoleName: semy-portal-staf
+      RoleName: !FindInMap [Env, !Ref EnvName, StafName]
       AssumeRolePolicyDocument:
         Version: '2012-10-17'
         Statement:
@@ -267,14 +293,14 @@ Resources:
             Action: sts:AssumeRole
       Tags:
         - Key: Project
-          Value: semy-portal-poc
+          Value: !Sub semy-portal-${EnvName}
 
   # ---------------------------------------------------------------- Lambda
   ApiFunction:
     Type: AWS::Lambda::Function
     DependsOn: ApiLogGroup
     Properties:
-      FunctionName: semy-portal-poc-api
+      FunctionName: !Sub semy-portal-${EnvName}-api
       Runtime: nodejs22.x
       Handler: src/index.handler
       # deploy.ps1 stages a clean copy of ../api here (no tests, no local data) before packaging
@@ -292,13 +318,14 @@ Resources:
           MODEL_ID_REASON: !Ref ModelIdReason
           QUICK_ACCOUNT_ID: !Ref AWS::AccountId
           QUICK_NAMESPACE: default
-          QUICK_DASHBOARD_ID: semy-portal-poc-dashboard
-          QUICK_GROUP: semy-portal-staf
+          QUICK_DASHBOARD_ID: !Sub semy-portal-${EnvName}-dashboard
+          ENV_NAME: !Ref EnvName
+          QUICK_GROUP: !FindInMap [Env, !Ref EnvName, StafName]
           QUICK_USER_ROLE_ARN: !GetAtt StafRole.Arn
           QUICK_READER_ROLE: !Ref QuickReaderRole
       Tags:
         - Key: Project
-          Value: semy-portal-poc
+          Value: !Sub semy-portal-${EnvName}
 
   # Screening runs as an async self-invoke. A failed run must not repeat by itself (each run calls a paid model).
   ApiAsyncConfig:
@@ -320,10 +347,10 @@ Resources:
   HttpApi:
     Type: AWS::ApiGatewayV2::Api
     Properties:
-      Name: semy-portal-poc-api
+      Name: !Sub semy-portal-${EnvName}-api
       ProtocolType: HTTP
       Tags:
-        Project: semy-portal-poc
+        Project: !Sub semy-portal-${EnvName}
 
   ApiIntegration:
     Type: AWS::ApiGatewayV2::Integration
@@ -337,7 +364,7 @@ Resources:
     Type: AWS::ApiGatewayV2::Authorizer
     Properties:
       ApiId: !Ref HttpApi
-      Name: semy-portal-poc-cognito
+      Name: !Sub semy-portal-${EnvName}-cognito
       AuthorizerType: JWT
       IdentitySource: [$request.header.Authorization]
       JwtConfiguration:
@@ -403,17 +430,51 @@ Resources:
           ThrottlingBurstLimit: 5
           ThrottlingRateLimit: 2
       Tags:
-        Project: semy-portal-poc
+        Project: !Sub semy-portal-${EnvName}
 
   # ---------------------------------------------------------------- CloudFront
   OriginAccessControl:
     Type: AWS::CloudFront::OriginAccessControl
     Properties:
       OriginAccessControlConfig:
-        Name: !Sub semy-portal-poc-oac-${AWS::AccountId}
+        Name: !Sub semy-portal-${EnvName}-oac-${AWS::AccountId}
         OriginAccessControlOriginType: s3
         SigningBehavior: always
         SigningProtocol: sigv4
+
+  # Used only when Csp=on. Same headers as the managed SecurityHeadersPolicy, plus the Content-Security-Policy.
+  CspHeadersPolicy:
+    Type: AWS::CloudFront::ResponseHeadersPolicy
+    Condition: CspOn
+    Properties:
+      ResponseHeadersPolicyConfig:
+        Name: !Sub semy-portal-${EnvName}-security-csp
+        Comment: Security headers plus Content-Security-Policy
+        SecurityHeadersConfig:
+          ContentTypeOptions:
+            Override: true
+          FrameOptions:
+            FrameOption: SAMEORIGIN
+            Override: true
+          ReferrerPolicy:
+            ReferrerPolicy: strict-origin-when-cross-origin
+            Override: true
+          StrictTransportSecurity:
+            AccessControlMaxAgeSec: 31536000
+            IncludeSubdomains: false
+            Preload: false
+            Override: true
+          XSSProtection:
+            Protection: true
+            ModeBlock: true
+            Override: true
+          ContentSecurityPolicy:
+            Override: true
+            ContentSecurityPolicy: !Sub >-
+              default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self';
+              connect-src 'self' https://cognito-idp.${AWS::Region}.amazonaws.com https://${DataBucket}.s3.${AWS::Region}.amazonaws.com;
+              frame-src https://${AWS::Region}.quicksight.aws.amazon.com; frame-ancestors 'none';
+              base-uri 'self'; form-action 'self'; object-src 'none'
 
   Distribution:
     Type: AWS::CloudFront::Distribution
@@ -421,10 +482,10 @@ Resources:
     Properties:
       Tags:
         - Key: Project
-          Value: semy-portal-poc
+          Value: !Sub semy-portal-${EnvName}
       DistributionConfig:
         Enabled: true
-        Comment: semy-portal-poc
+        Comment: !Sub semy-portal-${EnvName}
         DefaultRootObject: index.html
         HttpVersion: http2and3
         IPV6Enabled: true
@@ -446,7 +507,7 @@ Resources:
           AllowedMethods: [GET, HEAD]
           Compress: false
           CachePolicyId: !FindInMap [CloudFrontPolicies, Ids, CachingDisabled]
-          ResponseHeadersPolicyId: !FindInMap [CloudFrontPolicies, Ids, SecurityHeadersPolicy]
+          ResponseHeadersPolicyId: !If [CspOn, !Ref CspHeadersPolicy, !FindInMap [CloudFrontPolicies, Ids, SecurityHeadersPolicy]]
         CacheBehaviors:
           - PathPattern: /api/*
             TargetOriginId: api
@@ -455,7 +516,7 @@ Resources:
             Compress: false
             CachePolicyId: !FindInMap [CloudFrontPolicies, Ids, CachingDisabled]
             OriginRequestPolicyId: !FindInMap [CloudFrontPolicies, Ids, AllViewerExceptHostHeader]
-            ResponseHeadersPolicyId: !FindInMap [CloudFrontPolicies, Ids, SecurityHeadersPolicy]
+            ResponseHeadersPolicyId: !If [CspOn, !Ref CspHeadersPolicy, !FindInMap [CloudFrontPolicies, Ids, SecurityHeadersPolicy]]
 
 Outputs:
   PortalUrl:
@@ -472,5 +533,7 @@ Outputs:
     Value: !Ref UserPool
   UserPoolClientId:
     Value: !Ref UserPoolClient
+  EnvName:
+    Value: !Ref EnvName
   QuickUserRoleArn:
     Value: !GetAtt StafRole.Arn

@@ -16,6 +16,7 @@
     <a href="/index.html">Mohon</a>
     <a href="/index.html#saya">Permohonan Saya</a>
     <a href="/program.html" aria-current="page">Senarai Program SE</a>
+    <a href="/contoh.html" id="nav-contoh" hidden>Dokumen Contoh</a>
     <a href="/staf.html">Staf</a>
   </nav>
 </div></header>
@@ -26,22 +27,6 @@
   <div class="progs" id="list"></div>
 </main>
 <script src="/assets/api.js"></script>
-<script>
-(function () {
-  var P = window.Portal;
-  fetch('/data/program.json', { cache: 'no-store' }).then(function (r) {
-    if (!r.ok) throw new Error('x');
-    return r.json();
-  }).then(function (d) {
-    if (d.nota) P.$('nota').textContent = d.nota;
-    var box = P.$('list');
-    (d.program || []).forEach(function (p) {
-      box.appendChild(P.h('article', {}, P.h('h2', {}, p.nama), P.h('p', {}, p.huraian)));
-    });
-  }).catch(function () {
-    var e = P.$('err'); e.textContent = 'Senarai program tidak dapat dimuatkan. Cuba lagi nanti.'; e.hidden = false;
-  });
-})();
-</script>
+<script src="/assets/program.js"></script>
 </body>
 </html>

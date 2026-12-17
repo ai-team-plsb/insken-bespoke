@@ -9,6 +9,7 @@
     Object.keys(attrs || {}).forEach(function (k) {
       var v = attrs[k];
       if (v === null || v === undefined || v === false) return;
+      if (k === 'style') return; // CSP: tiada atribut style; guna kelas CSS atau e.style.x selepas dicipta
       if (k === 'class') e.className = v;
       else if (k === 'text') e.textContent = v;
       else if (k.slice(0, 2) === 'on' && typeof v === 'function') e.addEventListener(k.slice(2), v);
@@ -61,6 +62,15 @@
     return cfgPromise;
   };
 
+  // Bar persekitaran (CONTRACT 12): halaman dihantar dengan teks poc; bertukar selepas /api/config menjawab.
+  var BAR_TEST = 'PERSEKITARAN UJIAN - data rekaan sahaja. Jangan muat naik dokumen sebenar.';
+  P.applyEnv = function (c) {
+    if (!c || c.env !== 'test') return;
+    var bar = document.querySelector('.pocbar'), nav = P.$('nav-contoh');
+    if (bar) { bar.textContent = BAR_TEST; bar.classList.add('pocbar--test'); }
+    if (nav) nav.hidden = false;
+  };
+
   // request(method, path, body, auth) -> JSON. auth = objek Auth (pilihan). Ralat: Error dengan .status.
   P.request = function (method, path, body, auth) {
     function once() {
@@ -73,8 +83,8 @@
     function net() { throw fail('Tidak dapat menghubungi pelayan. Semak sambungan internet dan cuba lagi.', 0); }
     function parse(r) {
       return r.text().then(function (t) {
-        var j = null;
-        try { j = t ? JSON.parse(t) : {}; } catch (x) { j = null; }
+        var j;
+        try { j = t ? JSON.parse(t) : {}; } catch (_e) { j = null; }
         if (r.ok) return j || {};
         var msg = j && j.error ? j.error : 'Ralat pelayan (' + r.status + '). Cuba lagi.';
         throw fail(msg, r.status);
@@ -91,4 +101,6 @@
       return parse(r);
     });
   };
+
+  P.config().then(P.applyEnv, function () {});
 })();

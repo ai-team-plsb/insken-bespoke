@@ -10,7 +10,7 @@
   function safeUrl(u) { return typeof u === 'string' && /^(https?:\/\/|\/)/i.test(u) ? u : null; }
   function link(url, text) {
     var u = safeUrl(url);
-    return u ? h('a', { href: u, target: '_blank', rel: 'noopener noreferrer' }, text) : h('span', {}, text);
+    return u ? h('a', { href: u, target: '_blank', rel: 'noopener noreferrer' }, text, h('span', { class: 'sr' }, ' (dibuka dalam tab baharu)')) : h('span', {}, text);
   }
   function admin(method, path, body) {
     return P.request(method, path, body, auth).catch(function (e) {
@@ -73,7 +73,7 @@
         h('td', {}, a.kategoriLabel || '—'),
         h('td', { class: 'num' }, a.skor === null || a.skor === undefined ? '—' : String(a.skor)),
         h('td', { class: 'num' }, a.jumlahDisalurkan ? P.rm(a.jumlahDisalurkan) : '—'),
-        h('td', {}, h('button', { type: 'button', class: 'btn btn--ghost', style: 'padding:4px 14px;min-height:36px', 'aria-label': 'Buka ' + a.id, onclick: function () { curId = a.id; go('butiran', a.id); } }, 'Buka'))));
+        h('td', {}, h('button', { type: 'button', class: 'btn btn--ghost btn--sm', 'aria-label': 'Buka ' + a.id, onclick: function () { curId = a.id; go('butiran', a.id); } }, 'Buka'))));
     });
   }
 
@@ -110,7 +110,7 @@
     var rec = d.record, box = clear($('v-butiran')), run = rec.status === 'SARINGAN_BERJALAN';
     box.appendChild(h('div', { class: 'toolbar' },
       h('button', { type: 'button', class: 'btn btn--ghost', onclick: function () { go('senarai'); } }, '← Senarai'),
-      h('h2', { style: 'margin:0' }, rec.id), h('span', { class: 'chip chip--status', id: 'd-status' }, P.STATUS_BM[rec.status] || rec.status)));
+      h('h2', { class: 'flat' }, rec.id), h('span', { class: 'chip chip--status', id: 'd-status' }, P.STATUS_BM[rec.status] || rec.status)));
     box.appendChild(h('p', { class: 'muted' }, 'Pemohon: ' + ((rec.pemohon && rec.pemohon.email) || '—') + '. Dihantar: ' + P.tarikh(rec.submittedAt) + '.'));
     if (rec.semakanKendiri) box.appendChild(h('p', { class: 'muted' }, 'Semakan kendiri: ' + (rec.semakanKendiri.sesuai ? 'Sesuai' : 'Tidak sesuai') + '. ' + (rec.semakanKendiri.sebab || '')));
 
@@ -132,7 +132,7 @@
     var btn = h('button', { type: 'button', class: 'btn', disabled: run || rec.status === 'DISAHKAN' || rec.status === 'DRAF', onclick: function () { startScreen(rec.id, btn); } },
       rec.saringan ? 'Jalankan Saringan Semula' : 'Jalankan Saringan');
     box.appendChild(btn);
-    if (run) box.appendChild(h('p', { class: 'alert alert--info', role: 'status', style: 'margin-top:12px' }, 'Saringan sedang berjalan. Halaman dikemas kini setiap 3 saat.'));
+    if (run) box.appendChild(h('p', { class: 'alert alert--info mt12', role: 'status' }, 'Saringan sedang berjalan. Halaman dikemas kini setiap 3 saat.'));
     if (rec.saringan) drawScreening(box, rec.saringan);
 
     if (rec.saringan) drawDecision(box, rec);
@@ -149,19 +149,29 @@
     box.appendChild(h('h3', {}, 'Kad skor'));
     box.appendChild(h('p', {}, 'Tahap layak: ', h('strong', {}, kc.tahapLayak ? tierName(kc.tahapLayak) : 'Tiada'), '. Skor: ', h('strong', {}, kc.skor === null || kc.skor === undefined ? '—' : String(kc.skor)),
       '. Disaring ' + P.tarikh(s.at) + ' oleh ' + (s.by || '—') + '.'));
-    var cards = h('div', { class: 'cards' });
-    (kc.perTier || []).forEach(function (t) {
+    var cards = h('div', { class: 'tiers' });
+    (kc.perTier || []).forEach(function (t, n) {
+      var nama = t.ringkas || tierName(t.tierId), top = t.tierId === kc.tahapLayak, hid = 'tier-' + n;
       var tb = h('tbody');
       (t.rows || []).forEach(function (r) {
-        tb.appendChild(h('tr', {}, h('td', {}, r.id), h('td', {}, r.label, h('div', { class: 'hint' }, 'Ambang: ' + (r.ambang || '—'))), h('td', {}, r.nilai === null || r.nilai === undefined ? '—' : String(r.nilai)),
-          h('td', {}, h('span', { class: 'chip ' + P.chipClass(r.status) }, r.status), r.kira === false ? h('div', { class: 'hint' }, 'tidak dikira') : null)));
+        tb.appendChild(h('tr', {},
+          h('td', { class: 'c-id', 'data-label': 'ID' }, r.id),
+          h('td', { class: 'c-lab' }, r.label, h('div', { class: 'hint' }, 'Ambang: ' + (r.ambang || '—'))),
+          h('td', { class: 'c-val', 'data-label': 'Nilai' }, r.nilai === null || r.nilai === undefined ? '—' : String(r.nilai)),
+          h('td', { class: 'c-st' }, h('span', { class: 'chip ' + P.chipClass(r.status) }, r.status), r.kira === false ? h('span', { class: 'hint' }, ' tidak dikira') : null)));
       });
-      cards.appendChild(h('div', { class: 'card' + (t.tierId === kc.tahapLayak ? ' is-top' : '') },
-        h('h4', {}, t.ringkas || tierName(t.tierId)),
-        h('div', { class: 'big' }, t.lulus + ' / ' + t.jumlah),
-        h('div', { class: 'bar', role: 'img', 'aria-label': 'Pematuhan ' + t.pematuhan + '%' }, h('i', { style: 'width:' + Math.max(0, Math.min(100, Number(t.pematuhan) || 0)) + '%' })),
-        h('p', { class: 'muted', style: 'margin:0 0 8px' }, 'Pematuhan ' + P.pct(t.pematuhan) + '. ', h('strong', {}, t.layak ? 'Layak' : 'Belum layak')),
-        h('div', { class: 'tablewrap' }, h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, 'ID'), h('th', {}, 'Kriteria'), h('th', {}, 'Nilai'), h('th', {}, 'Status'))), tb))));
+      var fill = h('i'); fill.style.width = Math.max(0, Math.min(100, Number(t.pematuhan) || 0)) + '%';
+      cards.appendChild(h('section', { class: 'tier' + (top ? ' is-top' : ''), 'aria-labelledby': hid },
+        h('div', { class: 'tier__head' },
+          h('h4', { id: hid }, nama),
+          top ? h('span', { class: 'tag tag--top' }, 'Tahap layak') : null,
+          h('span', { class: 'tier__res' }, h('strong', {}, t.layak ? 'Layak' : 'Belum layak')),
+          h('span', { class: 'big' }, t.lulus + ' / ' + t.jumlah)),
+        h('div', { class: 'bar', role: 'img', 'aria-label': 'Pematuhan ' + t.pematuhan + '%' }, fill),
+        h('p', { class: 'muted tight' }, 'Pematuhan ' + P.pct(t.pematuhan) + '.'),
+        h('div', { class: 'tablewrap' }, h('table', { class: 'crit-t' },
+          h('caption', { class: 'sr' }, 'Kriteria ' + nama),
+          h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, 'ID'), h('th', { scope: 'col' }, 'Kriteria'), h('th', { scope: 'col' }, 'Nilai'), h('th', { scope: 'col' }, 'Status'))), tb))));
     });
     box.appendChild(cards);
 
@@ -183,7 +193,7 @@
       box.appendChild(h('div', { class: 'alert ' + (b2.tahap === 'amaran' ? 'alert--warn' : 'alert--info') }, h('strong', {}, b2.tahap === 'amaran' ? 'Amaran: ' : 'Maklumat: '), b2.teks));
     });
     box.appendChild(h('h3', {}, 'Ringkasan'));
-    box.appendChild(h('p', { style: 'white-space:pre-wrap' }, s.ringkasan || '—'));
+    box.appendChild(h('p', { class: 'prewrap' }, s.ringkasan || '—'));
   }
   function drawDecision(box, rec) {
     var kc = rec.saringan.kadSkor || {};
@@ -200,9 +210,9 @@
     var ok = h('p', { class: 'alert alert--ok', role: 'status', hidden: true }, 'Keputusan disimpan.');
     var go2 = h('button', { type: 'submit', class: 'btn' }, 'Simpan Keputusan');
     var form = h('form', { class: 'narrow', novalidate: true },
-      h('div', { class: 'field', style: 'margin-bottom:14px' }, h('label', { for: 'k-kat' }, 'Kategori'), sel),
-      h('div', { class: 'field', style: 'margin-bottom:14px' }, h('label', { for: 'k-cat' }, 'Catatan'), cat),
-      h('div', { class: 'field', style: 'margin-bottom:14px' }, h('label', { for: 'k-amt' }, 'Jumlah disalurkan (RM)'), h('div', { class: 'affix' }, h('span', { class: 'pre' }, 'RM'), amt), err),
+      h('div', { class: 'field' }, h('label', { for: 'k-kat' }, 'Kategori'), sel),
+      h('div', { class: 'field' }, h('label', { for: 'k-cat' }, 'Catatan'), cat),
+      h('div', { class: 'field' }, h('label', { for: 'k-amt' }, 'Jumlah disalurkan (RM)'), h('div', { class: 'affix' }, h('span', { class: 'pre' }, 'RM'), amt), err),
       go2, ok);
     form.addEventListener('submit', function (ev) {
       ev.preventDefault(); err.hidden = true; ok.hidden = true;

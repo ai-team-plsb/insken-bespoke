@@ -23,6 +23,7 @@ export function createHandler(deps) {
   const { store, ai, quick, invokeSelf } = deps;
   const env = deps.env || {};
   const local = !!deps.local;
+  const envName = env.ENV_NAME || 'poc';
   const now = deps.now || (() => new Date());
   const modelExtract = env.MODEL_ID_EXTRACT || 'au.anthropic.claude-sonnet-5-5';
 
@@ -52,7 +53,7 @@ export function createHandler(deps) {
   }
 
   const config = () => ({
-    region: env.AWS_REGION || 'ap-southeast-2', userPoolId: env.USER_POOL_ID || '', userPoolClientId: env.USER_POOL_CLIENT_ID || '',
+    env: envName, region: env.AWS_REGION || 'ap-southeast-2', userPoolId: env.USER_POOL_ID || '', userPoolClientId: env.USER_POOL_CLIENT_ID || '',
     tiers: S.TIERS.map((t) => ({ id: t.id, ringkas: t.ringkas, nama: t.nama })),
     docSlots: S.DOC_SLOTS.map((d) => ({ id: d.id, label: d.label, wajib: d.wajib })),
     profileFields: PROFILE_ALL.map(field), financialFields: FINANCIAL_ALL.map(field),
@@ -221,6 +222,24 @@ export function createHandler(deps) {
     }
   }
 
+  // ---- test environment only (CONTRACT 14). Loaded on demand: pdfkit and the generator are not needed for normal requests.
+  const TEST_ONLY = { ok: false, error: 'Tindakan ini hanya dibenarkan dalam persekitaran ujian.' };
+  async function seedTest(event, { reset }) {
+    if (envName !== 'test') return TEST_ONLY;
+    const { generateSeed, writeSeed, clearAll } = await import('./seed.mjs');
+    const refDate = event.refDate ?? now().toISOString().slice(0, 10);
+    if (typeof refDate !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(refDate) || Number.isNaN(Date.parse(refDate))) return { ok: false, error: 'Tarikh rujukan tidak sah.' };
+    if (reset) await clearAll(store);
+    else {
+      const existing = (await store.listKeys('applications/')).filter((k) => k.endsWith('/record.json')).length;
+      if (existing) return { ok: true, applications: existing, skipped: true };
+    }
+    const seed = await generateSeed(refDate);
+    await writeSeed(store, seed);
+    await rebuildQuick(store, seed.records);
+    return reset ? { ok: true, applications: seed.records.length } : { ok: true, applications: seed.records.length, skipped: false };
+  }
+
   // ---- routing
   function userFrom(event) {
     const c = event.requestContext?.authorizer?.jwt?.claims;
@@ -274,6 +293,8 @@ export function createHandler(deps) {
   return async function handler(event) {
     // Direct invocations (no HTTP)
     if (event && event.action === 'screen') return doScreen(event);
+    if (event && event.action === 'seed-test') return seedTest(event, { reset: false });
+    if (event && event.action === 'reset-test') return seedTest(event, { reset: true });
     if (event && event.action === 'rebuild-quick') return { ok: true, rows: await rebuildQuick(store, await allRecords()) };
     try {
       return await route(event || {});
