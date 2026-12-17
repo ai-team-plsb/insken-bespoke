@@ -29,14 +29,20 @@ export function findBrowser() {
 export async function launch() {
   const exe = findBrowser();
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'semy-web-browser-'));
+  // CI runners on Linux do not allow the browser's own sandbox (no unprivileged user namespaces), and their /dev/shm is small.
+  // The pages under test are our own, served from this machine, so the sandbox is switched off there and only there.
+  const ciLinux = process.platform === 'linux' && !!process.env.CI;
   const child = spawn(exe, ['--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check', '--disable-extensions',
-    '--disable-background-networking', '--remote-allow-origins=*', '--remote-debugging-port=0', `--user-data-dir=${dir}`, 'about:blank'],
-  { stdio: 'ignore' });
+    '--disable-background-networking', '--remote-allow-origins=*', '--remote-debugging-port=0', `--user-data-dir=${dir}`,
+    ...(ciLinux ? ['--no-sandbox', '--disable-dev-shm-usage'] : []), 'about:blank'],
+  { stdio: ['ignore', 'ignore', 'pipe'] });
+  let errText = '';
+  child.stderr.on('data', (d) => { if (errText.length < 4000) errText += d; });
   const portFile = path.join(dir, 'DevToolsActivePort');
   const t0 = Date.now();
   while (!fs.existsSync(portFile)) {
-    if (child.exitCode !== null) throw new Error('browser exited early');
-    if (Date.now() - t0 > 20000) { killTree(child); throw new Error('browser did not open a debugging port'); }
+    if (child.exitCode !== null) throw new Error('browser exited early: ' + errText.trim().slice(-600));
+    if (Date.now() - t0 > 20000) { killTree(child); throw new Error('browser did not open a debugging port: ' + errText.trim().slice(-600)); }
     await sleep(100);
   }
   const port = Number(fs.readFileSync(portFile, 'utf8').split('\n')[0]);

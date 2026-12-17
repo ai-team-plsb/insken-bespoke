@@ -13,7 +13,9 @@ const SHOTS = process.env.SHOTS_DIR || '';
 const POC_BAR = 'POC - untuk ujian sahaja, bukan laman rasmi SEMy2030 / INSKEN.';
 const TEST_BAR = 'PERSEKITARAN UJIAN - data rekaan sahaja. Jangan muat naik dokumen sebenar.';
 let checks = 0, fails = 0;
-const ok = (cond, msg) => { checks++; console.log((cond ? 'PASS ' : 'FAIL ') + msg); if (!cond) fails++; };
+// On GitHub Actions a failure is also written as an annotation, so it shows on the run page without opening the log.
+const annotate = (msg) => { if (process.env.GITHUB_ACTIONS) console.log('::error title=Browser test::' + String(msg).replace(/%/g, '%25').replace(/\r?\n/g, '%0A').slice(0, 1500)); };
+const ok = (cond, msg) => { checks++; console.log((cond ? 'PASS ' : 'FAIL ') + msg); if (!cond) { fails++; annotate(msg); } };
 
 let api, proxy, browser, c, scratch;
 async function cleanup() {
@@ -264,6 +266,7 @@ try {
 } catch (e) {
   fails++; checks++;
   console.log('FAIL aborted: ' + (e && e.stack || e));
+  annotate('aborted: ' + (e && e.stack || e));
   try { if (c) { await c.shot(SHOTS, 'zz-abort'); console.log('CSP violations so far: ' + JSON.stringify(c.csp.slice(0, 5)) + ' errors: ' + JSON.stringify(c.unexpected().slice(0, 5))); } } catch { /* ignore */ }
 } finally {
   clearTimeout(watchdog);
