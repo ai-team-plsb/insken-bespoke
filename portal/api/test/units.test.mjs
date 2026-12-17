@@ -103,7 +103,7 @@ test('parseModelJson strips code fences and rejects junk', () => {
   assert.equal(parseModelJson('[1]'), null);
 });
 
-test('Bedrock Converse request: document blocks, temperature 0, system prompt', async () => {
+test('Bedrock Converse request: document blocks, no temperature, system prompt', async () => {
   const sent = [];
   const client = { async send(cmd) { sent.push(cmd.input); return { output: { message: { content: [{ text: '{"profil":{}}' }] } } }; } };
   const ai = createBedrockAi({ client, modelExtract: 'model-x', modelReason: 'model-y' });
@@ -114,7 +114,7 @@ test('Bedrock Converse request: document blocks, temperature 0, system prompt', 
   assert.equal(out, '{"profil":{}}');
   const i = sent[0];
   assert.equal(i.modelId, 'model-x');
-  assert.equal(i.inferenceConfig.temperature, 0);
+  assert.equal('temperature' in i.inferenceConfig, false); // rejected by the current Claude models on Bedrock
   assert.match(i.system[0].text, /DATA/);
   assert.match(i.system[0].text, /DIABAIKAN/);
   const [txt, doc, img] = i.messages[0].content;

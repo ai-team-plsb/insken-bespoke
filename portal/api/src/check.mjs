@@ -38,7 +38,7 @@ export async function selfCheck(body, ai) {
       const facts = { sesuai, kriteriaBelumDipenuhi: tidakLulus, kriteriaTiadaMaklumat: tiadaData, bilanganKriteria: rows.length };
       const text = await withTimeout((signal) => ai.reason({ system: REASON_SYSTEM, facts, signal }), REASON_TIMEOUT_MS);
       if (typeof text === 'string' && text.trim().length > 10 && text.length < 1200 && !TIER_NAME_RE.test(text)) sebab = text.trim();
-    } catch { console.warn('check: Bedrock gagal, teks tetap digunakan'); }
+    } catch (e) { console.warn('check: Bedrock gagal, teks tetap digunakan:', e?.name, e?.message); }
   }
   return { sesuai, sebab, kriteria, bendera };
 }

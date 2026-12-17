@@ -56,7 +56,8 @@ export function createBedrockAi({ client, modelExtract, modelReason }) {
       const r = await k.client.send(new k.Converse({
         modelId: modelExtract, system: [{ text: EXTRACT_SYSTEM }],
         messages: [{ role: 'user', content }],
-        inferenceConfig: { temperature: 0, maxTokens: 4096 }
+        // No temperature: the current Claude models on Bedrock reject it ("temperature is deprecated for this model").
+        inferenceConfig: { maxTokens: 4096 }
       }));
       return textOf(r);
     },
@@ -65,7 +66,7 @@ export function createBedrockAi({ client, modelExtract, modelReason }) {
       const r = await k.client.send(new k.Converse({
         modelId: modelReason, system: [{ text: system }],
         messages: [{ role: 'user', content: [{ text: JSON.stringify(facts) }] }],
-        inferenceConfig: { temperature: 0.2, maxTokens: 200 }
+        inferenceConfig: { maxTokens: 200 }
       }), { abortSignal: signal });
       return textOf(r);
     }
