@@ -1,7 +1,10 @@
 // Report: PPTX (pptxgenjs) and PDF (pdfkit) with the same content.
 // INSKEN's slide template has not arrived; plain layout, colours below.
-import PptxGenJS from 'pptxgenjs';
+import { createRequire } from 'node:module';
 import PDFDocument from 'pdfkit';
+// pptxgenjs ships its ES build as a .js file without "type": "module". The Lambda Node.js 22 runtime
+// turns module detection off, so importing it fails there. Its CommonJS build loads everywhere.
+const PptxGenJS = createRequire(import.meta.url)('pptxgenjs');
 import { S, kategoriLabel } from './rules.mjs';
 import { evaluate } from './screening.mjs';
 
