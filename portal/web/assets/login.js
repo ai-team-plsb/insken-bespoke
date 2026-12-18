@@ -10,7 +10,7 @@
 
   function setMsg(id, msg) { var b = $(id); b.textContent = msg || ''; b.hidden = !msg; }
   function go() { location.href = '/pemohon.html'; }
-  function mode(m, note) { st.mode = m; st.note = note || ''; draw(); }
+  function mode(m, note) { if (m !== 'sah') st.pw = ''; st.mode = m; st.note = note || ''; draw(); }
 
   // fld(id, label, jenis, nilai, pilihan) -> { wrap, input }
   function fld(id, label, type, val, o) {
@@ -44,6 +44,15 @@
     setMsg('err', ''); setMsg('info', st.note);
     var tabs = clear($('tabs'));
     tabs.hidden = !(m === 'masuk' || m === 'daftar');
+    $('test-login-hint').hidden = cfg.env !== 'test' || m !== 'masuk';
+    var guide = '';
+    if (m === 'masuk') guide = org
+      ? 'Gunakan nombor organisasi yang anda daftarkan di portal ini. Kali pertama di sini? Pilih Daftar di bawah.'
+      : 'Gunakan e-mel yang disahkan semasa pendaftaran, termasuk jika anda mendaftar dengan nombor organisasi.';
+    if (m === 'daftar') guide = org
+      ? 'Gunakan nombor organisasi dan e-mel aktif untuk menerima kod pengesahan. Selepas pengesahan, anda boleh log masuk dengan nombor ini atau e-mel.'
+      : 'Untuk organisasi tanpa nombor pendaftaran. Gunakan e-mel aktif untuk menerima kod pengesahan dan log masuk.';
+    setMsg('login-guide', guide);
     if (!tabs.hidden) {
       [['org', 'No. Pendaftaran'], ['email', 'E-mel']].forEach(function (t) {
         tabs.appendChild(h('button', { type: 'button', id: 'tab-' + t[0], class: st.tab === t[0] ? 'on' : '', 'aria-pressed': st.tab === t[0] ? 'true' : 'false',
@@ -57,10 +66,8 @@
     if (m === 'masuk' || m === 'daftar') {
       if (org) {
         f.jenis = fld('jenis', 'Jenis Pendaftaran Organisasi', 'select', st.jenis, { options: cfg.badanLogin });
-        f.no = fld('no', 'Nombor Pendaftaran Organisasi', 'text', st.no, { auto: 'username' });
+        f.no = fld('no', 'Nombor Pendaftaran Organisasi', 'text', st.no, { auto: 'username', placeholder: 'Contoh: 202001012345' });
         form.appendChild(f.jenis.wrap); form.appendChild(f.no.wrap);
-      } else if (m === 'daftar') {
-        form.appendChild(h('p', { class: 'hint' }, 'Untuk organisasi tanpa pendaftaran (Tiada Pendaftaran Organisasi). Anda log masuk dengan e-mel.'));
       }
       if (m === 'daftar' || !org) f.email = fld('email', 'E-mel', 'email', st.email, { auto: 'email' });
       if (f.email) form.appendChild(f.email.wrap);
@@ -103,7 +110,9 @@
       ev.preventDefault(); setMsg('err', ''); setMsg('info', ''); btn.disabled = true;
       read();
       var p; try { p = Promise.resolve(run()); } catch (e) { p = Promise.reject(e); }
-      p.catch(function (e) { setMsg('err', e.message); }).then(function () { btn.disabled = false; });
+      p.catch(function (e) {
+        if (form.isConnected) setMsg('err', e.message);
+      }).then(function () { btn.disabled = false; });
     });
     box.appendChild(form);
     st.f = f;
@@ -119,18 +128,33 @@
   }
   function need(cond, msg) { if (!cond) throw new Error(msg); }
   function pwOf(f) { return f.pw ? f.pw.input.value : ''; }
+  function validateOrg() {
+    need(st.jenis, 'Pilih jenis pendaftaran organisasi.');
+    need(/^[A-Z0-9./]{3,30}$/i.test(st.no.replace(/[\s-]+/g, '')),
+      'Masukkan 3 hingga 30 aksara untuk nombor pendaftaran. Gunakan huruf, angka, titik atau garis miring. Ruang dan sengkang diabaikan.');
+  }
+  function validateEmail() {
+    need(st.email && st.f.email.input.validity.valid && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(st.email),
+      'Masukkan e-mel yang sah, contohnya nama@organisasi.my.');
+  }
+  function validatePassword(pw, baru) {
+    need(pw.length >= 8, 'Kata laluan perlu mengandungi sekurang-kurangnya 8 aksara.');
+    if (baru) need(/[A-Z]/.test(pw) && /[a-z]/.test(pw) && /[0-9]/.test(pw), 'Gunakan huruf besar, huruf kecil dan nombor dalam kata laluan.');
+  }
 
   function doMasuk() {
     var f = st.f, pw = pwOf(f);
     if (st.tab === 'org') {
-      need(st.jenis && st.no && pw, 'Isi jenis, nombor pendaftaran dan kata laluan.');
+      validateOrg();
+      validatePassword(pw, false);
       st.org = true; st.pw = pw;
       return auth.loginOrg(st.jenis, st.no, pw).then(go, function (e) {
         if (e.code === 'UserNotConfirmed') { mode('sah', e.message); return; }
         throw e;
       });
     }
-    need(st.email && (local || pw), 'Isi e-mel dan kata laluan.');
+    validateEmail();
+    if (!local) validatePassword(pw, false);
     st.org = false; st.pw = pw;
     return auth.login(st.email, pw).then(go, function (e) {
       if (e.code === 'UserNotConfirmedException') { mode('sah', e.message); return; }
@@ -139,10 +163,10 @@
   }
   function doDaftar() {
     var f = st.f, pw = pwOf(f);
-    need(st.email, 'Isi e-mel.');
+    if (st.tab === 'org') validateOrg();
+    validateEmail();
     if (st.tab === 'org') {
-      need(st.jenis && st.no, 'Isi jenis dan nombor pendaftaran organisasi.');
-      need(pw.length >= 8, 'Kata laluan sekurang-kurangnya 8 aksara.');
+      validatePassword(pw, true);
       need(pw === f.pw2.input.value, 'Kata laluan tidak sama.');
       st.org = true; st.pw = pw;
       return auth.signUpOrg(st.jenis, st.no, st.email, pw).then(function (res) {
@@ -153,14 +177,15 @@
     }
     st.org = false;
     if (local) return auth.login(st.email, '').then(go);
-    need(pw.length >= 8, 'Kata laluan sekurang-kurangnya 8 aksara.');
+    validatePassword(pw, true);
     need(pw === f.pw2.input.value, 'Kata laluan tidak sama.');
     st.pw = pw;
     return auth.signUp(st.email, pw).then(function () { mode('sah', 'Kod pengesahan telah dihantar ke ' + st.email + '.'); });
   }
   function doSah() {
     var kod = st.f.kod.input.value.trim();
-    need(st.email && kod, 'Isi e-mel dan kod pengesahan.');
+    validateEmail();
+    need(kod, 'Masukkan kod pengesahan yang dihantar ke e-mel anda.');
     return auth.confirm(st.email, kod).then(function () {
       if (!st.pw) { st.tab = 'email'; return mode('masuk', 'E-mel disahkan. Sila log masuk.'); }
       return (st.org ? auth.loginOrg(st.jenis, st.no, st.pw) : auth.login(st.email, st.pw)).then(go);
@@ -168,16 +193,17 @@
   }
   function doResend() {
     read(); setMsg('err', '');
-    if (!st.email) { setMsg('err', 'Isi e-mel.'); return; }
+    try { validateEmail(); } catch (e) { setMsg('err', e.message); return; }
     auth.resend(st.email).then(function () { setMsg('info', 'Kod baharu telah dihantar ke ' + st.email + '.'); }, function (e) { setMsg('err', e.message); });
   }
   function doLupa() {
-    need(st.email, 'Isi e-mel.');
+    validateEmail();
     return auth.forgot(st.email).then(function () { mode('reset', 'Kod telah dihantar ke ' + st.email + '.'); });
   }
   function doReset() {
     var kod = st.f.kod.input.value.trim(), pw = pwOf(st.f);
     need(kod && pw, 'Isi kod dan kata laluan baharu.');
+    validatePassword(pw, true);
     return auth.confirmForgot(st.email, kod, pw).then(function () { st.pw = ''; st.tab = 'email'; mode('masuk', 'Kata laluan telah ditukar. Sila log masuk.'); });
   }
 

@@ -105,13 +105,36 @@ try {
     }
 
     Say 'Step 6 of 9: uploading the web pages...'
-    # The browser test scripts in web/test are for developers only and are never uploaded.
-    $syncArgs = @('s3', 'sync', (Join-Path $PortalDir 'web'), "s3://$($o['SiteBucketName'])", '--delete', '--exclude', 'test/*')
-    # test keeps the sample documents that are copied below, so the sync does not delete them.
-    if ($Env -eq 'test') { $syncArgs += @('--exclude', 'samples/*') }
-    $out = Invoke-Aws @syncArgs
+    # CloudFront caching is disabled, but browsers can reuse old files. Revalidate
+    # every page and version its CSS/JS links to bypass earlier cached assets.
+    # Copy first so unchanged files also receive the header (sync skips them).
+    $web = Join-Path $PortalDir 'web'
+    $bucket = "s3://$($o['SiteBucketName'])/"
+    $cache = 'no-cache, max-age=0, must-revalidate'
+    $pages = Get-ChildItem -LiteralPath $web -Filter '*.html' -File
+    if (!$pages) { Fail 'No portal pages found.' }
+    $stage = Join-Path $BuildDir "pages-$Env"
+    New-Item -ItemType Directory -Path $stage -Force -ErrorAction Stop | Out-Null
+    foreach ($page in $pages) {
+        $html = [IO.File]::ReadAllText($page.FullName)
+        $html = [regex]::Replace($html, '(?:src|href)="(/assets/[\w./-]+\.(?:css|js))"', {
+            param($asset)
+            $file = Join-Path $web $asset.Groups[1].Value.TrimStart('/')
+            $hash = (Get-FileHash -LiteralPath $file -Algorithm SHA256 -ErrorAction Stop).Hash.Substring(0, 16)
+            return $asset.Value.TrimEnd('"') + '?v=' + $hash + '"'
+        })
+        [IO.File]::WriteAllText((Join-Path $stage $page.Name), $html, [Text.UTF8Encoding]::new($false))
+    }
+    # Publish assets before pages. Never include web/test or touch samples here.
+    # This does not remove retired objects. Review those separately.
+    $out = Invoke-Aws s3 cp $web $bucket --recursive --exclude 'test/*' --exclude 'samples/*' --exclude '*.html' --cache-control $cache
     Write-Host $out
-    if ($script:AwsExit -ne 0) { Fail 'Uploading the web pages failed.' }
+    if ($script:AwsExit -ne 0) { Fail 'Uploading portal assets failed.' }
+    foreach ($page in $pages) {
+        $out = Invoke-Aws s3 cp (Join-Path $stage $page.Name) "$bucket$($page.Name)" --cache-control $cache --content-type 'text/html; charset=utf-8'
+        Write-Host $out
+        if ($script:AwsExit -ne 0) { Fail "Uploading $($page.Name) failed." }
+    }
 
     if ($Env -eq 'test') {
         Say 'Step 6b of 9 (test only): sample documents...'

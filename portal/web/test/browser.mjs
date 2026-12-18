@@ -383,7 +383,12 @@ try {
   await c.viewport(1280);
   ok(await c.ev(`[...document.querySelectorAll('#v-butiran .tier')].every(t=>t.querySelector('.bar i').style.width!=='' && t.querySelector('caption.sr'))`), 'scorecard: progress bar widths set from script, tables have captions');
   await c.shot(SHOTS, '14-admin-scorecard');
+  await c.waitFor(`!document.getElementById('k-amt').disabled`);
   await c.set('#k-cat', 'Lulus saringan'); await c.set('#k-amt', 2500);
+  ok((await c.text('#k-projection')).includes('melebihi bajet sebanyak RM 2,500') && !(await c.ev(`document.getElementById('k-confirm').closest('label').hidden`)), 'decision: deficit warning and acknowledgement shown');
+  await c.click('#k-go');
+  ok(!(await c.ev(`document.getElementById('k-err').hidden`)) && (await c.ev(`document.activeElement.id`)) === 'k-confirm', 'decision: save blocked until the deficit is acknowledged');
+  await c.click('#k-confirm');
   await c.click('#k-go'); await c.waitFor(`document.querySelector('#d-status').textContent==='Disahkan' && !document.getElementById('k-ok').hidden`);
   const det1 = await getJson('/api/admin/applications/' + id, staf);
   ok(det1.record.keputusan.jumlahDisalurkan === 2500 && det1.record.keputusan.kategori === 'seb' && det1.record.keputusan.catatan === 'Lulus saringan', 'decision (kategori, catatan, amount) stored by the API');
@@ -402,6 +407,7 @@ try {
   await c.waitFor(`document.querySelector('#rows tr') && document.querySelector('#rows tr').textContent.includes('Disahkan')`);
   ok(true, 'drawer closes and the list shows Disahkan');
   await c.click('#tabs [data-v=bajet]'); await c.waitFor(`document.getElementById('bj-salur').textContent==='RM 2,500'`);
+  await c.waitFor(`!document.getElementById('bj-in').disabled`);
   await c.set('#bj-in', 20000); await c.click('#bj-go'); await c.waitFor(`document.getElementById('bj-bajet').textContent==='RM 20,000' && !document.getElementById('bj-ok').hidden`);
   ok((await c.text('#bj-baki')) === 'RM 17,500', 'bajet baki is RM 17,500');
   await unlabelled('admin.html bajet');
@@ -414,6 +420,11 @@ try {
   if (/^https:\/\//i.test(embed)) ok(await c.ev(`document.getElementById('dash').src===${JSON.stringify(embed)}`), 'dashboard: https embed url is shown in the frame');
   else ok((await c.text('#dash-msg')) === 'Dashboard tidak tersedia.' && (await c.ev(`document.getElementById('dash').hidden && !document.getElementById('dash').getAttribute('src')`)), `dashboard: non-https embed url (${embed.split('/').slice(0, 3).join('/')}) is refused, message shown, no frame`);
   ok((await count('#d-kpi .kpi')) === 4 && (await c.ev(`document.querySelector('#d-kpi .kpi b').textContent`)) === '1', 'dashboard: four KPI tiles, one application');
+  await c.waitFor(`document.getElementById('d-bajet').textContent.includes('baki RM 17,500')`);
+  ok((await c.text('#d-scope')) === 'Angka permohonan: semua permohonan.', 'dashboard: overall budget and unfiltered scope labelled');
+  await c.set('#filter', 'DIHANTAR');
+  ok((await c.ev(`document.querySelector('#d-kpi .kpi b').textContent`)) === '0' && (await c.text('#d-scope')).includes('0 daripada 1'), 'dashboard: KPI tiles follow the list filter');
+  await c.set('#filter', '');
   await noScroll('admin.html dashboard');
   await c.shot(SHOTS, '16-admin-dashboard');
   await c.click('#chat-open');

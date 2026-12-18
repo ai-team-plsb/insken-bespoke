@@ -296,6 +296,22 @@ test('budget arithmetic', async () => {
   assert.match(csv[1], /^"10000","2500","7500","\d{4}-\d{2}-\d{2}"$/);
 });
 
+test('budget: stale projected balance gives 409, matching one saves', async () => {
+  const t = setup();
+  const put = (body) => call(t.handler, 'PUT', '/api/admin/budget', { claims: STAF, body });
+  assert.equal((await put({ jumlahBajet: 1000, bakiDiunjur: 1000 })).status, 200);
+  assert.equal((await put({ jumlahBajet: 900, bakiDiunjur: 1000 })).status, 409, 'wrong projection');
+  assert.equal((await put({ jumlahBajet: 900, bakiDiunjur: 'x' })).status, 400);
+  const id = await submitted(t);
+  await screened(t, id);
+  const decide = (jumlahDisalurkan, bakiDiunjur) => call(t.handler, 'POST', `/api/admin/applications/${id}/decision`,
+    { claims: STAF, body: { kategori: 'seb', jumlahDisalurkan, bakiDiunjur } });
+  assert.equal((await decide(1200, -150)).status, 409, 'stale deficit preview');
+  assert.equal((await decide(1200, -200)).status, 200, 'deficit allowed when preview matches');
+  assert.equal((await decide(300, 700)).status, 200, 'changing an earlier amount counts it back');
+  assert.equal((await call(t.handler, 'GET', '/api/admin/budget', { claims: STAF })).body.baki, 700);
+});
+
 test('dashboard chat: restricted to test staff and aggregate figures, no drafts', async () => {
   const path = '/api/admin/dashboard/chat';
   const t = setup({ env: { ENV_NAME: 'test' } });

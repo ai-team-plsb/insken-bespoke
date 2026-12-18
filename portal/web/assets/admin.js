@@ -50,11 +50,15 @@
     return admin('GET', '/api/admin/applications').then(function (res) { items = res.items || []; drawList(); drawKpi(); })
       .catch(function (e) { if (e.status !== 403) verr(e.message); });
   }
-  function drawList() {
-    var st = $('filter').value, kt = $('f-kat').value, q = $('f-cari').value.trim().toLowerCase(), tb = clear($('rows'));
-    var rows = items.filter(function (a) {
+  // The list filters also scope the dashboard KPI tiles.
+  function filtered() {
+    var st = $('filter').value, kt = $('f-kat').value, q = $('f-cari').value.trim().toLowerCase();
+    return items.filter(function (a) {
       return (!st || a.status === st) && (!kt || a.kategori === kt) && (!q || ((a.id || '') + ' ' + (a.nama || '')).toLowerCase().indexOf(q) >= 0);
     });
+  }
+  function drawList() {
+    var tb = clear($('rows')), rows = filtered();
     $('rows-empty').hidden = rows.length > 0;
     rows.forEach(function (a) {
       tb.appendChild(h('tr', {},
@@ -73,6 +77,7 @@
     ['main'].forEach(function (id) { $(id).inert = on; });
     document.querySelector('.atop').inert = on;
   }
+  var detailVersion = 0;
   function openDrawer(id) {
     curId = id; verr('');
     $('dr-title').textContent = id;
@@ -82,6 +87,7 @@
     loadDetail(id, false);
   }
   function closeDrawer() {
+    detailVersion++;
     stopPoll(); curId = null;
     $('drawer').classList.remove('open'); setInert(false);
     var label = opener && opener.getAttribute('aria-label');
@@ -106,19 +112,44 @@
     });
     return d;
   }
-  function loadDetail(id, quiet) {
+  // Bound each read. Never automatically repeat a POST, which could trigger a second screening.
+  function detailRequest(method, path, body) {
+    var timer;
+    return Promise.race([
+      admin(method, path, body),
+      new Promise(function (_, reject) {
+        timer = setTimeout(function () { reject(new Error('Pelayan lambat memberi respons.')); }, 20000);
+      })
+    ]).finally(function () { clearTimeout(timer); });
+  }
+  function staleScreen(rec) {
+    return rec.status === 'SARINGAN_BERJALAN' && Date.now() - Date.parse(rec.updatedAt) >= 600000;
+  }
+  function loadDetail(id, quiet, failures) {
+    if (curId !== id) return;
+    stopPoll();
+    var version = ++detailVersion;
     var box = $('v-butiran');
+    function schedule(count) {
+      poll = setTimeout(function () { loadDetail(id, true, count); }, 3000);
+    }
     if (!quiet) clear(box).appendChild(h('p', { class: 'hint' }, 'Memuatkan...'));
-    admin('GET', '/api/admin/applications/' + encodeURIComponent(id)).then(function (d) {
-      if (curId !== id) return;
+    detailRequest('GET', '/api/admin/applications/' + encodeURIComponent(id)).then(function (d) {
+      if (curId !== id || version !== detailVersion) return;
       var rec = d.record || {}, run = rec.status === 'SARINGAN_BERJALAN';
-      if (quiet && run) { poll = setTimeout(function () { loadDetail(id, true); }, 3000); return; }
+      var stale = staleScreen(rec);
+      if (quiet && run && !stale && $('screen-progress')) { schedule(0); return; }
       drawDetail(d);
-      if (run) poll = setTimeout(function () { loadDetail(id, true); }, 3000);
+      if (run && !stale) schedule(0);
     }).catch(function (e) {
-      if (e.status === 403 || curId !== id) return;
-      if (quiet) { poll = setTimeout(function () { loadDetail(id, true); }, 3000); return; }
-      clear(box); verr(e.message);
+      if (e.status === 403 || curId !== id || version !== detailVersion) return;
+      var count = (failures || 0) + 1;
+      var retry = count < 3 && (!e.status || e.status === 429 || e.status >= 500);
+      clear(box).appendChild(h('p', { class: 'amsg amsg--err', role: 'alert' },
+        'Status tidak dapat disemak. ' + e.message + (retry ? ' Mencuba lagi dalam 3 saat.' : '')));
+      if (retry) schedule(count);
+      else box.appendChild(h('button', { type: 'button', class: 'btn line', id: 'detail-retry',
+        onclick: function () { loadDetail(id, false); } }, 'Semak status semula'));
     });
   }
   function drawDetail(d) {
@@ -144,20 +175,37 @@
     box.appendChild(ul);
 
     box.appendChild(h('h3', { class: 'barhead' }, 'Saringan'));
-    if (rec.saringanRalat) box.appendChild(h('div', { class: 'amsg amsg--err', role: 'alert' }, 'Saringan gagal: ' + rec.saringanRalat));
-    var btn = h('button', { type: 'button', class: 'btn', id: 'btn-saring', disabled: run || rec.status === 'DISAHKAN' || rec.status === 'DRAF', onclick: function () { startScreen(rec.id, btn); } },
-      rec.saringan ? 'Jalankan Saringan Semula' : 'Jalankan Saringan');
+    if (rec.saringanRalat) box.appendChild(h('div', { class: 'amsg amsg--err', role: 'alert' }, rec.saringanRalat));
+    var stale = staleScreen(rec);
+    var btn = h('button', { type: 'button', class: 'btn', id: 'btn-saring', disabled: (run && !stale) || rec.status === 'DISAHKAN' || rec.status === 'DRAF', onclick: function () { startScreen(rec.id, btn); } },
+      stale ? 'Cuba Saringan Semula' : rec.saringan ? 'Jalankan Saringan Semula' : 'Jalankan Saringan');
     box.appendChild(btn);
-    if (run) box.appendChild(h('p', { class: 'amsg amsg--info', role: 'status' }, 'Saringan sedang berjalan. Halaman dikemas kini setiap 3 saat.'));
+    if (run) {
+      box.appendChild(h('p', { id: 'screen-progress', class: 'amsg amsg--info', role: 'status' }, stale
+        ? 'Saringan belum selesai selepas 10 minit. Semak status dahulu sebelum mencuba semula.'
+        : 'Saringan sedang berjalan. Status dikemas kini setiap 3 saat. Anda boleh menutup paparan ini.'));
+      if (stale) box.appendChild(h('button', { type: 'button', class: 'btn line', onclick: function () { loadDetail(rec.id, false); } }, 'Semak status semula'));
+      return;
+    }
     if (rec.saringan) drawScreening(box, rec.saringan);
     if (rec.saringan) drawDecision(box, rec);
     if (rec.saringan) drawReport(box, rec, d.laporanUrl);
   }
   function startScreen(id, btn) {
-    btn.disabled = true; verr('');
-    admin('POST', '/api/admin/applications/' + encodeURIComponent(id) + '/screen', {})
-      .then(function () { loadDetail(id, false); loadList(); })
-      .catch(function (e) { btn.disabled = false; if (e.status !== 403) verr(e.message); });
+    var version = detailVersion;
+    $('v-butiran').querySelectorAll('button, input, select, textarea').forEach(function (el) { el.disabled = true; });
+    verr('');
+    var note = h('p', { role: 'status', class: 'amsg amsg--info' }, 'Memulakan saringan…');
+    btn.after(note);
+    detailRequest('POST', '/api/admin/applications/' + encodeURIComponent(id) + '/screen', {})
+      .then(function () { if (version === detailVersion) loadDetail(id, false); })
+      .catch(function (e) {
+        if (version !== detailVersion || e.status === 403) return;
+        if (e.status === 409) { loadDetail(id, false); return; }
+        note.className = 'amsg amsg--err';
+        note.textContent = e.message + ' Semak status sebelum mencuba lagi.';
+        note.after(h('button', { type: 'button', class: 'btn line', onclick: function () { loadDetail(id, false); } }, 'Semak status semula'));
+      });
   }
   function drawScreening(box, s) {
     var kc = s.kadSkor || {};
@@ -210,6 +258,94 @@
     box.appendChild(h('h3', { class: 'barhead' }, 'Ringkasan'));
     box.appendChild(h('p', { class: 'prewrap' }, s.ringkasan || '—'));
   }
+  function budgetPreview(prefix, field, save, previous) {
+    var isBudget = prefix === 'bj', snapshot, request = 0;
+    var err = $(prefix + '-err'), ok = $(prefix + '-ok');
+    var info = h('p', { id: prefix + '-projection', role: 'status' });
+    var consent = h('input', { type: 'checkbox', id: prefix + '-confirm', 'aria-describedby': info.id });
+    var label = h('label', { for: consent.id, hidden: true }, consent, ' Saya faham baki akan menjadi negatif dan ingin meneruskan.');
+    var retry = h('button', { type: 'button', class: 'btn line sm', hidden: true }, 'Muat semula bajet');
+    field.closest('.field').append(info, label, retry);
+    field.setAttribute('aria-describedby', info.id + ' ' + err.id);
+    field.step = '0.01';
+
+    function value() {
+      var n = field.valueAsNumber;
+      if (!isBudget && !field.value && !field.validity.badInput) n = 0;
+      if (!Number.isFinite(n) || n < 0 || n > 1e12 || field.validity.stepMismatch) return null;
+      return n;
+    }
+    function render() {
+      consent.checked = false;
+      label.hidden = true;
+      info.className = 'amsg amsg--info';
+      if (!snapshot) { info.textContent = 'Menyemak baki bajet…'; return; }
+      var n = value();
+      if (n === null) { info.textContent = 'Baki semasa: ' + P.rm(snapshot.baki); return; }
+      var balance = Math.round((isBudget ? n - snapshot.jumlahDisalurkan : snapshot.baki + previous - n) * 100) / 100;
+      info.textContent = 'Baki semasa: ' + P.rm(snapshot.baki) + '. Baki selepas simpanan: ' + P.rm(balance) + '.';
+      if (balance < 0) {
+        info.className = 'amsg amsg--warn';
+        info.textContent += ' Jumlah disalurkan akan melebihi bajet sebanyak ' + P.rm(-balance) + '.';
+        label.hidden = false;
+      }
+      return balance;
+    }
+    function busy(on) {
+      field.disabled = save.disabled = consent.disabled = on;
+    }
+    function load(initial) {
+      var token = ++request;
+      retry.hidden = ok.hidden = true;
+      if (initial) err.hidden = true;
+      snapshot = null;
+      busy(true);
+      render();
+      admin('GET', '/api/admin/budget').then(function (b) {
+        if (token !== request || !field.isConnected) return;
+        snapshot = b;
+        if (isBudget) drawBudget(b, initial);
+        render();
+        busy(false);
+      }).catch(function (e) {
+        if (token !== request || e.status === 403) return;
+        info.textContent = 'Baki bajet tidak dapat disemak. Cuba lagi sebelum menyimpan.';
+        retry.hidden = false;
+      });
+    }
+    field.addEventListener('input', function () { err.hidden = ok.hidden = true; render(); });
+    retry.onclick = function () { load(isBudget && field.value === ''); };
+    return {
+      load: load,
+      submit: function (send) {
+        if (!snapshot || save.disabled) return;
+        err.hidden = ok.hidden = true;
+        var n = value(), accepted = consent.checked, balance = render();
+        if (n === null || (balance < 0 && !accepted)) {
+          err.textContent = n === null ? 'Masukkan jumlah RM yang sah dengan maksimum dua tempat perpuluhan.' : 'Sila sahkan lebihan bajet untuk meneruskan.';
+          err.hidden = false;
+          (n === null ? field : consent).focus();
+          return;
+        }
+        busy(true);
+        var token = ++request;
+        send(n, balance).then(function (b) {
+          if (token !== request || !field.isConnected) return;
+          if (isBudget) { snapshot = b; drawBudget(b, true); }
+          else { snapshot.baki = balance; previous = n; }
+          render();
+          ok.hidden = false;
+          busy(false);
+        }).catch(function (e) {
+          if (token !== request || e.status === 403 || !field.isConnected) return;
+          err.textContent = e.message;
+          err.hidden = false;
+          if (e.status === 409) load(false);
+          else busy(false);
+        });
+      }
+    };
+  }
   function drawDecision(box, rec) {
     var kc = rec.saringan.kadSkor || {};
     var pre = (rec.keputusan && rec.keputusan.kategori) || kc.tahapLayak || 'tidak_layak';
@@ -229,17 +365,25 @@
       h('div', { class: 'field' }, h('label', { for: 'k-cat' }, 'Catatan'), cat),
       h('div', { class: 'field' }, h('label', { for: 'k-amt' }, 'Jumlah disalurkan (RM)'), h('div', { class: 'affix' }, h('span', {}, 'RM'), amt), err),
       h('div', {}, go2), ok);
-    form.addEventListener('submit', function (ev) {
-      ev.preventDefault(); err.hidden = true; ok.hidden = true;
-      var n = amt.value.trim() === '' ? 0 : Number(amt.value);
-      if (isNaN(n) || n < 0) { err.textContent = 'Masukkan jumlah RM yang sah (0 atau lebih).'; err.hidden = false; amt.focus(); return; }
-      go2.disabled = true;
-      admin('POST', '/api/admin/applications/' + encodeURIComponent(rec.id) + '/decision', { kategori: sel.value, catatan: cat.value.trim(), jumlahDisalurkan: n })
-        .then(function () { ok.hidden = false; var s = $('d-status'); s.textContent = P.STATUS_BM.DISAHKAN; s.className = pillClass('DISAHKAN'); loadList(); })
-        .catch(function (e) { if (e.status !== 403) verr(e.message); })
-        .then(function () { go2.disabled = false; });
-    });
     box.appendChild(form);
+    var preview = budgetPreview('k', amt, go2, Number(amt.value));
+    preview.load(true);
+    form.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      preview.submit(function (n, balance) {
+        sel.disabled = cat.disabled = true;
+        return admin('POST', '/api/admin/applications/' + encodeURIComponent(rec.id) + '/decision',
+          { kategori: sel.value, catatan: cat.value.trim(), jumlahDisalurkan: n, bakiDiunjur: balance })
+          .then(function () {
+            if (form.isConnected) {
+              var s = $('d-status');
+              s.textContent = P.STATUS_BM.DISAHKAN; s.className = pillClass('DISAHKAN');
+              $('btn-saring').disabled = true;
+            }
+            loadList();
+          }).finally(function () { sel.disabled = cat.disabled = false; });
+      });
+    });
   }
   function drawReport(box, rec, urls) {
     box.appendChild(h('h3', { class: 'barhead' }, 'Laporan'));
@@ -259,35 +403,39 @@
   }
 
   /* ---- bajet */
-  function drawBudget(b) {
+  var budgetForm;
+  function drawBudget(b, setInput) {
     $('bj-bajet').textContent = P.rm(b.jumlahBajet); $('bj-salur').textContent = P.rm(b.jumlahDisalurkan); $('bj-baki').textContent = P.rm(b.baki);
-    $('bj-in').value = b.jumlahBajet;
+    if (setInput) $('bj-in').value = b.jumlahBajet;
   }
   function loadBudget() {
-    $('bj-ok').hidden = true;
-    admin('GET', '/api/admin/budget').then(drawBudget).catch(function (e) { if (e.status !== 403) verr(e.message); });
+    if (!budgetForm) budgetForm = budgetPreview('bj', $('bj-in'), $('bj-go'), 0);
+    budgetForm.load(true);
   }
   function saveBudget(ev) {
     ev.preventDefault();
-    var err = $('bj-err'), s = $('bj-in').value.trim(), n = Number(s);
-    $('bj-ok').hidden = true;
-    if (s === '' || isNaN(n) || n < 0) { err.textContent = 'Masukkan jumlah RM yang sah (0 atau lebih).'; err.hidden = false; $('bj-in').focus(); return; }
-    err.hidden = true; verr('');
-    admin('PUT', '/api/admin/budget', { jumlahBajet: n }).then(function (b) { drawBudget(b); $('bj-ok').hidden = false; })
-      .catch(function (e) { if (e.status !== 403) verr(e.message); });
+    budgetForm.submit(function (n, balance) {
+      return admin('PUT', '/api/admin/budget', { jumlahBajet: n, bakiDiunjur: balance });
+    });
   }
 
   /* ---- dashboard */
   function drawKpi() {
-    var by = function (s) { return items.filter(function (a) { return a.status === s; }).length; };
+    var list = filtered(), on = $('filter').value || $('f-kat').value || $('f-cari').value.trim();
+    var by = function (s) { return list.filter(function (a) { return a.status === s; }).length; };
     var box = clear($('d-kpi'));
-    [['Jumlah permohonan', items.length], ['Menunggu saringan', by('DIHANTAR')], ['Disaring', by('DISARING')], ['Disahkan', by('DISAHKAN')]].forEach(function (x) {
+    $('d-scope').textContent = on ? 'Angka permohonan mengikut tapisan di tab Permohonan (' + list.length + ' daripada ' + items.length + ').' : 'Angka permohonan: semua permohonan.';
+    [['Jumlah permohonan', list.length], ['Menunggu saringan', by('DIHANTAR')], ['Disaring', by('DISARING')], ['Disahkan', by('DISAHKAN')]].forEach(function (x) {
       box.appendChild(h('div', { class: 'kpi' }, h('span', {}, x[0]), h('b', {}, String(x[1]))));
     });
   }
   function loadDash() {
     var fr = $('dash'), m = $('dash-msg'), slot = $('quick-embed');
     m.hidden = true; fr.hidden = true; slot.classList.remove('has-frame');
+    loadList();
+    admin('GET', '/api/admin/budget').then(function (b) {
+      $('d-bajet').textContent = 'Bajet keseluruhan (tidak ditapis): ' + P.rm(b.jumlahBajet) + ', disalurkan ' + P.rm(b.jumlahDisalurkan) + ', baki ' + P.rm(b.baki) + '.';
+    }).catch(function () { $('d-bajet').textContent = ''; });
     admin('GET', '/api/admin/dashboard').then(function (d) {
       var u = d.embedUrl;
       if (!/^https:\/\//i.test(u || '')) { m.textContent = 'Dashboard tidak tersedia.'; m.hidden = false; return; }
@@ -302,8 +450,8 @@
   P.config().then(function (c) {
     cfg = c;
     c.kategori.forEach(function (k) { $('f-kat').appendChild(h('option', { value: k.id }, k.label)); });
-    ['filter', 'f-kat'].forEach(function (id) { $(id).addEventListener('change', drawList); });
-    $('f-cari').addEventListener('input', drawList);
+    ['filter', 'f-kat'].forEach(function (id) { $(id).addEventListener('change', function () { drawList(); drawKpi(); }); });
+    $('f-cari').addEventListener('input', function () { drawList(); drawKpi(); });
     $('bj-form').addEventListener('submit', saveBudget);
     [].forEach.call($('tabs').querySelectorAll('[data-v]'), function (b) { b.addEventListener('click', function () { go(b.dataset.v); }); });
     $('nav-keluar').addEventListener('click', function () { auth.logout(); toLogin(''); });

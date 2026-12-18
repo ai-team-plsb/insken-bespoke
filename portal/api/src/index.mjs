@@ -174,6 +174,17 @@ export function createHandler(deps) {
     return { ok: !r.saringanRalat };
   }
 
+  // Compare the balance shown to staff with current figures, to the nearest sen.
+  // This is a stale-preview check, not a lock across S3 records.
+  async function checkProjection(body, replacement) {
+    if (body.bakiDiunjur === undefined) return;
+    if (!Number.isFinite(body.bakiDiunjur)) throw bad('Baki yang diunjurkan tidak sah.');
+    const b = budgetView(await store.getJson('config/budget.json'), await allRecords());
+    if (Math.round(body.bakiDiunjur * 100) !== Math.round(replacement(b) * 100)) {
+      throw new HttpError(409, 'Bajet atau jumlah disalurkan telah berubah. Semak baki terkini dan simpan semula.');
+    }
+  }
+
   async function decision(user, id, body) {
     const r = await loadRecord(id);
     if (!isObject(body)) throw bad('Format data tidak sah.');
@@ -181,6 +192,7 @@ export function createHandler(deps) {
     const catatan = cleanText(body.catatan, 'Catatan');
     const jumlahDisalurkan = cleanNumber(body.jumlahDisalurkan ?? 0, 'Jumlah disalurkan');
     if (!r.saringan) throw new HttpError(409, 'Permohonan belum disaring.');
+    await checkProjection(body, b => b.baki + (r.keputusan?.jumlahDisalurkan ?? 0) - jumlahDisalurkan);
     r.keputusan = { at: now().toISOString(), by: user.email, kategori: body.kategori, catatan, jumlahDisalurkan };
     r.status = 'DISAHKAN';
     await save(r);
@@ -208,6 +220,7 @@ export function createHandler(deps) {
     if (method === 'PUT') {
       if (!isObject(body)) throw bad('Format data tidak sah.');
       const jumlahBajet = cleanNumber(body.jumlahBajet, 'Jumlah bajet');
+      await checkProjection(body, b => jumlahBajet - b.jumlahDisalurkan);
       await store.putJson('config/budget.json', { jumlahBajet, updatedAt: now().toISOString(), updatedBy: user.email });
       await afterChange();
     }

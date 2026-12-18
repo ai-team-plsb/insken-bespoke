@@ -169,11 +169,11 @@ Returns 201: `{ "id": "A-...", "uploads": [ { "slot": "sijil", "url": "https://.
 
 `POST /api/admin/applications/{id}/screen` returns 202 `{ "status": "SARINGAN_BERJALAN" }`. The Lambda invokes itself asynchronously with `{ "action": "screen", "id": "...", "by": "email" }`. When it finishes the record has `saringan` and status `DISARING`. On failure the record has `saringanRalat` (BM text) and status `DIHANTAR`. The page polls `GET /api/admin/applications/{id}` every 3 seconds. Screening can be run again at any time before a decision.
 
-`POST /api/admin/applications/{id}/decision`, body `{ "kategori": "aspiring | seb | seac | tidak_layak", "catatan": "", "jumlahDisalurkan": 0 }`. Needs `saringan`, otherwise 409. Sets status `DISAHKAN`. Returns `{ "record": { } }`.
+`POST /api/admin/applications/{id}/decision`, body `{ "kategori": "aspiring | seb | seac | tidak_layak", "catatan": "", "jumlahDisalurkan": 0 }`. Needs `saringan`, otherwise 409. Optional `bakiDiunjur`: the budget balance after this save as the staff page showed it; if current figures give a different balance (to the sen), 409 "Bajet atau jumlah disalurkan telah berubah...". A negative balance is allowed; the page asks staff to acknowledge it first. Sets status `DISAHKAN`. Returns `{ "record": { } }`.
 
 `POST /api/admin/applications/{id}/report`. Needs `saringan`, otherwise 409. Builds the PPTX and PDF, stores them, returns `{ "pptx": "presigned GET", "pdf": "presigned GET" }`.
 
-`GET /api/admin/budget` returns `{ "jumlahBajet": 10000, "jumlahDisalurkan": 2500, "baki": 7500 }`. `PUT /api/admin/budget`, body `{ "jumlahBajet": 10000 }`, returns the same shape. `jumlahDisalurkan` is the sum of `keputusan.jumlahDisalurkan` over all records.
+`GET /api/admin/budget` returns `{ "jumlahBajet": 10000, "jumlahDisalurkan": 2500, "baki": 7500 }`. `PUT /api/admin/budget`, body `{ "jumlahBajet": 10000, "bakiDiunjur": 7500 }` (`bakiDiunjur` optional, same 409 check as the decision), returns the same shape. `jumlahDisalurkan` is the sum of `keputusan.jumlahDisalurkan` over all records.
 
 `GET /api/admin/dashboard` returns `{ "embedUrl": "https://..." }`. See section 8. 503 with a BM message when Quick is not set up yet.
 
