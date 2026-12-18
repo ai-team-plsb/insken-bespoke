@@ -80,6 +80,13 @@ iframe.dash[hidden]{display:none}
 .drawer__nav{display:flex;gap:var(--s2);flex-shrink:0}
 .drawer__title{margin:0;color:var(--brand);font-size:var(--fs-h2);overflow-wrap:anywhere}
 .verdict{font-size:var(--fs-h3);font-weight:700;color:var(--brand);margin:var(--s4) 0 0;font-variant-numeric:tabular-nums}
+/* Sortable column headers: the arrow follows aria-sort. */
+.sorth{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:4px;font-weight:inherit;color:inherit;border-radius:4px}
+.sorth::after{content:"\2195";font-size:11px;color:var(--ink-2);opacity:.6}
+th[aria-sort=ascending] .sorth::after{content:"\2191";opacity:1;color:var(--brand)}
+th[aria-sort=descending] .sorth::after{content:"\2193";opacity:1;color:var(--brand)}
+.sorth:focus-visible{outline:2px solid var(--brand);outline-offset:2px;box-shadow:0 0 0 5px var(--ring)}
+.rows-count{margin:var(--s2) 0 0}
 .sumlist{display:grid;grid-template-columns:160px minmax(0,1fr);gap:var(--s2) var(--s4);margin:var(--s3) 0 var(--s4)}
 .sumlist dt{color:var(--ink-2);font-size:var(--fs-sm);padding-top:2px}
 .sumlist dd{margin:0}

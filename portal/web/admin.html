@@ -45,12 +45,13 @@
       <div class="field"><label for="f-cari">Cari</label>
         <input type="text" id="f-cari" placeholder="Nama atau no. permohonan" autocomplete="off"></div>
     </div>
+    <p class="hint rows-count" id="rows-count" role="status"></p>
     <div class="bulk"><button type="button" class="btn line sm" id="saring-semua" hidden></button><span class="hint" id="saring-semua-st" role="status" aria-live="polite"></span></div>
     <div class="tablewrap"><table class="table">
-      <thead><tr><th scope="col">No.</th><th scope="col">Nama</th><th scope="col">Dihantar</th><th scope="col">Status</th><th scope="col">Kategori</th><th scope="col" class="num">Skor</th><th scope="col" class="num">Disalurkan</th><th scope="col"><span class="sr">Tindakan</span></th></tr></thead>
+      <thead><tr><th scope="col" aria-sort="none"><button type="button" class="sorth" data-sort="id">No.</button></th><th scope="col">Nama</th><th scope="col" aria-sort="none"><button type="button" class="sorth" data-sort="submittedAt">Dihantar</button></th><th scope="col">Status</th><th scope="col">Kategori</th><th scope="col" class="num" aria-sort="none"><button type="button" class="sorth" data-sort="skor">Skor</button></th><th scope="col" class="num">Disalurkan</th><th scope="col"><span class="sr">Tindakan</span></th></tr></thead>
       <tbody id="rows"></tbody>
     </table></div>
-    <p class="empty" id="rows-empty" hidden>Tiada permohonan.</p>
+    <div class="empty" id="rows-empty" hidden>Tiada permohonan.</div>
   </section>
 
   <section id="v-bajet" class="card" hidden>
@@ -110,7 +111,7 @@
 
 <div class="drawer" id="drawer"><div class="in" id="drawer-in" role="dialog" aria-modal="true" aria-labelledby="dr-title" tabindex="-1">
   <div class="drawer__bar"><div class="drawer__head"><h2 id="dr-title" class="drawer__title">Butiran</h2><span id="dr-pill"></span></div>
-    <div class="drawer__nav"><button type="button" class="btn line sm" id="dr-prev" aria-label="Permohonan sebelumnya">&#8249; Sebelumnya</button><button type="button" class="btn line sm" id="dr-next" aria-label="Permohonan seterusnya">Seterusnya &#8250;</button><button type="button" class="btn line sm" id="tutup">Tutup</button></div></div>
+    <div class="drawer__nav"><button type="button" class="btn ghost sm" id="dr-prev" aria-label="Permohonan sebelumnya" aria-keyshortcuts="ArrowLeft" title="Sebelumnya (&#8592;)">&#8249; Sebelumnya</button><button type="button" class="btn ghost sm" id="dr-next" aria-label="Permohonan seterusnya" aria-keyshortcuts="ArrowRight" title="Seterusnya (&#8594;)">Seterusnya &#8250;</button><button type="button" class="btn line sm" id="tutup" aria-keyshortcuts="Escape" title="Tutup (Esc)">Tutup</button></div></div>
   <div id="v-butiran"></div>
 </div></div>
 

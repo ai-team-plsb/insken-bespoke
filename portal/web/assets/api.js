@@ -69,6 +69,67 @@
     svg.appendChild(p);
     return P.h('span', { class: 'ai-mark' }, svg, P.h('span', { class: 'sr-only' }, 'Semakan AI: '));
   };
+  /* ---- Patterns borrowed from shadcn/ui, rebuilt without inline style (CSP). */
+
+  // Toast: a short note after an action. One live region; hides after 4 s, not while hovered or focused.
+  P.toast = function (text, kind) {
+    var box = P.$('toasts');
+    if (!box) { box = P.h('div', { id: 'toasts', class: 'toasts', role: 'status', 'aria-live': 'polite' }); document.body.appendChild(box); }
+    var t = P.h('div', { class: 'toast toast--' + (kind || 'ok') }, P.h('p', {}, text));
+    var timer = null;
+    function gone() { if (t.isConnected) t.remove(); }
+    function arm() { clearTimeout(timer); timer = setTimeout(gone, 4000); }
+    t.appendChild(P.h('button', { type: 'button', class: 'toast__x', 'aria-label': 'Tutup notis', onclick: gone }, '\u00D7'));
+    ['mouseenter', 'focusin'].forEach(function (e) { t.addEventListener(e, function () { clearTimeout(timer); }); });
+    ['mouseleave', 'focusout'].forEach(function (e) { t.addEventListener(e, arm); });
+    box.appendChild(t); arm();
+    return t;
+  };
+
+  // Confirm dialog on the native <dialog> (focus trap, Esc, backdrop). Resolves true for the OK button only.
+  P.confirm = function (o) {
+    return new Promise(function (resolve) {
+      var d = P.h('dialog', { class: 'dlg', 'aria-labelledby': 'dlg-t', 'aria-describedby': 'dlg-x' });
+      var no = P.h('button', { type: 'button', class: 'btn line', id: 'dlg-no' }, o.cancel || 'Batal');
+      var yes = P.h('button', { type: 'button', class: 'btn', id: 'dlg-ok' }, o.ok || 'Teruskan');
+      d.appendChild(P.h('h2', { class: 'dlg__t', id: 'dlg-t' }, o.title));
+      d.appendChild(P.h('p', { class: 'dlg__x', id: 'dlg-x' }, o.text));
+      d.appendChild(P.h('div', { class: 'dlg__act' }, no, yes));
+      var answer = false;
+      no.addEventListener('click', function () { d.close(); });
+      yes.addEventListener('click', function () { answer = true; d.close(); });
+      d.addEventListener('close', function () { d.remove(); resolve(answer); });
+      d.addEventListener('click', function (e) { if (e.target === d) d.close(); }); // click on the backdrop
+      document.body.appendChild(d);
+      d.showModal(); no.focus();
+    });
+  };
+
+  // Skeleton: grey placeholder lines while something loads. kind 'rows' = table rows of `cols` cells.
+  P.skeleton = function (n, kind, cols) {
+    var out = [];
+    for (var i = 0; i < n; i++) {
+      if (kind === 'rows') {
+        var tr = P.h('tr', { class: 'skel-row', 'aria-hidden': 'true' });
+        for (var c = 0; c < (cols || 4); c++) tr.appendChild(P.h('td', {}, P.h('span', { class: 'skel' })));
+        out.push(tr);
+      } else out.push(P.h('span', { class: 'skel skel--line', 'aria-hidden': 'true' }));
+    }
+    return kind === 'rows' ? out : P.h('div', { class: 'skel-block', role: 'status', 'aria-label': 'Memuatkan' }, out);
+  };
+
+  // Empty state inside an existing element: title, one line, optional action button.
+  P.empty = function (el, o) {
+    P.clear(el).classList.add('empty-st');
+    el.appendChild(P.h('p', { class: 'empty-st__t' }, o.title));
+    if (o.text) el.appendChild(P.h('p', { class: 'empty-st__x' }, o.text));
+    if (o.action) el.appendChild(P.h('button', { type: 'button', class: 'btn line sm', id: o.actionId || null, onclick: o.onAction }, o.action));
+    return el;
+  };
+
+  // Busy state for a long action: spinner and disabled while the promise runs.
+  P.busy = function (btn, on) { btn.disabled = !!on; if (on) btn.setAttribute('aria-busy', 'true'); else btn.removeAttribute('aria-busy'); };
+
   P.chipClass = function (s) { return s === 'LULUS' ? 'chip--LULUS' : s === 'GAGAL' ? 'chip--GAGAL' : s === 'T/B' ? 'chip--TB' : 'chip--TIADA'; };
 
   var cfgPromise = null;

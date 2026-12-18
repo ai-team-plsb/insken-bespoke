@@ -379,7 +379,15 @@ try {
   ok((await c.ev(`document.querySelector('#rows tr td').textContent`)) === id && await c.ev(`document.querySelector('#rows tr').textContent.includes('Dihantar')`), 'admin list: the new application, status Dihantar');
   ok(await c.ev(`!!document.querySelector('#rows button[aria-label="Buka ${id}"]')`), 'admin list: row button named "Buka <id>"');
   ok(await c.ev(`document.getElementById('filter').value==='TINDAKAN'`), 'admin list: opens on the "Perlu tindakan" queue');
+  ok((await c.text('#rows-count')) === '1 permohonan', 'admin list: count line above the table');
   await c.set('#f-cari', 'tiada-padanan'); ok((await count('#rows tr')) === 0 && await c.ev(`!document.getElementById('rows-empty').hidden`), 'admin list: search with no match shows the empty note');
+  ok(/Tiada permohonan sepadan/.test(await c.text('#rows-empty')) && (await c.text('#rows-count')) === '0 permohonan daripada 1', 'empty state: title and count');
+  await c.click('#rows-reset');
+  ok((await count('#rows tr')) === 1 && await c.ev(`document.getElementById('f-cari').value==='' && document.getElementById('filter').value===''`), 'empty state: "Kosongkan penapis" clears the filters and brings the row back');
+  await c.click('#v-senarai .sorth[data-sort="skor"]');
+  ok(await c.ev(`document.querySelector('.sorth[data-sort="skor"]').closest('th').getAttribute('aria-sort')==='descending'`), 'sortable list: Skor header sorts high to low and sets aria-sort');
+  await c.click('#v-senarai .sorth[data-sort="skor"]');
+  ok(await c.ev(`document.querySelector('.sorth[data-sort="skor"]').closest('th').getAttribute('aria-sort')==='ascending'`), 'sortable list: a second click reverses the order');
   await c.set('#f-cari', ''); await c.set('#filter', 'DISAHKAN'); ok((await count('#rows tr')) === 0, 'admin list: status filter hides the Dihantar row');
   await c.set('#filter', '');
   await unlabelled('admin.html list');
@@ -414,8 +422,13 @@ try {
   await c.ev(`document.querySelector('details.giveback').open=true`);
   await c.click('#kb-go'); ok(!(await c.ev(`document.getElementById('kb-err').hidden`)), 'give back: note required');
   await c.set('#kb-catatan', 'Sijil tidak jelas. Muat naik semula.'); await c.click('#kb-go');
+  await c.waitFor(`document.querySelector('dialog.dlg[open]')`);
+  ok(/Kembalikan kepada pemohon/.test(await c.text('#dlg-t')) && await c.ev(`document.activeElement.id==='dlg-no'`), 'give back: a confirm dialog opens with focus on Batal');
+  await c.shot(SHOTS, '13b-confirm-dialog');
+  await c.click('#dlg-ok');
   await c.waitFor(`document.getElementById('d-status') && document.getElementById('d-status').textContent==='Perlu pembetulan'`);
-  ok(true, 'give back: status Perlu pembetulan');
+  ok(/Dikembalikan kepada pemohon/.test(await c.text('#toasts')) && (await c.ev(`document.getElementById('toasts').getAttribute('role')`)) === 'status', 'give back: status Perlu pembetulan and a toast says so');
+  await c.shot(SHOTS, '13c-toast');
   const pemohonEmail = (await getJson('/api/admin/applications/' + id, staf)).record.pemohon.email;
   await c.ev(`sessionStorage.setItem('semy.pemohon.id','local:'+${JSON.stringify(pemohonEmail)}); sessionStorage.setItem('semy.pemohon.email',${JSON.stringify(pemohonEmail)})`);
   await c.goto(B + '/pemohon.html#saya'); await c.waitFor(`document.querySelector('#saya-rows tr[data-id]')`);
@@ -442,15 +455,20 @@ try {
   ok(await c.ev(`document.getElementById('b-tukar').hidden && document.getElementById('doc-semak').hidden && !document.querySelector('#f-slots .slot[data-slot="sijil"]').classList.contains('slot--semak')`), 'replaced file: button reads Semak & Hantar, notice and Tukar Fail are gone');
   await c.click('#b-hantar');
   await c.waitFor(`document.getElementById('b-hantar').textContent==='Hantar Juga' && !document.getElementById('b-tukar').hidden`, 20000);
-  ok(true, 'replaced file still wrong: checked again, Hantar Juga and Tukar Fail come back');
+  ok(await c.ev(`document.getElementById('b-hantar').getAttribute('aria-busy')===null`), 'replaced file still wrong: checked again, Hantar Juga and Tukar Fail come back, no spinner left');
   await c.click('#b-hantar'); await c.waitFor(`!document.getElementById('v-selesai').hidden`, 20000);
+  ok(/Pembetulan dihantar/.test(await c.text('#toasts')), 'correction sent: a toast confirms it');
   const recB = (await getJson('/api/admin/applications/' + id, staf)).record;
   ok(recB.status === 'DIHANTAR' && recB.saringan === null && recB.dokumen.sijil.name === 'bank-baharu.pdf' && recB.dokumen.sijil.semakan.sepadan === false, 'resubmitted: DIHANTAR, old screening cleared, the replaced file\'s name and its check stored');
 
   // F7: screen all from the list
   await c.goto(B + '/admin.html'); await c.waitFor(`!document.getElementById('saring-semua').hidden`);
   ok((await c.text('#saring-semua')) === 'Saring Semua yang Dihantar (1)', 'list: screen-all button counts submitted applications');
-  await c.ev(`window.confirm=()=>true`); await c.click('#saring-semua');
+  await c.click('#saring-semua'); await c.waitFor(`document.querySelector('dialog.dlg[open]')`);
+  ok(/Saring 1 permohonan/.test(await c.text('#dlg-t')), 'screen all: a confirm dialog states how many applications');
+  await c.click('#dlg-no'); await c.sleep(300);
+  ok(await c.ev(`!document.querySelector('dialog') && document.getElementById('saring-semua-st').textContent==='' && !document.getElementById('saring-semua').hidden`), 'screen all: Batal closes the dialog and starts nothing');
+  await c.click('#saring-semua'); await c.waitFor(`document.querySelector('dialog.dlg[open]')`); await c.click('#dlg-ok');
   await c.waitFor(`/1 daripada 1/.test(document.getElementById('saring-semua-st').textContent)`, 20000);
   await c.click(`#rows button[aria-label="Buka ${id}"]`);
   await c.waitFor(`document.querySelector('#d-status') && document.querySelector('#d-status').textContent==='Disaring'`, 60000);
@@ -489,6 +507,7 @@ try {
   ok(!(await c.ev(`document.getElementById('k-err').hidden`)) && (await c.ev(`document.activeElement.id`)) === 'k-confirm', 'decision: save blocked until the deficit is acknowledged');
   await c.click('#k-confirm');
   await c.click('#k-go'); await c.waitFor(`document.querySelector('#d-status').textContent==='Disahkan' && !document.getElementById('k-ok').hidden`);
+  ok(/Keputusan disimpan: .*RM 2,500/.test(await c.text('#toasts')), 'decision: a toast names the application, category and amount');
   const det1 = await getJson('/api/admin/applications/' + id, staf);
   const surat = await getJson('/api/applications/' + id + '/surat', { headers: { authorization: 'Bearer local:' + det1.record.pemohon.email } });
   const suratPdf = Buffer.from(await (await fetch(surat.url)).arrayBuffer());

@@ -47,8 +47,11 @@
   }
 
   /* ---- senarai */
+  var loaded = false;
   function loadList() {
-    return admin('GET', '/api/admin/applications').then(function (res) { items = res.items || []; drawList(); drawKpi(); })
+    // Placeholder rows only on the first load; later reloads keep the current rows until the new ones arrive.
+    if (!loaded) { var tb = clear($('rows')); P.skeleton(6, 'rows', 8).forEach(function (tr) { tb.appendChild(tr); }); $('rows').setAttribute('aria-busy', 'true'); }
+    return admin('GET', '/api/admin/applications').then(function (res) { items = res.items || []; loaded = true; $('rows').removeAttribute('aria-busy'); drawList(); drawKpi(); })
       .catch(function (e) { if (e.status !== 403) verr(e.message); });
   }
   // The list filters also scope the dashboard KPI tiles. "TINDAKAN" is the work queue: submitted or screened,
@@ -59,14 +62,42 @@
     var list = items.filter(function (a) {
       return (!st || (st === 'TINDAKAN' ? TINDAKAN.indexOf(a.status) >= 0 : a.status === st)) && (!kt || a.kategori === kt) && (!q || ((a.id || '') + ' ' + (a.nama || '')).toLowerCase().indexOf(q) >= 0);
     });
-    if (st === 'TINDAKAN') list.sort(function (x, y) { return String(x.submittedAt || '').localeCompare(String(y.submittedAt || '')); });
+    if (sort.key) {
+      // Chosen by a column header. Empty values (no score, not submitted) always go last.
+      list.sort(function (x, y) {
+        var a = x[sort.key], b = y[sort.key], na = a === null || a === undefined || a === '', nb = b === null || b === undefined || b === '';
+        if (na || nb) return na === nb ? 0 : na ? 1 : -1;
+        return (typeof a === 'number' ? a - b : String(a).localeCompare(String(b))) * sort.dir;
+      });
+    } else if (st === 'TINDAKAN') list.sort(function (x, y) { return String(x.submittedAt || '').localeCompare(String(y.submittedAt || '')); });
     return list;
+  }
+  // Sortable column headers (shadcn data table pattern). First click: Skor high to low, others A to Z / oldest first.
+  var sort = { key: null, dir: 1 };
+  function sortBy(key) {
+    sort = sort.key === key ? { key: key, dir: -sort.dir } : { key: key, dir: key === 'skor' ? -1 : 1 };
+    drawList();
+  }
+  function emptyState() {
+    var on = $('filter').value || $('f-kat').value || $('f-cari').value.trim();
+    P.empty($('rows-empty'), items.length ? {
+      title: 'Tiada permohonan sepadan',
+      text: $('filter').value === 'TINDAKAN' && !$('f-cari').value.trim() ? 'Tiada permohonan yang menunggu tindakan.' : 'Cuba carian lain atau tukar penapis.',
+      action: on ? 'Kosongkan penapis' : null, actionId: 'rows-reset',
+      onAction: function () { $('filter').value = ''; $('f-kat').value = ''; $('f-cari').value = ''; drawList(); drawKpi(); $('f-cari').focus(); }
+    } : { title: 'Belum ada permohonan', text: 'Permohonan yang dihantar oleh pemohon akan muncul di sini.' });
   }
   function drawList() {
     var tb = clear($('rows')), rows = filtered();
     var menunggu = items.filter(function (a) { return a.status === 'DIHANTAR'; }).length, sb = $('saring-semua');
     sb.hidden = !menunggu || bulkRunning; sb.textContent = 'Saring Semua yang Dihantar (' + menunggu + ')';
     $('rows-empty').hidden = rows.length > 0;
+    if (!rows.length) emptyState();
+    $('rows-count').textContent = rows.length + ' permohonan' + (rows.length !== items.length ? ' daripada ' + items.length : '');
+    [].forEach.call(document.querySelectorAll('#v-senarai th[aria-sort]'), function (th) {
+      var k = th.querySelector('.sorth').dataset.sort;
+      th.setAttribute('aria-sort', sort.key === k ? (sort.dir > 0 ? 'ascending' : 'descending') : 'none');
+    });
     rows.forEach(function (a) {
       var meta = [a.negeri, a.bidang, a.badanPendaftaran].filter(Boolean).join(' \u00B7 ');
       var tr = h('tr', { class: 'row-open' },
@@ -110,6 +141,14 @@
     }
     // Reload only when something in the drawer changed an application.
     if (dirty) { dirty = false; loadList().then(refocus); } else refocus();
+  }
+  // Keyboard: arrows walk the list while the drawer is open, unless typing in a field or a dialog is open.
+  function drawerKeys(e) {
+    if (!$('drawer').classList.contains('open') || document.querySelector('dialog[open]')) return;
+    if (e.key === 'Escape') { closeDrawer(); return; }
+    if (e.altKey || e.ctrlKey || e.metaKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable) return;
+    if (e.key === 'ArrowLeft' && !$('dr-prev').disabled) { e.preventDefault(); step(-1); }
+    if (e.key === 'ArrowRight' && !$('dr-next').disabled) { e.preventDefault(); step(1); }
   }
   // Previous / next application in the list's current order.
   function step(d) {
@@ -160,7 +199,7 @@
     function schedule(count) {
       poll = setTimeout(function () { loadDetail(id, true, count); }, 3000);
     }
-    if (!quiet) clear(box).appendChild(h('p', { class: 'hint' }, 'Memuatkan...'));
+    if (!quiet) clear(box).appendChild(P.skeleton(7));
     detailRequest('GET', '/api/admin/applications/' + encodeURIComponent(id)).then(function (d) {
       if (curId !== id || version !== detailVersion) return;
       var rec = d.record || {}, run = rec.status === 'SARINGAN_BERJALAN';
@@ -275,10 +314,13 @@
     form.addEventListener('submit', function (ev) {
       ev.preventDefault(); err.hidden = true;
       if (!note.value.trim()) { err.textContent = 'Nyatakan apa yang perlu dibetulkan.'; err.hidden = false; note.focus(); return; }
-      go.disabled = true;
-      admin('POST', '/api/admin/applications/' + encodeURIComponent(rec.id) + '/kembalikan', { catatan: note.value.trim() })
-        .then(function () { dirty = true; loadDetail(rec.id, false); loadList(); })
-        .catch(function (e) { go.disabled = false; if (e.status !== 403) { err.textContent = e.message; err.hidden = false; } });
+      P.confirm({ title: 'Kembalikan kepada pemohon?', text: 'Pemohon akan menerima e-mel dengan catatan ini dan boleh menghantar semula. Status menjadi "Perlu pembetulan".', ok: 'Kembalikan' }).then(function (yes) {
+        if (!yes) { go.focus(); return; }
+        P.busy(go, true);
+        admin('POST', '/api/admin/applications/' + encodeURIComponent(rec.id) + '/kembalikan', { catatan: note.value.trim() })
+          .then(function () { dirty = true; P.toast('Dikembalikan kepada pemohon: ' + rec.id); loadDetail(rec.id, false); loadList(); })
+          .catch(function (e) { P.busy(go, false); if (e.status !== 403) { err.textContent = e.message; err.hidden = false; } });
+      });
     });
     box.appendChild(h('details', { class: 'giveback' }, h('summary', {}, 'Kembalikan untuk pembetulan'), form));
   }
@@ -293,13 +335,13 @@
       ev.preventDefault();
       var soalan = q.value.trim();
       if (!soalan) { q.focus(); return; }
-      go.disabled = true;
+      P.busy(go, true);
       var item = h('div', { class: 'qa' }, h('p', {}, h('strong', {}, 'Soalan: '), soalan), h('p', { class: 'hint' }, 'Membaca dokumen…'));
       log.prepend(item);
       admin('POST', '/api/admin/applications/' + encodeURIComponent(rec.id) + '/tanya', { soalan: soalan })
         .then(function (r) { item.lastChild.className = 'prewrap'; item.lastChild.textContent = r.jawapan; q.value = ''; })
         .catch(function (e) { if (e.status !== 403) { item.lastChild.className = 'err'; item.lastChild.textContent = e.message; } })
-        .then(function () { go.disabled = false; });
+        .then(function () { P.busy(go, false); });
     });
     box.appendChild(h('details', { class: 'ask' }, h('summary', {}, 'Tanya dokumen (AI)'), h('p', { class: 'hint' }, 'Jawapan daripada dokumen yang dimuat naik sahaja, dengan rujukan muka surat. Semak sendiri sebelum bergantung padanya.'), form));
   }
@@ -308,12 +350,13 @@
     $('v-butiran').querySelectorAll('button, input, select, textarea').forEach(function (el) { el.disabled = true; });
     verr('');
     var note = h('p', { role: 'status', class: 'amsg amsg--info' }, 'Memulakan saringan…');
-    btn.after(note);
+    btn.after(note); btn.setAttribute('aria-busy', 'true');
     detailRequest('POST', '/api/admin/applications/' + encodeURIComponent(id) + '/screen', {})
-      .then(function () { dirty = true; if (version === detailVersion) loadDetail(id, false); })
+      .then(function () { dirty = true; P.toast('Saringan dimulakan: ' + id, 'info'); if (version === detailVersion) loadDetail(id, false); })
       .catch(function (e) {
         if (version !== detailVersion || e.status === 403) return;
         if (e.status === 409) { loadDetail(id, false); return; }
+        btn.removeAttribute('aria-busy');
         note.className = 'amsg amsg--err';
         note.textContent = e.message + ' Semak status sebelum mencuba lagi.';
         note.after(h('button', { type: 'button', class: 'btn line', onclick: function () { loadDetail(id, false); } }, 'Semak status semula'));
@@ -528,6 +571,7 @@
               $('btn-saring').disabled = true;
             }
             dirty = true;
+            P.toast('Keputusan disimpan: ' + rec.id + ' \u00B7 ' + sel.options[sel.selectedIndex].text + (n ? ' \u00B7 ' + P.rm(n) : ''));
             loadList();
           }).finally(function () { sel.disabled = cat.disabled = false; });
       });
@@ -571,7 +615,11 @@
   var bulkRunning = false;
   function screenAll() {
     var ids = items.filter(function (a) { return a.status === 'DIHANTAR'; }).map(function (a) { return a.id; });
-    if (!ids.length || !window.confirm('Jalankan saringan AI untuk ' + ids.length + ' permohonan? Setiap saringan menggunakan Bedrock (beberapa sen setiap satu).')) return;
+    if (!ids.length) return;
+    P.confirm({ title: 'Saring ' + ids.length + ' permohonan?', text: 'Setiap saringan menggunakan AI (Bedrock, beberapa sen setiap satu) dan mengambil masa kira-kira seminit. Keputusan muktamad tetap dibuat oleh staf.', ok: 'Jalankan Saringan' })
+      .then(function (yes) { if (yes) runAll(ids); else $('saring-semua').focus(); });
+  }
+  function runAll(ids) {
     bulkRunning = true; $('saring-semua').hidden = true;
     var st = $('saring-semua-st'), done = 0, failed = 0, next = 0;
     function show() { st.textContent = 'Saringan dimulakan: ' + done + ' daripada ' + ids.length + (failed ? ', gagal ' + failed : '') + '.'; }
@@ -585,6 +633,7 @@
     show();
     Promise.all([worker(), worker()]).then(function () {
       st.textContent += ' Hasil muncul dalam senarai apabila setiap saringan selesai.';
+      P.toast('Saringan dimulakan untuk ' + done + ' permohonan' + (failed ? ', ' + failed + ' gagal' : '') + '.', failed ? 'err' : 'info');
     }).catch(function () { /* 403 handled by admin() */ }).then(function () { bulkRunning = false; loadList(); });
   }
 
@@ -623,13 +672,14 @@
     $('f-cari').addEventListener('input', function () { drawList(); drawKpi(); });
     $('bj-form').addEventListener('submit', saveBudget);
     $('saring-semua').addEventListener('click', screenAll);
+    [].forEach.call(document.querySelectorAll('#v-senarai .sorth'), function (b) { b.addEventListener('click', function () { sortBy(b.dataset.sort); }); });
     [].forEach.call($('tabs').querySelectorAll('[data-v]'), function (b) { b.addEventListener('click', function () { go(b.dataset.v); }); });
     $('nav-keluar').addEventListener('click', function () { auth.logout(); toLogin(''); });
     $('tutup').addEventListener('click', closeDrawer);
     $('dr-prev').addEventListener('click', function () { step(-1); });
     $('dr-next').addEventListener('click', function () { step(1); });
     $('drawer').addEventListener('click', function (e) { if (e.target === $('drawer')) closeDrawer(); });
-    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $('drawer').classList.contains('open')) closeDrawer(); });
+    document.addEventListener('keydown', drawerKeys);
     auth.onLost = function () { toLogin('Sesi tamat. Sila log masuk semula.'); };
     go('senarai');
   }).catch(function (e) { setErr($('load-err'), 'Laman tidak dapat dimuatkan. ' + e.message); });

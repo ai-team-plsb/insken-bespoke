@@ -66,7 +66,7 @@
   async function isiAuto() {
     var msg = $('isi-msg'), btn = $('isi-go'), picked = Object.keys(isiFiles);
     if (!picked.length) { msg.textContent = 'Pilih sekurang-kurangnya satu dokumen.'; return; }
-    btn.disabled = true; msg.textContent = 'Memuat naik dan membaca dokumen. Ini boleh mengambil masa sehingga 30 saat.';
+    P.busy(btn, true); msg.textContent = 'Memuat naik dan membaca dokumen. Ini boleh mengambil masa sehingga 30 saat.';
     try {
       var res = await P.request('POST', '/api/applications/isi-auto', { dokumen: picked.map(function (k) { var f = isiFiles[k]; return { slot: k, name: f.name, type: f.type, size: f.size }; }) }, auth);
       for (var i = 0; i < res.uploads.length; i++) await upload(res.uploads[i], isiFiles[res.uploads[i].slot]);
@@ -87,7 +87,7 @@
       if (e.status === 401) { location.replace('/login.html'); return; }
       msg.textContent = e.message;
     }
-    btn.disabled = false;
+    P.busy(btn, false);
   }
 
   /* ---------------------------------------------------------- pembetulan (F10) */
@@ -114,7 +114,7 @@
     var box = clear($('f-hasil'));
     if (st.check) box.appendChild(P.resultCard(st.check));
     else box.appendChild(h('div', { class: 'result', id: 'kad-kelayakan' }, h('span', { class: 'tag' }, 'Keputusan 1 \u00B7 Kelayakan'),
-      h('p', { id: 'kad-sebab' }, st.checkErr || 'Menyemak...')));
+      st.checkErr ? h('p', { id: 'kad-sebab' }, st.checkErr) : P.skeleton(3)));
     box.appendChild(P.docCard(wajib(), files, slotState.problems));
   }
   function runCheck() {
@@ -156,7 +156,7 @@
       if (kurang.length) { setErr(errBox, 'Lengkapkan semua dokumen wajib dahulu: ' + kurang.map(function (s) { return s.label; }).join('; ') + '.'); return; }
       if (!$('akuan').checked) { setErr(errBox, 'Sila tandakan pengesahan.'); $('akuan').focus(); return; }
     }
-    setErr(errBox, ''); btn.disabled = true; $('hantar-prog').hidden = false;
+    setErr(errBox, ''); P.busy(btn, true); $('hantar-prog').hidden = false;
     var slots = cfg.docSlots.filter(function (s) { return files[s.id]; });
     var items = [{ label: st.betul ? 'Simpan pembetulan' : 'Simpan permohonan', s: 'wait' }].concat(slots.map(function (s) { return { label: 'Muat naik: ' + s.label, s: 'wait', slot: s.id }; }), [{ label: 'Hantar permohonan', s: 'wait' }]);
     var sub = st.sub || (st.sub = { id: null, uploads: null, done: {}, sent: false, semak: {}, terima: false, ganti: {} });
@@ -204,7 +204,7 @@
       drawSemak();
       if (flagged().length && !sub.terima) {
         sub.terima = true;
-        btn.textContent = 'Hantar Juga'; btn.disabled = false;
+        btn.textContent = 'Hantar Juga'; P.busy(btn, false);
         $('doc-semak').scrollIntoView({ block: 'center', behavior: 'smooth' });
         return;
       }
@@ -214,6 +214,7 @@
         sub.sent = true; mark(items[items.length - 1], 'ok');
       }
       sessionStorage.removeItem('semy_semak');
+      if (st.betul) P.toast('Pembetulan dihantar: ' + sub.id);
       st.betul = null; $('betul-nota').hidden = true;
       $('done-id').textContent = sub.id;
       tunjuk('selesai');
@@ -223,7 +224,7 @@
       setErr(errBox, 'Permohonan belum selesai. ' + e.message + ' Tekan "Cuba Lagi" untuk menyambung.');
       btn.textContent = 'Cuba Lagi';
     }
-    btn.disabled = false;
+    P.busy(btn, false);
   }
 
   /* ------------------------------------------------------------------- paparan */
@@ -240,9 +241,11 @@
   }
   function loadSaya() {
     setErr($('saya-err'), '');
+    var sk = clear($('saya-rows')); P.skeleton(3, 'rows', 6).forEach(function (tr) { sk.appendChild(tr); });
     P.request('GET', '/api/applications/mine', null, auth).then(function (res) {
       var tb = clear($('saya-rows')), items = res.items || [];
       $('saya-empty').hidden = items.length > 0;
+      if (!items.length) P.empty($('saya-empty'), { title: 'Belum ada permohonan', text: 'Tekan "Permohonan Baru" untuk memohon penarafan perusahaan sosial.' });
       items.forEach(function (a) {
         var help = P.STATUS_HELP[a.status];
         tb.appendChild(h('tr', { 'data-id': a.id }, h('td', { 'data-label': 'No.' }, a.id), h('td', { 'data-label': 'Nama' }, a.nama || '\u2014'),
@@ -252,7 +255,7 @@
           h('td', { 'data-label': 'Dicipta' }, P.tarikh(a.createdAt)), h('td', { 'data-label': 'Dihantar' }, P.tarikh(a.submittedAt)),
           h('td', { class: 'td-act' }, h('button', { type: 'button', class: 'btn line sm', 'aria-label': 'Butiran ' + a.id, onclick: function () { butiran(a.id); } }, 'Butiran'))));
       });
-    }).catch(function (e) { if (e.status !== 401) setErr($('saya-err'), e.message); });
+    }).catch(function (e) { clear($('saya-rows')); if (e.status !== 401) setErr($('saya-err'), e.message); });
   }
 
   // F9 timeline, F10 correction button, F11 offer letter.
