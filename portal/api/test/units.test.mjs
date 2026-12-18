@@ -123,7 +123,19 @@ test('Bedrock Converse request: document blocks, no temperature, system prompt',
   assert.equal(img.image.format, 'png');
   await ai.reason({ system: 's', facts: { a: 1 } });
   assert.equal(sent[1].modelId, 'model-y');
-  assert.equal(sent[1].inferenceConfig.maxTokens, 200);
+  assert.equal(sent[1].inferenceConfig.maxTokens, 1500); // room for the model's thinking, which counts toward the limit
+});
+
+test('Bedrock reply cut off at the token limit is dropped, not half-used', async () => {
+  let reply = { stopReason: 'max_tokens', usage: { outputTokens: 1500 }, output: { message: { content: [{ reasoningContent: {} }, { text: '{"sepadan": true, "d' }] } } };
+  const sent = [];
+  const client = { async send(cmd) { sent.push(cmd.input); return reply; } };
+  const ai = createBedrockAi({ client, modelExtract: 'model-x', modelReason: 'model-y' });
+  const warn = console.warn; console.warn = () => {};
+  try { assert.equal(await ai.ask({ docs: [], system: 's', text: 't', maxTokens: 200 }), ''); } finally { console.warn = warn; }
+  assert.equal(sent[0].inferenceConfig.maxTokens, 1500, 'a small maxTokens is raised to the minimum');
+  reply = { stopReason: 'end_turn', output: { message: { content: [{ reasoningContent: {} }, { text: ' {"sepadan": true} ' }] } } };
+  assert.equal(await ai.ask({ docs: [], system: 's', text: 't' }), '{"sepadan": true}', 'thinking blocks are skipped, the text is kept');
 });
 
 test('mergeFields: perbezaan only when both present and different', () => {

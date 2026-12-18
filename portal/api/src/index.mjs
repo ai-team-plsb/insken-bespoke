@@ -302,9 +302,12 @@ export function createHandler(deps) {
     if ((d.semakanKali || 0) >= 3) throw new HttpError(429, 'Had semakan dokumen untuk slot ini telah dicapai.');
     if (!(await store.head(d.key))) throw new HttpError(409, 'Dokumen belum dimuat naik.');
     const docs = await loadDocs(store, { [slot]: d });
-    const raw = await withTimeout((signal) => ai.ask({ docs, system: SEMAK_SYSTEM, text: `Jenis dokumen yang diminta: ${def.label}.`, model: 'reason', maxTokens: 200, signal }), AI_MS);
+    const raw = await withTimeout((signal) => ai.ask({ docs, system: SEMAK_SYSTEM, text: `Jenis dokumen yang diminta: ${def.label}.`, model: 'reason', signal }), AI_MS);
     const o = parseModelJson(raw);
-    if (!o || typeof o.sepadan !== 'boolean') throw new HttpError(502, 'Semakan dokumen tidak dapat dibuat. Anda masih boleh menghantar.');
+    if (!o || typeof o.sepadan !== 'boolean') {
+      console.warn('semakan dokumen: jawapan tidak sah:', id, slot, String(raw || '').length); // length only, never the text
+      throw new HttpError(502, 'Semakan dokumen tidak dapat dibuat. Anda masih boleh menghantar.');
+    }
     const semakan = { sepadan: o.sepadan, dikesan: cleanText(String(o.dikesan || '').slice(0, 60), 'Jenis'), sebab: cleanText(String(o.sebab || '').slice(0, 300), 'Sebab'), at: now().toISOString() };
     d.semakan = semakan; d.semakanKali = (d.semakanKali || 0) + 1;
     await save(r);
@@ -319,7 +322,7 @@ export function createHandler(deps) {
     const facts = r.saringan ? { nilaiDiekstrak: { profil: r.saringan.ekstrak.profil.values, kewangan: r.saringan.ekstrak.kewangan.values } } : {};
     let jawapan;
     try {
-      jawapan = await withTimeout((signal) => ai.ask({ docs, system: TANYA_SYSTEM, text: JSON.stringify(facts) + '\n\nSoalan pegawai: ' + soalan, model: 'extract', maxTokens: 600, signal }), AI_MS);
+      jawapan = await withTimeout((signal) => ai.ask({ docs, system: TANYA_SYSTEM, text: JSON.stringify(facts) + '\n\nSoalan pegawai: ' + soalan, model: 'extract', maxTokens: 2000, signal }), AI_MS);
     } catch (e) {
       console.error('tanya gagal:', id, e?.name, e?.message);
       throw new HttpError(504, 'Jawapan mengambil masa terlalu lama. Cuba soalan yang lebih khusus.');
