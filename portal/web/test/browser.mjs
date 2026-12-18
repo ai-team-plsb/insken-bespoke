@@ -408,6 +408,7 @@ try {
   ok(true, 'drawer closes and the list shows Disahkan');
   await c.click('#tabs [data-v=bajet]'); await c.waitFor(`document.getElementById('bj-salur').textContent==='RM 2,500'`);
   await c.waitFor(`!document.getElementById('bj-in').disabled`);
+  ok((await c.text('#bj-projection')).includes('melebihi bajet') && (await c.ev(`document.getElementById('bj-confirm').closest('label').hidden`)), 'bajet: existing deficit warned, no acknowledgement when the save does not make it worse');
   await c.set('#bj-in', 20000); await c.click('#bj-go'); await c.waitFor(`document.getElementById('bj-bajet').textContent==='RM 20,000' && !document.getElementById('bj-ok').hidden`);
   ok((await c.text('#bj-baki')) === 'RM 17,500', 'bajet baki is RM 17,500');
   await unlabelled('admin.html bajet');

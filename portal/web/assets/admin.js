@@ -259,7 +259,7 @@
     box.appendChild(h('p', { class: 'prewrap' }, s.ringkasan || '—'));
   }
   function budgetPreview(prefix, field, save, previous) {
-    var isBudget = prefix === 'bj', snapshot, request = 0;
+    var isBudget = prefix === 'bj', snapshot, request = 0, needAck = false;
     var err = $(prefix + '-err'), ok = $(prefix + '-ok');
     var info = h('p', { id: prefix + '-projection', role: 'status' });
     var consent = h('input', { type: 'checkbox', id: prefix + '-confirm', 'aria-describedby': info.id });
@@ -278,6 +278,7 @@
     function render() {
       consent.checked = false;
       label.hidden = true;
+      needAck = false;
       info.className = 'amsg amsg--info';
       if (!snapshot) { info.textContent = 'Menyemak baki bajet…'; return; }
       var n = value();
@@ -287,7 +288,9 @@
       if (balance < 0) {
         info.className = 'amsg amsg--warn';
         info.textContent += ' Jumlah disalurkan akan melebihi bajet sebanyak ' + P.rm(-balance) + '.';
-        label.hidden = false;
+        // Ask for the acknowledgement only when this save makes the deficit worse.
+        needAck = balance < Math.round(snapshot.baki * 100) / 100;
+        label.hidden = !needAck;
       }
       return balance;
     }
@@ -321,7 +324,7 @@
         if (!snapshot || save.disabled) return;
         err.hidden = ok.hidden = true;
         var n = value(), accepted = consent.checked, balance = render();
-        if (n === null || (balance < 0 && !accepted)) {
+        if (n === null || (needAck && !accepted)) {
           err.textContent = n === null ? 'Masukkan jumlah RM yang sah dengan maksimum dua tempat perpuluhan.' : 'Sila sahkan lebihan bajet untuk meneruskan.';
           err.hidden = false;
           (n === null ? field : consent).focus();
