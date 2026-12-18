@@ -46,6 +46,11 @@ function makeStandIn(dir) {
 // In-page helpers used by several steps.
 const UNLABELLED = `[...document.querySelectorAll('input:not([type=hidden]),select,textarea')].filter(e=>!e.closest('[hidden]')).filter(e=>!(e.labels&&e.labels.length)&&!e.getAttribute('aria-label')&&!e.getAttribute('aria-labelledby')).map(e=>e.id||e.name||e.type)`;
 const NAMELESS_LINKS = `[...document.querySelectorAll('a[href],button')].filter(e=>!e.closest('[hidden]')).filter(e=>!(e.textContent.trim()||e.getAttribute('aria-label'))).map(e=>e.outerHTML.slice(0,60))`;
+// Visual system: SEMy images load, Open Sans is used, no visible text below 12 px.
+const BRAND = `(async()=>{await document.fonts.ready;const imgs=[...document.images].filter(i=>i.src.includes('/assets/brand/'));
+  const vis=[...document.querySelectorAll('body *')].filter(e=>e.getClientRects().length&&[...e.childNodes].some(n=>n.nodeType===3&&n.textContent.trim()));
+  const small=vis.filter(e=>parseFloat(getComputedStyle(e).fontSize)<12).map(e=>e.tagName.toLowerCase()+(e.className?'.'+e.className:''));
+  return {imgs:imgs.length,broken:imgs.filter(i=>!i.complete||!i.naturalWidth).map(i=>i.src),font:document.fonts.check('600 16px "Open Sans"')&&getComputedStyle(document.body).fontFamily.startsWith('"Open Sans"'),small:[...new Set(small)].slice(0,5)}})()`;
 const CONTRAST = `(()=>{const rgb=s=>s.match(/[\\d.]+/g).slice(0,3).map(Number);const lum=([r,g,b])=>{const f=v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)};return .2126*f(r)+.7152*f(g)+.0722*f(b)};const s=getComputedStyle(document.querySelector('.pocbar'));const a=lum(rgb(s.color)),b=lum(rgb(s.backgroundColor));return (Math.max(a,b)+.05)/(Math.min(a,b)+.05)})()`;
 
 try {
@@ -97,6 +102,12 @@ try {
     const n = await c.ev(NAMELESS_LINKS); ok(n.length === 0, `${label}: every link and button has a name${n.length ? ' ' + JSON.stringify(n) : ''}`);
   };
   const count = (sel) => c.ev(`document.querySelectorAll(${JSON.stringify(sel)}).length`);
+  const brand = async (label, minImgs = 1) => {
+    const b = await c.ev(BRAND);
+    ok(b.imgs >= minImgs && b.broken.length === 0, `${label}: ${b.imgs} SEMy brand image(s) load${b.broken.length ? ' BROKEN ' + b.broken.join(' ') : ''}`);
+    ok(b.font, `${label}: Open Sans loaded and used`);
+    ok(b.small.length === 0, `${label}: no visible text below 12 px${b.small.length ? ' ' + JSON.stringify(b.small) : ''}`);
+  };
 
   await shell(['/index.html', '/login.html', '/contoh.html', '/admin-login.html'], 'public');
   proxy.state.env = 'poc'; await c.goto(B + '/index.html'); await c.sleep(400);
@@ -105,6 +116,13 @@ try {
   proxy.state.env = 'test'; await c.goto(B + '/index.html'); await c.waitFor(`document.querySelector('.pocbar--test')`);
   const ratio = await c.ev(CONTRAST);
   ok(ratio >= 4.5, `test bar text contrast ${ratio.toFixed(1)}:1 (needs 4.5:1)`);
+  // index: logo, hero, 4 ciri icons, 2 footer logos; sign-in pages: logo and side image.
+  for (const [p, n] of [['/index.html', 8], ['/login.html', 2], ['/admin-login.html', 2], ['/contoh.html', 1]]) {
+    await c.goto(B + p); await c.waitFor(`document.readyState==='complete'`);
+    await brand(p, n); await noScroll(p);
+  }
+  await c.goto(B + '/index.html'); await c.waitFor(`document.readyState==='complete'`); await c.shot(SHOTS, '00-landing');
+  await c.goto(B + '/login.html'); await c.waitFor(`document.readyState==='complete'`); await c.shot(SHOTS, '01-login');
 
   // ------------------------------------------------------------ contoh.html (CONTRACT 13)
   const idx = await getJson('/samples/index.json');
@@ -297,7 +315,7 @@ try {
   ok(await c.ev(`document.querySelector('#saya-rows b, #saya-rows i')===null`) && (await c.text('#saya-rows')).includes(NAMA), 'Permohonan Saya: applicant text is not parsed as HTML');
   await unlabelled('pemohon Permohonan Saya');
   await noScroll('pemohon Permohonan Saya');
-  await c.shot(SHOTS, '10-saya');
+  await brand('pemohon.html'); await c.shot(SHOTS, '10-saya');
   await c.click(`#saya-rows button[aria-label="Butiran ${id}"]`); await c.waitFor(`document.querySelectorAll('#sd-sejarah li').length===2`);
   ok((await c.text('#sd-sejarah')).includes('Draf') && (await c.text('#sd-sejarah')).includes('Dihantar'), 'Permohonan Saya: details show the status history (Draf, Dihantar)');
   await noScroll('pemohon Permohonan Saya details');
@@ -358,7 +376,7 @@ try {
   await c.set('#filter', '');
   await unlabelled('admin.html list');
   await noScroll('admin.html list');
-  await c.shot(SHOTS, '12-admin-list');
+  await brand('admin.html'); await c.shot(SHOTS, '12-admin-list');
   await c.click('#rows button'); await c.waitFor(`document.getElementById('drawer').classList.contains('open') && document.getElementById('d-status')`);
   ok(await c.ev(`document.getElementById('d-status').textContent==='Dihantar'`), 'drawer opens with status Dihantar');
   ok(await c.ev(`document.getElementById('d-org').textContent.includes(${JSON.stringify(ORG.no.replace(/-/g, ''))}) && document.getElementById('d-org').textContent.includes('SSM')`), 'drawer shows the organisation login (#d-org)');

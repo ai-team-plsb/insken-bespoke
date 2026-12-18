@@ -130,6 +130,12 @@ try {
     $out = Invoke-Aws s3 cp $web $bucket --recursive --exclude 'test/*' --exclude 'samples/*' --exclude '*.html' --cache-control $cache
     Write-Host $out
     if ($script:AwsExit -ne 0) { Fail 'Uploading portal assets failed.' }
+    # The AWS CLI may not know these two types; set them explicitly.
+    foreach ($t in @(@('*.woff2', 'font/woff2'), @('*.webp', 'image/webp'))) {
+        $out = Invoke-Aws s3 cp $web $bucket --recursive --exclude '*' --include $t[0] --exclude 'test/*' --exclude 'samples/*' --cache-control $cache --content-type $t[1]
+        Write-Host $out
+        if ($script:AwsExit -ne 0) { Fail "Uploading $($t[0]) files failed." }
+    }
     foreach ($page in $pages) {
         $out = Invoke-Aws s3 cp (Join-Path $stage $page.Name) "$bucket$($page.Name)" --cache-control $cache --content-type 'text/html; charset=utf-8'
         Write-Host $out
