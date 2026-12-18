@@ -16,8 +16,9 @@ if (envWanted !== 'test') refuse(`only the test environment is allowed, not "${e
 
 let outputs;
 try {
+  // AWS CLI v2 is aws.exe on Windows, so no shell is needed (shell: true gave Node's DEP0190 warning).
   const raw = execFileSync('aws', ['cloudformation', 'describe-stacks', '--stack-name', STACK, '--profile', PROFILE, '--region', REGION, '--output', 'json'],
-    { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], shell: process.platform === 'win32' });
+    { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
   outputs = Object.fromEntries((JSON.parse(raw).Stacks?.[0]?.Outputs || []).map((o) => [o.OutputKey, o.OutputValue]));
 } catch (e) {
   const err = String(e.stderr || e.message).split('\n').filter(Boolean).slice(-1)[0] || 'unknown error';
@@ -104,4 +105,5 @@ try {
   fails++; console.log('FAIL aborted: ' + e.name + ': ' + e.message);
 }
 console.log(fails ? `RESULT: ${fails} FAILED` : 'RESULT: ALL PASS');
-process.exit(fails ? 1 : 0);
+// Set the code and let Node end on its own: process.exit() with open fetch sockets ended with code 1 on Windows after "ALL PASS".
+process.exitCode = fails ? 1 : 0;

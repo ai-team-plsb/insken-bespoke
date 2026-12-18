@@ -126,7 +126,7 @@ try {
         [IO.File]::WriteAllText((Join-Path $stage $page.Name), $html, [Text.UTF8Encoding]::new($false))
     }
     # Publish assets before pages. Never include web/test or touch samples here.
-    # This does not remove retired objects. Review those separately.
+    # Retired objects are removed after the upload (below).
     $out = Invoke-Aws s3 cp $web $bucket --recursive --exclude 'test/*' --exclude 'samples/*' --exclude '*.html' --cache-control $cache
     Write-Host $out
     if ($script:AwsExit -ne 0) { Fail 'Uploading portal assets failed.' }
@@ -134,6 +134,22 @@ try {
         $out = Invoke-Aws s3 cp (Join-Path $stage $page.Name) "$bucket$($page.Name)" --cache-control $cache --content-type 'text/html; charset=utf-8'
         Write-Host $out
         if ($script:AwsExit -ne 0) { Fail "Uploading $($page.Name) failed." }
+    }
+
+    # Remove site objects that no longer exist in web/, including any web/test/* uploaded by older deploys.
+    # samples/* is managed by step 6b and is never touched here.
+    $keep = @{}
+    Get-ChildItem -LiteralPath $web -Recurse -File | ForEach-Object {
+        $rel = $_.FullName.Substring($web.Length + 1).Replace('\', '/')
+        if ($rel -notlike 'test/*') { $keep[$rel] = $true }
+    }
+    $out = Invoke-Aws s3api list-objects-v2 --bucket $o['SiteBucketName'] --query 'Contents[].Key' --output json
+    if ($script:AwsExit -ne 0) { Fail 'Listing the site bucket failed.' }
+    $old = @(($out | ConvertFrom-Json) | Where-Object { $_ -and $_ -notlike 'samples/*' -and !$keep.ContainsKey($_) })
+    foreach ($key in $old) {
+        Write-Host "Removing retired file: $key"
+        $null = Invoke-Aws s3 rm "$bucket$key"
+        if ($script:AwsExit -ne 0) { Fail "Removing $key failed." }
     }
 
     if ($Env -eq 'test') {

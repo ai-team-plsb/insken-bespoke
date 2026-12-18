@@ -384,7 +384,10 @@ try {
   ok(await c.ev(`[...document.querySelectorAll('#v-butiran .tier')].every(t=>t.querySelector('.bar i').style.width!=='' && t.querySelector('caption.sr'))`), 'scorecard: progress bar widths set from script, tables have captions');
   await c.shot(SHOTS, '14-admin-scorecard');
   await c.waitFor(`!document.getElementById('k-amt').disabled`);
+  await c.set('#k-amt', 25000); await c.click('#k-confirm'); await c.click('#k-go');
+  ok((await c.ev(`document.activeElement.id`)) === 'k-had' && /had biasa/.test(await c.text('#k-err')) && (await c.ev(`document.getElementById('k-confirm').checked`)), 'decision: amount above RM 20,000 needs its own tick; the deficit tick is kept');
   await c.set('#k-cat', 'Lulus saringan'); await c.set('#k-amt', 2500);
+  ok(await c.ev(`document.getElementById('k-had').closest('label').hidden && !document.getElementById('k-confirm').checked`), 'decision: changing the amount clears the ticks and hides the limit tick');
   ok((await c.text('#k-projection')).includes('melebihi bajet sebanyak RM 2,500') && !(await c.ev(`document.getElementById('k-confirm').closest('label').hidden`)), 'decision: deficit warning and acknowledgement shown');
   await c.click('#k-go');
   ok(!(await c.ev(`document.getElementById('k-err').hidden`)) && (await c.ev(`document.activeElement.id`)) === 'k-confirm', 'decision: save blocked until the deficit is acknowledged');

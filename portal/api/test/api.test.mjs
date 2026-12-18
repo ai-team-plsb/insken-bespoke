@@ -43,6 +43,7 @@ test('config: tiers carry validity and fee, login bodies exclude "Tiada"', async
   const { body } = await call(t.handler, 'GET', '/api/config');
   assert.ok(body.tiers.every((x) => x.sah && x.yuran));
   assert.ok(body.badanLogin.includes('SSM') && !body.badanLogin.includes('Tiada Pendaftaran Organisasi'));
+  assert.equal(body.hadSalur, 20000);
 });
 
 // ---- log in by organisation number (CONTRACT 10)
@@ -113,6 +114,14 @@ test('check: Bedrock failure falls back to fixed text', async () => {
   const { body } = await call(t.handler, 'POST', '/api/check', { body: { profil: profil(), kewangan: kewangan() } });
   assert.equal(body.sesuai, true);
   assert.match(body.sebab, /syarat asas/);
+});
+
+test('check: a reason that sounds like approval falls back to fixed text', async () => {
+  const ai = { async reason() { return 'Permohonan anda disahkan sesuai untuk tahap SE.B.'; } };
+  const t = setup({ ai });
+  const { body } = await call(t.handler, 'POST', '/api/check', { body: { profil: profil(), kewangan: kewangan() } });
+  assert.match(body.sebab, /syarat asas/);
+  assert.doesNotMatch(body.sebab, /disahkan/);
 });
 
 test('check: invalid input gives 400 in BM', async () => {

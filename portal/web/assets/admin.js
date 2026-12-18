@@ -264,8 +264,12 @@
     var info = h('p', { id: prefix + '-projection', role: 'status' });
     var consent = h('input', { type: 'checkbox', id: prefix + '-confirm', 'aria-describedby': info.id });
     var label = h('label', { for: consent.id, hidden: true }, consent, ' Saya faham baki akan menjadi negatif dan ingin meneruskan.');
+    // Decision form only: amounts above the usual limit need their own tick.
+    var cap = isBudget ? 0 : cfg.hadSalur, needCap = false;
+    var capOk = h('input', { type: 'checkbox', id: prefix + '-had' });
+    var capLabel = h('label', { for: capOk.id, hidden: true }, capOk, ' Jumlah melebihi had biasa ' + P.rm(cap) + '. Saya sahkan jumlah ini betul.');
     var retry = h('button', { type: 'button', class: 'btn line sm', hidden: true }, 'Muat semula bajet');
-    field.closest('.field').append(info, label, retry);
+    field.closest('.field').append(info, label, capLabel, retry);
     field.setAttribute('aria-describedby', info.id + ' ' + err.id);
     field.step = '0.01';
 
@@ -275,14 +279,18 @@
       if (!Number.isFinite(n) || n < 0 || n > 1e12 || field.validity.stepMismatch) return null;
       return n;
     }
+    // Ticks are cleared when the amount changes, not on submit, so a failed submit keeps them.
     function render() {
-      consent.checked = false;
       label.hidden = true;
       needAck = false;
+      needCap = false;
+      capLabel.hidden = true;
       info.className = 'amsg amsg--info';
       if (!snapshot) { info.textContent = 'Menyemak baki bajet…'; return; }
       var n = value();
       if (n === null) { info.textContent = 'Baki semasa: ' + P.rm(snapshot.baki); return; }
+      needCap = !!cap && n > cap;
+      capLabel.hidden = !needCap;
       var balance = Math.round((isBudget ? n - snapshot.jumlahDisalurkan : snapshot.baki + previous - n) * 100) / 100;
       info.textContent = 'Baki semasa: ' + P.rm(snapshot.baki) + '. Baki selepas simpanan: ' + P.rm(balance) + '.';
       if (balance < 0) {
@@ -295,13 +303,14 @@
       return balance;
     }
     function busy(on) {
-      field.disabled = save.disabled = consent.disabled = on;
+      field.disabled = save.disabled = consent.disabled = capOk.disabled = on;
     }
     function load(initial) {
       var token = ++request;
       retry.hidden = ok.hidden = true;
       if (initial) err.hidden = true;
       snapshot = null;
+      consent.checked = capOk.checked = false;
       busy(true);
       render();
       admin('GET', '/api/admin/budget').then(function (b) {
@@ -316,18 +325,20 @@
         retry.hidden = false;
       });
     }
-    field.addEventListener('input', function () { err.hidden = ok.hidden = true; render(); });
+    field.addEventListener('input', function () { err.hidden = ok.hidden = true; consent.checked = capOk.checked = false; render(); });
     retry.onclick = function () { load(isBudget && field.value === ''); };
     return {
       load: load,
       submit: function (send) {
         if (!snapshot || save.disabled) return;
         err.hidden = ok.hidden = true;
-        var n = value(), accepted = consent.checked, balance = render();
-        if (n === null || (needAck && !accepted)) {
-          err.textContent = n === null ? 'Masukkan jumlah RM yang sah dengan maksimum dua tempat perpuluhan.' : 'Sila sahkan lebihan bajet untuk meneruskan.';
+        var n = value(), accepted = consent.checked, capAccepted = capOk.checked, balance = render();
+        var miss = n === null ? field : needAck && !accepted ? consent : needCap && !capAccepted ? capOk : null;
+        if (miss) {
+          err.textContent = miss === field ? 'Masukkan jumlah RM yang sah dengan maksimum dua tempat perpuluhan.'
+            : miss === consent ? 'Sila sahkan lebihan bajet untuk meneruskan.' : 'Sila sahkan jumlah yang melebihi had biasa.';
           err.hidden = false;
-          (n === null ? field : consent).focus();
+          miss.focus();
           return;
         }
         busy(true);
@@ -336,6 +347,7 @@
           if (token !== request || !field.isConnected) return;
           if (isBudget) { snapshot = b; drawBudget(b, true); }
           else { snapshot.baki = balance; previous = n; }
+          consent.checked = capOk.checked = false;
           render();
           ok.hidden = false;
           busy(false);

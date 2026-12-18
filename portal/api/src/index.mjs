@@ -1,6 +1,6 @@
 // SEMy Portal POC API: one Lambda for every route (API Gateway HTTP API payload v2) plus two direct invocations.
 import { randomInt } from 'node:crypto';
-import { S, PROFILE_ALL, FINANCIAL_ALL, CHECK_FIELDS, KATEGORI, UPLOAD, BADAN_LOGIN, kategoriLabel, tierInfo } from './rules.mjs';
+import { S, PROFILE_ALL, FINANCIAL_ALL, CHECK_FIELDS, KATEGORI, UPLOAD, BADAN_LOGIN, HAD_SALUR, kategoriLabel, tierInfo } from './rules.mjs';
 import {
   HttpError, bad, cleanFields, cleanText, cleanNumber, cleanDokumen, parseGroups, requireId, isObject
 } from './validation.mjs';
@@ -55,7 +55,7 @@ export function createHandler(deps) {
 
   const config = () => ({
     env: envName, region: env.AWS_REGION || 'ap-southeast-2', userPoolId: env.USER_POOL_ID || '', userPoolClientId: env.USER_POOL_CLIENT_ID || '',
-    tiers: S.TIERS.map(tierInfo), badanLogin: BADAN_LOGIN,
+    tiers: S.TIERS.map(tierInfo), badanLogin: BADAN_LOGIN, hadSalur: HAD_SALUR,
     docSlots: S.DOC_SLOTS.map((d) => ({ id: d.id, label: d.label, wajib: d.wajib })),
     profileFields: PROFILE_ALL.map(field), financialFields: FINANCIAL_ALL.map(field),
     checkFields: CHECK_FIELDS, kategori: KATEGORI, upload: UPLOAD,

@@ -118,6 +118,7 @@ Auth: Cognito ID token in `Authorization: Bearer <idToken>`. API Gateway validat
   "region": "ap-southeast-2", "userPoolId": "...", "userPoolClientId": "...",
   "tiers": [ { "id": "aspiring", "ringkas": "Aspiring SE", "nama": "...", "sah": "1 tahun", "yuran": "Percuma" } ],
   "badanLogin": ["SSM", "SKM", "ROS", "PBT", "Pesuruhjaya Sukan"],
+  "hadSalur": 20000,
   "docSlots": [ { "id": "sijil", "label": "...", "wajib": true } ],
   "profileFields": [ { "key": "nama", "label": "...", "type": "text | select | date | textarea | multi", "options": [] } ],
   "financialFields": [ { "key": "jumlahHasil", "label": "...", "type": "text | select | money | pct | bool", "options": [], "koperasiSahaja": false } ],
@@ -128,7 +129,7 @@ Auth: Cognito ID token in `Authorization: Bearer <idToken>`. API Gateway validat
 }
 ```
 
-`profileFields` is `PROFILE_FIELDS` plus `negeri` and `bidang`. `koperasiSahaja` fields apply only when `badanPendaftaran` is `SKM`.
+`hadSalur` is the usual upper limit of one payout (RM); above it the staff decision form asks for an extra tick. It is not enforced by the API. `profileFields` is `PROFILE_FIELDS` plus `negeri` and `bidang`. `koperasiSahaja` fields apply only when `badanPendaftaran` is `SKM`.
 
 `POST /api/check`, body `{ "profil": {}, "kewangan": {} }` (only the `checkFields` keys are needed)
 
@@ -141,7 +142,7 @@ Auth: Cognito ID token in `Authorization: Bearer <idToken>`. API Gateway validat
   "bendera": [ { "tahap": "amaran | info", "teks": "..." } ] }
 ```
 
-`sesuai` is true when `scoreCriteria` returns a `tahapLayak`; `tahap` is that tier (null otherwise), with `sah` and `yuran` from the rules file. `kriteria` is the counted rows of that tier, or of the lowest tier (Aspiring SE) when none is reached. The tier is shown to the pemohon (owner decision, 2026-12-17); it is a guide only, the final category is the staff decision. `sebab` is written by Bedrock from the result, with a fixed-text fallback if Bedrock fails. The result never depends on Bedrock.
+`sesuai` is true when `scoreCriteria` returns a `tahapLayak`; `tahap` is that tier (null otherwise), with `sah` and `yuran` from the rules file. `kriteria` is the counted rows of that tier, or of the lowest tier (Aspiring SE) when none is reached. The tier is shown to the pemohon (owner decision, 2026-12-17); it is a guide only, the final category is the staff decision. `sebab` is written by Bedrock from the result, with a fixed-text fallback if Bedrock fails or its text contains "disahkan", "diluluskan" or "dijamin" (it must not sound like an approval). The result never depends on Bedrock.
 
 ### Auth by organisation number (public)
 
