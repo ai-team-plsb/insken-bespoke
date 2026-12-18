@@ -5,7 +5,7 @@ import PDFDocument from 'pdfkit';
 // pptxgenjs ships its ES build as a .js file without "type": "module". The Lambda Node.js 22 runtime
 // turns module detection off, so importing it fails there. Its CommonJS build loads everywhere.
 const PptxGenJS = createRequire(import.meta.url)('pptxgenjs');
-import { S, kategoriLabel } from './rules.mjs';
+import { S, kategoriLabel, PROFILE_ALL, FINANCIAL_ALL } from './rules.mjs';
 import { evaluate } from './screening.mjs';
 
 const COLOR = { primary: '1F4E79', text: '222222', muted: '666666', headBg: 'DCE6F1', pass: '2E7D32', fail: 'C62828', other: '8A6D00', line: 'BBBBBB' };
@@ -15,6 +15,7 @@ const dash = (v) => (v === null || v === undefined || v === '' ? '-' : String(v)
 
 // pdfkit's built-in fonts only cover Latin-1: map the characters the rules texts use to ASCII.
 const MAP = { '\u2265': '>=', '\u2264': '<=', '\u2014': '-', '\u2013': '-', '\u2192': '->', '\u2713': '[x]', '\u2717': '[ ]', '\u2026': '...', '\u201c': '"', '\u201d': '"', '\u2018': "'", '\u2019': "'", '\u00a0': ' ', '\u2022': '-' };
+// eslint-disable-next-line no-control-regex -- on purpose: everything outside Latin-1 is mapped or replaced, pdfkit cannot draw it
 export const ascii = (s) => String(s ?? '').replace(/[^\x00-\xff]/g, (c) => MAP[c] ?? '?');
 
 export function reportData(record) {
@@ -28,6 +29,19 @@ export function reportData(record) {
   const lists = [
     ['Kekuatan', laporan.kekuatan], ['Jurang', laporan.jurang], ['Tindakan', laporan.tindakan.map((t) => t.teks)]
   ].filter(([, l]) => l.length);
+  // Checks done outside the rules file (dates, duplicates) and the evidence quotes from the documents.
+  const tambahan = (s.bendera || []).filter((x) => ['tarikhTamatSijil', 'tahunAkhirAkaun', 'dokumen'].includes(x.medan) || /sama dengan permohonan/.test(x.teks)).map((x) => x.teks);
+  if (tambahan.length) lists.push(['Amaran semakan dokumen', tambahan]);
+  const bukti = [];
+  for (const part of ['profil', 'kewangan']) {
+    for (const [key, m] of Object.entries(s.ekstrak[part].meta || {})) {
+      if (!m?.bukti?.petikan) continue;
+      const f = [...PROFILE_ALL, ...FINANCIAL_ALL].find((x) => x.key === key);
+      const slot = S.DOC_SLOTS.find((d) => d.id === m.bukti.slot);
+      bukti.push(`${f ? f.label : key}: "${m.bukti.petikan}" (${slot ? slot.label : m.bukti.slot}${m.bukti.halaman ? ', ms ' + m.bukti.halaman : ''})`);
+    }
+  }
+  if (bukti.length) lists.push(['Bukti dokumen', bukti]);
   const k = record.keputusan;
   return {
     title: `Laporan Penilaian SEMy2030: ${dash(s.ekstrak.profil.values.nama)}`,
@@ -147,3 +161,33 @@ export function buildPdf(d) {
   });
 }
 
+
+// Offer letter for the pemohon (F11). Placeholder wording marked CONTOH until INSKEN gives the real template.
+export function buildSurat(record, today = new Date()) {
+  const k = record.keputusan, p = record.profil || {};
+  const tier = S.TIERS.find((t) => t.id === k.kategori);
+  return new Promise((resolve, reject) => {
+    const doc = new PDFDocument({ size: 'A4', margin: 56, info: { Title: ascii(`Surat Tawaran ${record.id}`) } });
+    const chunks = [];
+    doc.on('data', (c) => chunks.push(c));
+    doc.on('end', () => resolve(Buffer.concat(chunks)));
+    doc.on('error', reject);
+    const W = doc.page.width - 112;
+    const para = (t, o = {}) => { doc.font(o.bold ? 'Helvetica-Bold' : 'Helvetica').fontSize(o.size || 11).fillColor('#' + (o.color || COLOR.text)).text(ascii(t), 56, doc.y, { width: W }); doc.moveDown(o.gap ?? 0.6); };
+    para('CONTOH - templat surat sebenar belum diterima daripada INSKEN. Bukan dokumen rasmi.', { bold: true, color: COLOR.fail, size: 9 });
+    para('Institut Keusahawanan Negara (INSKEN)', { bold: true, size: 13, gap: 0.2 });
+    para(`Rujukan: ${record.id}`, { size: 10, gap: 0.2 });
+    para(`Tarikh: ${today.toISOString().slice(0, 10)}`, { size: 10, gap: 1 });
+    para(p.nama || '-', { bold: true, gap: 0.2 });
+    if (p.noPendaftaran) para(`No. pendaftaran: ${p.noPendaftaran}`, { size: 10, gap: 1 });
+    para('Tuan/Puan,');
+    para('PENARAFAN PERUSAHAAN SOSIAL SEMy2030', { bold: true });
+    para(`Dengan sukacitanya dimaklumkan bahawa permohonan ${record.id} telah disemak dan organisasi tuan/puan diberi penarafan ${tier ? `${tier.nama} (${tier.ringkas})` : kategoriLabel(k.kategori)}.`);
+    if (tier) para(`Tempoh sah penarafan: ${tier.sahLaku}. Yuran: ${tier.yuran}.`);
+    if (k.jumlahDisalurkan > 0) para(`Jumlah penyaluran yang diluluskan: ${S.util.rm(k.jumlahDisalurkan)}.`);
+    para('Butiran lanjut dan syarat akan dimaklumkan oleh pegawai INSKEN.', { gap: 1.2 });
+    para('Sekian, terima kasih.', { gap: 2 });
+    para('(Surat ini dijana oleh portal SEMy2030 dan tidak memerlukan tandatangan.)', { size: 9, color: COLOR.muted });
+    doc.end();
+  });
+}

@@ -2,28 +2,44 @@ AWSTemplateFormatVersion: '2010-09-09'
 Description: >-
   SEMy Portal POC dashboard. Amazon Quick reads the portal's two CSV tables live through Athena
   (direct query, no SPICE refresh). Query results go to the data bucket under athena-results/.
-  All resources are new and named semy-portal-poc.
+  All resources are new and named semy-portal-<EnvName> (poc or test).
 
 Parameters:
   DataBucketName:
     Type: String
-    Description: The portal's data bucket (output DataBucketName of stack semy-portal-poc).
-  StaffGroupName:
+    Description: The portal's data bucket (output DataBucketName of stack semy-portal-<EnvName>).
+  EnvName:
     Type: String
-    Default: semy-portal-staf
-    Description: Quick group that may view the dashboard. deploy.ps1 creates it before this stack.
+    Default: poc
+    AllowedValues: [poc, test]
+    Description: Which environment this stack is. Must match the portal stack. Drives every name.
   OwnerUserArn:
     Type: String
     Default: arn:aws:quicksight:ap-southeast-2:141287515082:user/default/AWSReservedSSO_AWSAdministratorAccess_176fbeced4c583e6/kuskop@pepperlabs.my
     Description: Quick user who may edit the data source, datasets and dashboard.
+
+Mappings:
+  # Names that do not follow the plain semy-portal-<env> prefix. poc keeps today's deployed names.
+  # StafName is the Quick group that may view the dashboard (deploy.ps1 creates it before this stack).
+  Env:
+    poc:
+      StafName: semy-portal-staf
+      GlueDb: semy_portal_poc
+      AthenaWg: semy-portal-poc
+      Label: POC
+    test:
+      StafName: semy-portal-test-staf
+      GlueDb: semy_portal_test
+      AthenaWg: semy-portal-test
+      Label: TEST
 
 Resources:
   # ---------------------------------------------------------------- Athena
   AthenaWorkGroup:
     Type: AWS::Athena::WorkGroup
     Properties:
-      Name: semy-portal-poc
-      Description: Queries from the SEMy Portal POC dashboard
+      Name: !FindInMap [Env, !Ref EnvName, AthenaWg]
+      Description: !Sub ['Queries from the SEMy Portal ${L} dashboard', {L: !FindInMap [Env, !Ref EnvName, Label]}]
       State: ENABLED
       RecursiveDeleteOption: true
       WorkGroupConfiguration:
@@ -37,7 +53,7 @@ Resources:
             EncryptionOption: SSE_S3
       Tags:
         - Key: Project
-          Value: semy-portal-poc
+          Value: !Sub semy-portal-${EnvName}
 
   # ---------------------------------------------------------------- Glue tables over the CSV files
   GlueDatabase:
@@ -45,8 +61,8 @@ Resources:
     Properties:
       CatalogId: !Ref AWS::AccountId
       DatabaseInput:
-        Name: semy_portal_poc
-        Description: SEMy Portal POC flat tables for the dashboard
+        Name: !FindInMap [Env, !Ref EnvName, GlueDb]
+        Description: !Sub ['SEMy Portal ${L} flat tables for the dashboard', {L: !FindInMap [Env, !Ref EnvName, Label]}]
 
   ApplicationsTable:
     Type: AWS::Glue::Table
@@ -113,7 +129,7 @@ Resources:
   QuickDataRole:
     Type: AWS::IAM::Role
     Properties:
-      RoleName: semy-portal-poc-quick-data
+      RoleName: !Sub semy-portal-${EnvName}-quick-data
       AssumeRolePolicyDocument:
         Version: '2012-10-17'
         Statement:
@@ -137,7 +153,7 @@ Resources:
                   - athena:BatchGetQueryExecution
                   - athena:ListQueryExecutions
                   - athena:GetWorkGroup
-                Resource: !Sub arn:aws:athena:${AWS::Region}:${AWS::AccountId}:workgroup/semy-portal-poc
+                Resource: !Sub arn:aws:athena:${AWS::Region}:${AWS::AccountId}:workgroup/${AthenaWorkGroup}
               - Sid: BrowseCatalog
                 Effect: Allow
                 Action:
@@ -160,8 +176,8 @@ Resources:
                   - glue:GetPartitions
                 Resource:
                   - !Sub arn:aws:glue:${AWS::Region}:${AWS::AccountId}:catalog
-                  - !Sub arn:aws:glue:${AWS::Region}:${AWS::AccountId}:database/semy_portal_poc
-                  - !Sub arn:aws:glue:${AWS::Region}:${AWS::AccountId}:table/semy_portal_poc/*
+                  - !Sub arn:aws:glue:${AWS::Region}:${AWS::AccountId}:database/${GlueDatabase}
+                  - !Sub arn:aws:glue:${AWS::Region}:${AWS::AccountId}:table/${GlueDatabase}/*
               - Sid: ReadPortalTables
                 Effect: Allow
                 Action: s3:GetObject
@@ -176,7 +192,7 @@ Resources:
                 Resource: !Sub arn:aws:s3:::${DataBucketName}/athena-results/*
       Tags:
         - Key: Project
-          Value: semy-portal-poc
+          Value: !Sub semy-portal-${EnvName}
 
   # ---------------------------------------------------------------- Quick
   QuickDataSource:
@@ -184,8 +200,8 @@ Resources:
     DependsOn: [ApplicationsTable, BudgetTable]
     Properties:
       AwsAccountId: !Ref AWS::AccountId
-      DataSourceId: semy-portal-poc-athena
-      Name: SEMy Portal POC (Athena)
+      DataSourceId: !Sub semy-portal-${EnvName}-athena
+      Name: !Sub ['SEMy Portal ${L} (Athena)', {L: !FindInMap [Env, !Ref EnvName, Label]}]
       Type: ATHENA
       DataSourceParameters:
         AthenaParameters:
@@ -204,30 +220,33 @@ Resources:
             - quicksight:UpdateDataSourcePermissions
       Tags:
         - Key: Project
-          Value: semy-portal-poc
+          Value: !Sub semy-portal-${EnvName}
 
   ApplicationsDataSet:
     Type: AWS::QuickSight::DataSet
     Properties:
       AwsAccountId: !Ref AWS::AccountId
-      DataSetId: semy-portal-poc-applications
-      Name: SEMy Portal POC - Permohonan
+      DataSetId: !Sub semy-portal-${EnvName}-applications
+      Name: !Sub ['SEMy Portal ${L} - Permohonan', {L: !FindInMap [Env, !Ref EnvName, Label]}]
       ImportMode: DIRECT_QUERY
       PhysicalTableMap:
         permohonan:
           CustomSql:
             DataSourceArn: !GetAtt QuickDataSource.Arn
             Name: permohonan
-            SqlQuery: >-
-              SELECT id,
-              TRY(date_parse(tarikh_mohon, '%Y-%m-%d')) AS tarikh_mohon,
-              status,
-              TRY_CAST(disemak AS integer) AS disemak,
-              nama, negeri, bidang, badan_pendaftaran, kategori,
-              TRY_CAST(NULLIF(skor, '') AS double) AS skor,
-              COALESCE(TRY_CAST(jumlah_disalurkan AS double), 0) AS jumlah_disalurkan,
-              TRY_CAST(bilangan AS integer) AS bilangan
-              FROM semy_portal_poc.applications
+            SqlQuery:
+              Fn::Sub:
+                - >-
+                      SELECT id,
+                      TRY(date_parse(tarikh_mohon, '%Y-%m-%d')) AS tarikh_mohon,
+                      status,
+                      TRY_CAST(disemak AS integer) AS disemak,
+                      nama, negeri, bidang, badan_pendaftaran, kategori,
+                      TRY_CAST(NULLIF(skor, '') AS double) AS skor,
+                      COALESCE(TRY_CAST(jumlah_disalurkan AS double), 0) AS jumlah_disalurkan,
+                      TRY_CAST(bilangan AS integer) AS bilangan
+                      FROM ${GlueDb}.applications
+                - GlueDb: !FindInMap [Env, !Ref EnvName, GlueDb]
             Columns:
               - {Name: id, Type: STRING}
               - {Name: tarikh_mohon, Type: DATETIME}
@@ -261,26 +280,29 @@ Resources:
             - quicksight:UpdateDataSetPermissions
       Tags:
         - Key: Project
-          Value: semy-portal-poc
+          Value: !Sub semy-portal-${EnvName}
 
   BudgetDataSet:
     Type: AWS::QuickSight::DataSet
     Properties:
       AwsAccountId: !Ref AWS::AccountId
-      DataSetId: semy-portal-poc-budget
-      Name: SEMy Portal POC - Bajet
+      DataSetId: !Sub semy-portal-${EnvName}-budget
+      Name: !Sub ['SEMy Portal ${L} - Bajet', {L: !FindInMap [Env, !Ref EnvName, Label]}]
       ImportMode: DIRECT_QUERY
       PhysicalTableMap:
         bajet:
           CustomSql:
             DataSourceArn: !GetAtt QuickDataSource.Arn
             Name: bajet
-            SqlQuery: >-
-              SELECT COALESCE(TRY_CAST(jumlah_bajet AS double), 0) AS jumlah_bajet,
-              COALESCE(TRY_CAST(jumlah_disalurkan AS double), 0) AS jumlah_disalurkan,
-              COALESCE(TRY_CAST(baki AS double), 0) AS baki,
-              dikemaskini
-              FROM semy_portal_poc.budget
+            SqlQuery:
+              Fn::Sub:
+                - >-
+                      SELECT COALESCE(TRY_CAST(jumlah_bajet AS double), 0) AS jumlah_bajet,
+                      COALESCE(TRY_CAST(jumlah_disalurkan AS double), 0) AS jumlah_disalurkan,
+                      COALESCE(TRY_CAST(baki AS double), 0) AS baki,
+                      dikemaskini
+                      FROM ${GlueDb}.budget
+                - GlueDb: !FindInMap [Env, !Ref EnvName, GlueDb]
             Columns:
               - {Name: jumlah_bajet, Type: DECIMAL}
               - {Name: jumlah_disalurkan, Type: DECIMAL}
@@ -306,14 +328,14 @@ Resources:
             - quicksight:UpdateDataSetPermissions
       Tags:
         - Key: Project
-          Value: semy-portal-poc
+          Value: !Sub semy-portal-${EnvName}
 
   Dashboard:
     Type: AWS::QuickSight::Dashboard
     Properties:
       AwsAccountId: !Ref AWS::AccountId
-      DashboardId: semy-portal-poc-dashboard
-      Name: SEMy Portal POC - Dashboard Dalaman
+      DashboardId: !Sub semy-portal-${EnvName}-dashboard
+      Name: !Sub ['SEMy Portal ${L} - Dashboard Dalaman', {L: !FindInMap [Env, !Ref EnvName, Label]}]
       DashboardPublishOptions:
         AdHocFilteringOption:
           AvailabilityStatus: DISABLED
@@ -322,7 +344,7 @@ Resources:
         SheetControlsOption:
           VisibilityState: COLLAPSED
       Permissions:
-        - Principal: !Sub arn:aws:quicksight:${AWS::Region}:${AWS::AccountId}:group/default/${StaffGroupName}
+        - Principal: !Sub ['arn:aws:quicksight:${AWS::Region}:${AWS::AccountId}:group/default/${StaffGroup}', {StaffGroup: !FindInMap [Env, !Ref EnvName, StafName]}]
           Actions:
             - quicksight:DescribeDashboard
             - quicksight:ListDashboardVersions
@@ -339,7 +361,7 @@ Resources:
             - quicksight:UpdateDashboardPublishedVersion
       Tags:
         - Key: Project
-          Value: semy-portal-poc
+          Value: !Sub semy-portal-${EnvName}
       Definition:
         DataSetIdentifierDeclarations:
           - Identifier: permohonan
@@ -509,8 +531,10 @@ Resources:
                       - {ElementId: tbl-permohonan, ElementType: VISUAL, ColumnIndex: 0, ColumnSpan: 36, RowIndex: 14, RowSpan: 10}
 
 Outputs:
+  EnvName:
+    Value: !Ref EnvName
   DashboardId:
-    Value: semy-portal-poc-dashboard
+    Value: !Sub semy-portal-${EnvName}-dashboard
   DashboardArn:
     Value: !GetAtt Dashboard.Arn
   AthenaWorkGroup:

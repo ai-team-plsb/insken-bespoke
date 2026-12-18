@@ -1,5 +1,5 @@
 // Quick (QuickSight) registration and embed (CONTRACT 8). Quick reads the tables live through Athena, so nothing is refreshed here.
-// Quick interface (injectable): embedUrl(email) -> url.
+// Chat uses only an existing portal Reader. Never reuse a broader company identity for chat.
 import { HttpError } from './validation.mjs';
 
 export function createQuick({ client, env = process.env } = {}) {
@@ -24,13 +24,26 @@ export function createQuick({ client, env = process.env } = {}) {
   }
 
   return {
-    async embedUrl(email) {
+    async embedUrl(email, chat = false) {
       if (!account || !env.QUICK_DASHBOARD_ID) throw new HttpError(503, 'Papan pemuka belum disediakan.');
       const k = await load();
       const roleName = (env.QUICK_USER_ROLE_ARN || '').split('/').pop();
       // 1 and 2: existing user (QUICKSIGHT identity named by email, or IAM identity role/email)
-      let user = await describe(k, email);
+      if (chat && (!roleName || !env.PORTAL_ORIGIN || !env.QUICK_CHAT_AGENT_ID || env.ENV_NAME !== 'test')) {
+        throw new HttpError(503, 'Sembang belum disediakan.');
+      }
+      let user = chat ? null : await describe(k, email);
       if (!user && roleName) user = await describe(k, `${roleName}/${email}`);
+      if (chat) {
+        if (user?.Role !== 'READER' || user.IdentityType !== 'IAM' || user.Email?.toLowerCase() !== email.toLowerCase()) {
+          throw new HttpError(503, 'Sembang memerlukan akaun pembaca SEMy.');
+        }
+        const result = await k.client.send(new k.GenerateEmbedUrlForRegisteredUserCommand({
+          AwsAccountId: account, UserArn: user.Arn, SessionLifetimeInMinutes: 60,
+          ExperienceConfiguration: { QuickChat: {} }, AllowedDomains: [env.PORTAL_ORIGIN]
+        }));
+        return result.EmbedUrl;
+      }
       // 3: register
       if (!user) {
         const r = await k.client.send(new k.RegisterUserCommand({

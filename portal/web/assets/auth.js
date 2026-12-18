@@ -22,7 +22,7 @@
     try {
       var b = jwt.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
       return JSON.parse(decodeURIComponent(escape(atob(b))));
-    } catch (e) { return {}; }
+    } catch (_e) { return {}; }
   }
 
   // create('pemohon' | 'staf') -> objek Auth. Token disimpan dalam sessionStorage, kunci berasingan setiap peranan.
@@ -74,6 +74,17 @@
         return cognito('InitiateAuth', { AuthFlow: 'USER_PASSWORD_AUTH', AuthParameters: { USERNAME: email, PASSWORD: password } })
           .then(function (res) { ss.setItem(K + 'email', email); keep(res); });
       });
+    };
+    // Log masuk dengan jenis + no. pendaftaran organisasi (POST /api/auth/masuk). Simpan token seperti keep().
+    A.loginOrg = function (jenis, no, password) {
+      return P.request('POST', '/api/auth/masuk', { jenis: jenis, no: no, password: password }).then(function (res) {
+        ss.setItem(K + 'email', res.email || '');
+        keep({ AuthenticationResult: { IdToken: res.idToken, RefreshToken: res.refreshToken } });
+      });
+    };
+    // Daftar akaun organisasi (POST /api/auth/daftar). Janji: { email, perluSah }.
+    A.signUpOrg = function (jenis, no, email, password) {
+      return P.request('POST', '/api/auth/daftar', { jenis: jenis, no: no, email: email, password: password });
     };
     A.refresh = function () {
       return cfg().then(function (c) {

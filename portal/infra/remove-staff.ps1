@@ -1,13 +1,15 @@
 . "$PSScriptRoot\common.ps1"
 
-$QuickPrefix = 'semy-portal-staf/'
+Read-EnvChoice
+# Quick users made by this environment start with the name of its anchor role, e.g. semy-portal-staf/ (poc) or semy-portal-test-staf/ (test).
+$QuickPrefix = $StafName + '/'
 
-Say 'Checking your AWS sign-in...'
+Say "Checking your AWS sign-in ($EnvName)..."
 Test-Login
 $pool = (Get-StackOutputs)['UserPoolId']
 
 $email = Read-Email
-$answer = Read-Host "Type YES to remove $email from the staff"
+$answer = Read-Host "Type YES to remove $email from the staff of $EnvName"
 if ($answer -cne 'YES') { Fail 'Nothing was changed.' }
 
 Say 'Removing the user from the staff group...'
@@ -17,7 +19,7 @@ Write-Host 'Removed from the staff group.'
 
 Say 'Looking for a Quick user...'
 $quickName = $QuickPrefix + $email
-# Only users created by this portal (name starts with semy-portal-staf/) may ever be deleted.
+# Only users created by this portal (name starts with $QuickPrefix) may ever be deleted.
 if (-not $quickName.StartsWith($QuickPrefix)) { Fail 'Refusing to touch a Quick user outside the portal.' }
 $null = Invoke-Aws quicksight describe-user --aws-account-id $Account --namespace default --user-name $quickName
 if ($script:AwsExit -eq 0) {

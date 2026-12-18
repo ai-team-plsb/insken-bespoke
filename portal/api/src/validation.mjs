@@ -79,7 +79,8 @@ export function cleanNumber(v, label, { min = 0, max = 1e12 } = {}) {
   return v;
 }
 
-export function cleanDokumen(list) {
+// partial: a correction may replace only some slots, so required slots are not enforced.
+export function cleanDokumen(list, { partial = false } = {}) {
   if (!Array.isArray(list) || list.length > S.DOC_SLOTS.length) throw bad('Senarai dokumen tidak sah.');
   const seen = new Map();
   for (const d of list) {
@@ -90,9 +91,10 @@ export function cleanDokumen(list) {
     if (!UPLOAD.types.includes(d.type)) throw bad('Jenis fail tidak dibenarkan. Gunakan PDF, JPEG atau PNG.');
     if (!Number.isInteger(d.size) || d.size < 1 || d.size > UPLOAD.maxBytes) throw bad('Saiz fail tidak sah (maksimum 4 MB).');
     if (typeof d.name !== 'string' || d.name.length < 1 || d.name.length > 200) throw bad('Nama fail tidak sah.');
+    // eslint-disable-next-line no-control-regex -- on purpose: control characters are stripped from uploaded file names
     seen.set(slot.id, { name: d.name.replace(/[\u0000-\u001f"\\/]/g, '_'), type: d.type, size: d.size });
   }
-  for (const s of S.DOC_SLOTS) if (s.wajib && !seen.has(s.id)) throw bad(`Dokumen wajib belum dipilih: ${s.label}.`);
+  if (!partial) for (const s of S.DOC_SLOTS) if (s.wajib && !seen.has(s.id)) throw bad(`Dokumen wajib belum dipilih: ${s.label}.`);
   return seen;
 }
 

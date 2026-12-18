@@ -1,33 +1,59 @@
 # Deploys the SEMy Portal POC. Safe to run again and again.
+#   deploy.ps1            deploys poc (the live one)
+#   deploy.ps1 -Env test  deploys test
+param([ValidateSet('poc', 'test')][string]$Env = 'poc')
+
 . "$PSScriptRoot\common.ps1"
+. "$PSScriptRoot\deploy-lib.ps1"
+. "$PSScriptRoot\test-logins.ps1"
+Set-Env $Env
+
+# Content-Security-Policy per environment (template parameter Csp). poc follows after it is proven on test.
+$CspByEnv = @{ poc = 'off'; test = 'on' }
+$Csp = $CspByEnv[$Env]
+$ProjectTag = "semy-portal-$Env"
 
 $Artifacts = "semy-portal-poc-artifacts-$Account-$Region"
 $BuildDir  = Join-Path $InfraDir '.build'
 $StageDir  = Join-Path $BuildDir 'api'
+$chatFile = Join-Path $BuildDir 'quick-chat-test.txt'
+$chatParams = @{}
+if ($Env -eq 'test') { $chatParams['TestChatAgentId'] = '' }
+if ($Env -eq 'test' -and (Test-Path -LiteralPath $chatFile)) {
+    $agent = ([string](Get-Content -Raw -LiteralPath $chatFile)).Trim()
+    if ($agent -notmatch '^[a-zA-Z0-9_-]{0,128}$') { Fail 'Invalid Quick chat agent ID.' }
+    $chatParams['TestChatAgentId'] = $agent
+}
 
 if (-not (Test-Path -LiteralPath $BuildDir)) { New-Item -ItemType Directory -Path $BuildDir | Out-Null }
-# Everything shown here is also saved, so a failed run can be read afterwards.
-try { Start-Transcript -Path (Join-Path $BuildDir 'deploy-log.txt') -Force | Out-Null } catch { }
+# Everything shown here is also saved, so a failed run can be read afterwards. Passwords are never printed.
+try { Start-Transcript -Path (Join-Path $BuildDir "deploy-log-$Env.txt") -Force | Out-Null } catch { }
 
-function Show-StackFailures([string]$name) {
-    $ev = Invoke-Aws cloudformation describe-stack-events --stack-name $name --max-items 60 --query 'StackEvents[?contains(ResourceStatus,`FAILED`)].[LogicalResourceId,ResourceStatusReason]' --output text
-    Write-Host 'What failed:' -ForegroundColor Yellow
-    Write-Host $ev
-}
-
-# A stack whose first create failed is left empty in ROLLBACK_COMPLETE and blocks the next deploy. Remove it.
-function Clear-FailedStack([string]$name) {
-    $status = (Invoke-Aws cloudformation describe-stacks --stack-name $name --query 'Stacks[0].StackStatus' --output text).Trim()
-    if ($script:AwsExit -eq 0 -and $status -eq 'ROLLBACK_COMPLETE') {
-        Write-Host "Removing the empty stack left by an earlier failed try ($name)."
-        $null = Invoke-Aws cloudformation delete-stack --stack-name $name
-        $null = Invoke-Aws cloudformation wait stack-delete-complete --stack-name $name
-    }
-}
+Say "Deploying environment: $Env (stack $Stack, Csp $Csp)"
 
 Say 'Step 1 of 9: checking your AWS sign-in...'
 Test-Login
 Write-Host "Signed in to account $Account."
+if ($chatParams['TestChatAgentId']) {
+    $raw = Invoke-Aws quicksight describe-agent --aws-account-id $Account --agent-id $agent --output json
+    if ($script:AwsExit -ne 0) { Fail 'Cannot verify the SEMy test agent.' }
+    $details = ($raw | ConvertFrom-Json -ErrorAction Stop).Agent
+    if ($details.AgentStatus -ne 'ACTIVE' -or $details.AgentLifecycle -ne 'PUBLISHED' -or
+        $details.ActionConnectors -or $details.Spaces.Count -ne 1) {
+        Fail 'Chat needs one published, active agent with one space and no actions.'
+    }
+    $spaceArn = $details.Spaces[0]
+    $prefix = "arn:aws:quicksight:${Region}:${Account}:"
+    if ($spaceArn -cnotmatch "^$($prefix)space/([a-zA-Z0-9_-]+)$") { Fail 'Unexpected Quick space ARN.' }
+    $spaceId = $spaceArn.Split('/')[-1]
+    $raw = Invoke-Aws quicksight list-space-resources --aws-account-id $Account --space-id $spaceId --output json
+    if ($script:AwsExit -ne 0) { Fail 'Cannot verify the test dashboard space.' }
+    $resources = ($raw | ConvertFrom-Json -ErrorAction Stop).SpaceResources
+    if ($resources.Count -ne 1 -or $resources[0].ResourceType -ne 'DASHBOARD' -or
+        $resources[0].ResourceDetails.resourceArn -cne "${prefix}dashboard/semy-portal-test-dashboard") {
+        Fail 'The Quick space must contain only the SEMy test dashboard.'
+    }
+}
 
 Say 'Step 2 of 9: preparing the API code and its packages (npm ci)...'
 # A clean copy goes to infra\.build\api, so tests and local data never reach AWS.
@@ -52,7 +78,8 @@ if ($script:AwsExit -ne 0) { Fail "Could not lock the bucket: $out" }
 Say 'Step 4 of 9: building and deploying the portal (the first time takes about 10 minutes)...'
 Push-Location $InfraDir
 try {
-    $out = Invoke-Aws cloudformation package --template-file template.yaml --s3-bucket $Artifacts --output-template-file .build/packaged.yaml
+    $packaged = ".build/packaged-$Env.yaml"
+    $out = Invoke-Aws cloudformation package --template-file template.yaml --s3-bucket $Artifacts --output-template-file $packaged
     if ($script:AwsExit -ne 0) { Fail "Packaging failed: $out" }
 
     Clear-FailedStack $Stack
@@ -63,47 +90,115 @@ try {
     $origin = $origin.Trim()
     if ($origin -eq 'None') { $origin = '' }
 
-    $out = Invoke-Aws cloudformation deploy --template-file .build/packaged.yaml --stack-name $Stack --capabilities CAPABILITY_NAMED_IAM --no-fail-on-empty-changeset --parameter-overrides "PortalOrigin=$origin" --tags Project=semy-portal-poc
-    Write-Host $out
-    if ($script:AwsExit -ne 0) { Show-StackFailures $Stack; Fail 'The deploy failed. Read the message above.' }
+    # The guard reads the change set first and stops before anything is removed or replaced.
+    $null = Deploy-Stack -Name $Stack -TemplateFile $packaged -Overrides (@{ PortalOrigin = $origin; EnvName = $Env; Csp = $Csp } + $chatParams) -ProjectTag $ProjectTag
 
     Say 'Step 5 of 9: checking the portal address...'
     $o = Get-StackOutputs
     $url = $o['PortalUrl']
     if ($origin -ne $url) {
         Write-Host 'Setting the portal address inside the stack (second deploy).'
-        $out = Invoke-Aws cloudformation deploy --template-file .build/packaged.yaml --stack-name $Stack --capabilities CAPABILITY_NAMED_IAM --no-fail-on-empty-changeset --parameter-overrides "PortalOrigin=$url" --tags Project=semy-portal-poc
-        Write-Host $out
-        if ($script:AwsExit -ne 0) { Show-StackFailures $Stack; Fail 'The second deploy failed. Read the message above.' }
+        $null = Deploy-Stack -Name $Stack -TemplateFile $packaged -Overrides (@{ PortalOrigin = $url; EnvName = $Env; Csp = $Csp } + $chatParams) -ProjectTag $ProjectTag
         $o = Get-StackOutputs
     } else {
         Write-Host 'Already set.'
     }
 
     Say 'Step 6 of 9: uploading the web pages...'
-    $out = Invoke-Aws s3 sync (Join-Path $PortalDir 'web') "s3://$($o['SiteBucketName'])" --delete
+    # CloudFront caching is disabled, but browsers can reuse old files. Revalidate
+    # every page and version its CSS/JS links to bypass earlier cached assets.
+    # Copy first so unchanged files also receive the header (sync skips them).
+    $web = Join-Path $PortalDir 'web'
+    $bucket = "s3://$($o['SiteBucketName'])/"
+    $cache = 'no-cache, max-age=0, must-revalidate'
+    $pages = Get-ChildItem -LiteralPath $web -Filter '*.html' -File
+    if (!$pages) { Fail 'No portal pages found.' }
+    $stage = Join-Path $BuildDir "pages-$Env"
+    New-Item -ItemType Directory -Path $stage -Force -ErrorAction Stop | Out-Null
+    foreach ($page in $pages) {
+        $html = [IO.File]::ReadAllText($page.FullName)
+        $html = [regex]::Replace($html, '(?:src|href)="(/assets/[\w./-]+\.(?:css|js))"', {
+            param($asset)
+            $file = Join-Path $web $asset.Groups[1].Value.TrimStart('/')
+            $hash = (Get-FileHash -LiteralPath $file -Algorithm SHA256 -ErrorAction Stop).Hash.Substring(0, 16)
+            return $asset.Value.TrimEnd('"') + '?v=' + $hash + '"'
+        })
+        [IO.File]::WriteAllText((Join-Path $stage $page.Name), $html, [Text.UTF8Encoding]::new($false))
+    }
+    # Publish assets before pages. Never include web/test or touch samples here.
+    # Retired objects are removed after the upload (below).
+    $out = Invoke-Aws s3 cp $web $bucket --recursive --exclude 'test/*' --exclude 'samples/*' --exclude '*.html' --cache-control $cache
     Write-Host $out
-    if ($script:AwsExit -ne 0) { Fail 'Uploading the web pages failed.' }
+    if ($script:AwsExit -ne 0) { Fail 'Uploading portal assets failed.' }
+    # The AWS CLI may not know these two types; set them explicitly.
+    foreach ($t in @(@('*.woff2', 'font/woff2'), @('*.webp', 'image/webp'))) {
+        $out = Invoke-Aws s3 cp $web $bucket --recursive --exclude '*' --include $t[0] --exclude 'test/*' --exclude 'samples/*' --cache-control $cache --content-type $t[1]
+        Write-Host $out
+        if ($script:AwsExit -ne 0) { Fail "Uploading $($t[0]) files failed." }
+    }
+    foreach ($page in $pages) {
+        $out = Invoke-Aws s3 cp (Join-Path $stage $page.Name) "$bucket$($page.Name)" --cache-control $cache --content-type 'text/html; charset=utf-8'
+        Write-Host $out
+        if ($script:AwsExit -ne 0) { Fail "Uploading $($page.Name) failed." }
+    }
+
+    # Remove site objects that no longer exist in web/, including any web/test/* uploaded by older deploys.
+    # samples/* is managed by step 6b and is never touched here.
+    $keep = @{}
+    Get-ChildItem -LiteralPath $web -Recurse -File | ForEach-Object {
+        $rel = $_.FullName.Substring($web.Length + 1).Replace('\', '/')
+        if ($rel -notlike 'test/*') { $keep[$rel] = $true }
+    }
+    $out = Invoke-Aws s3api list-objects-v2 --bucket $o['SiteBucketName'] --query 'Contents[].Key' --output json
+    if ($script:AwsExit -ne 0) { Fail 'Listing the site bucket failed.' }
+    $old = @(($out | ConvertFrom-Json) | Where-Object { $_ -and $_ -notlike 'samples/*' -and !$keep.ContainsKey($_) })
+    foreach ($key in $old) {
+        Write-Host "Removing retired file: $key"
+        $null = Invoke-Aws s3 rm "$bucket$key"
+        if ($script:AwsExit -ne 0) { Fail "Removing $key failed." }
+    }
+
+    if ($Env -eq 'test') {
+        Say 'Step 6b of 9 (test only): sample documents...'
+        $samples = Join-Path $PortalDir 'samples'
+        if (Test-Path -LiteralPath $samples) {
+            $out = Invoke-Aws s3 sync $samples "s3://$($o['SiteBucketName'])/samples/"
+            Write-Host $out
+            if ($script:AwsExit -ne 0) { Fail 'Copying the sample documents failed.' }
+        } else {
+            Write-Host 'Note: the folder portal\samples does not exist yet. The sample documents are skipped.'
+        }
+
+        Say 'Step 6c of 9 (test only): shared test logins...'
+        Initialize-TestLogins $o['UserPoolId'] $url
+
+        Say 'Step 6d of 9 (test only): seeding the test data...'
+        $answer = Invoke-PortalLambda $o['ApiFunctionName'] '{"action":"seed-test"}'
+        Write-Host ('Answer: ' + $answer)
+    }
 
     Say 'Step 7 of 9: preparing the data tables for Quick...'
-    [System.IO.File]::WriteAllText((Join-Path $BuildDir 'payload.json'), '{"action":"rebuild-quick"}', (New-Object System.Text.UTF8Encoding($false)))
-    $out = Invoke-Aws lambda invoke --function-name $o['ApiFunctionName'] --cli-read-timeout 200 --payload fileb://.build/payload.json .build/invoke.json
-    if ($script:AwsExit -ne 0) { Fail "Could not run the function: $out" }
-    Write-Host $out
-    Write-Host ('Answer: ' + (Get-Content -LiteralPath (Join-Path $BuildDir 'invoke.json') -Raw))
+    $answer = Invoke-PortalLambda $o['ApiFunctionName'] '{"action":"rebuild-quick"}'
+    Write-Host ('Answer: ' + $answer)
 
     Say 'Step 8 of 9: Quick dashboard...'
     $quickFile = Join-Path $InfraDir 'quick.yaml'
     if (Test-Path -LiteralPath $quickFile) {
-        $out = Invoke-Aws quicksight create-group --aws-account-id $Account --namespace default --group-name semy-portal-staf
+        $out = Invoke-Aws quicksight create-group --aws-account-id $Account --namespace default --group-name $StafName
         if ($script:AwsExit -ne 0) {
             if ($out -match 'ResourceExistsException|already exists') { Write-Host 'Quick group already exists.' }
             else { $quickFailed = $true; Write-Host "Could not create the Quick group: $out" -ForegroundColor Yellow }
         } else { Write-Host 'Quick group created.' }
-        Clear-FailedStack "$Stack-quick"
-        $out = Invoke-Aws cloudformation deploy --template-file quick.yaml --stack-name "$Stack-quick" --capabilities CAPABILITY_NAMED_IAM --no-fail-on-empty-changeset --parameter-overrides "DataBucketName=$($o['DataBucketName'])" StaffGroupName=semy-portal-staf --tags Project=semy-portal-poc
-        Write-Host $out
-        if ($script:AwsExit -ne 0) { Show-StackFailures "$Stack-quick"; $quickFailed = $true; Write-Host 'The dashboard step failed. The portal itself is live. The reason is saved in infra\.build\deploy-log.txt.' -ForegroundColor Yellow }
+        # A failure here must not hide that the portal itself is live, so it is caught. A guard stop is not.
+        $script:SoftFail = $true
+        try {
+            $null = Deploy-Stack -Name "$Stack-quick" -TemplateFile 'quick.yaml' -Overrides @{ DataBucketName = $o['DataBucketName']; EnvName = $Env } -ProjectTag $ProjectTag
+        } catch {
+            $quickFailed = $true
+            Write-Host "The dashboard step failed. The portal itself is live. The reason is saved in infra\.build\deploy-log-$Env.txt." -ForegroundColor Yellow
+        } finally {
+            $script:SoftFail = $false
+        }
     } else {
         Write-Host 'No quick.yaml yet. The dashboard step is skipped.'
     }
@@ -115,5 +210,6 @@ finally {
 Say 'Step 9 of 9: done.'
 Write-Host ''
 Write-Host "Portal address: $url" -ForegroundColor Green
+if ($Env -eq 'test') { Write-Host "Test logins: $(Join-Path $BuildDir 'test-logins.txt')" -ForegroundColor Green }
 if ($quickFailed) { Write-Host 'Dashboard: NOT ready (see the yellow message above).' -ForegroundColor Yellow }
 try { Stop-Transcript | Out-Null } catch { }

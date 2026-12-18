@@ -4,7 +4,7 @@ import { applicationsCsv, budgetCsv, APP_HEADER, BUDGET_HEADER } from '../src/ta
 import { createQuick } from '../src/quick.mjs';
 import { parseModelJson, createBedrockAi } from '../src/ai.mjs';
 import { reportData, buildPptx, buildPdf, ascii } from '../src/report.mjs';
-import { mergeFields } from '../src/screening.mjs';
+import { mergeFields, cleanBukti, dateFlags, duplicateFlags } from '../src/screening.mjs';
 import { setup, submitted, screened, call, STAF } from './helpers.mjs';
 import { PROFILE_ALL } from '../src/rules.mjs';
 
@@ -123,7 +123,19 @@ test('Bedrock Converse request: document blocks, no temperature, system prompt',
   assert.equal(img.image.format, 'png');
   await ai.reason({ system: 's', facts: { a: 1 } });
   assert.equal(sent[1].modelId, 'model-y');
-  assert.equal(sent[1].inferenceConfig.maxTokens, 200);
+  assert.equal(sent[1].inferenceConfig.maxTokens, 1500); // room for the model's thinking, which counts toward the limit
+});
+
+test('Bedrock reply cut off at the token limit is dropped, not half-used', async () => {
+  let reply = { stopReason: 'max_tokens', usage: { outputTokens: 1500 }, output: { message: { content: [{ reasoningContent: {} }, { text: '{"sepadan": true, "d' }] } } };
+  const sent = [];
+  const client = { async send(cmd) { sent.push(cmd.input); return reply; } };
+  const ai = createBedrockAi({ client, modelExtract: 'model-x', modelReason: 'model-y' });
+  const warn = console.warn; console.warn = () => {};
+  try { assert.equal(await ai.ask({ docs: [], system: 's', text: 't', maxTokens: 200 }), ''); } finally { console.warn = warn; }
+  assert.equal(sent[0].inferenceConfig.maxTokens, 1500, 'a small maxTokens is raised to the minimum');
+  reply = { stopReason: 'end_turn', output: { message: { content: [{ reasoningContent: {} }, { text: ' {"sepadan": true} ' }] } } };
+  assert.equal(await ai.ask({ docs: [], system: 's', text: 't' }), '{"sepadan": true}', 'thinking blocks are skipped, the text is kept');
 });
 
 test('mergeFields: perbezaan only when both present and different', () => {
@@ -138,6 +150,7 @@ test('mergeFields: perbezaan only when both present and different', () => {
 // ---- Report
 test('ascii mapping removes characters pdfkit cannot draw', () => {
   assert.equal(ascii('≥6 bulan — [x] “a” ✓ …'), '>=6 bulan - [x] "a" [x] ...');
+  // eslint-disable-next-line no-control-regex -- the test checks the same Latin-1 boundary as ascii()
   assert.doesNotMatch(ascii('≥ — ✓ ✗ → ฿'), /[^\x00-\xff]/);
 });
 
@@ -157,4 +170,29 @@ test('report: PPTX starts with PK, PDF starts with %PDF', async () => {
   // without a decision the Keputusan section is absent
   const d2 = reportData({ ...record, keputusan: null });
   assert.equal(d2.keputusan, null);
+});
+
+test('cleanBukti: real slot only, page integer, quote trimmed', () => {
+  assert.equal(cleanBukti({ slot: 'tiada', halaman: 1, petikan: 'x' }), null);
+  assert.deepEqual(cleanBukti({ slot: 'sijil', halaman: 'dua', petikan: '  a \n b ' + 'z'.repeat(300) }).halaman, null);
+  assert.equal(cleanBukti({ slot: 'sijil', halaman: 3, petikan: 'a'.repeat(300) }).petikan.length, 200);
+});
+
+test('dateFlags: expired certificate and old accounts flagged, current ones not', () => {
+  const today = new Date('2026-12-18T00:00:00Z');
+  assert.equal(dateFlags({ tarikhTamatSijil: '2026-12-17', tahunAkhirAkaun: 2023 }, today).length, 2);
+  assert.equal(dateFlags({ tarikhTamatSijil: '2027-01-01', tahunAkhirAkaun: 2024 }, today).length, 0);
+  assert.equal(dateFlags({ tarikhTamatSijil: 'bukan tarikh', tahunAkhirAkaun: 'x' }, today).length, 0);
+  assert.equal(dateFlags(undefined, today).length, 0);
+});
+
+test('duplicateFlags: same number or same file in another non-draft application', () => {
+  const others = [
+    { id: 'A-1', status: 'DIHANTAR', profil: { noPendaftaran: '2020-0101 2345' } },
+    { id: 'A-2', status: 'DISARING', saringan: { hash: { sijil: 'h1' } } },
+    { id: 'A-3', status: 'DRAF', profil: { noPendaftaran: '202001012345' } }
+  ];
+  const f = duplicateFlags('A-9', '202001012345', { sijil: 'h1' }, others).map((x) => x.teks);
+  assert.deepEqual(f, ['No. pendaftaran sama dengan permohonan A-1.', 'Fail dokumen sama dengan permohonan A-2.']);
+  assert.equal(duplicateFlags('A-1', '202001012345', {}, others).length, 0, 'itself and drafts are ignored');
 });

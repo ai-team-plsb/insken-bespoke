@@ -1,18 +1,19 @@
 // Shared test setup: handler wired to memory store, fake AI and fake Quick.
 import { createHandler } from '../src/index.mjs';
 import { createMemoryStore } from '../src/store.mjs';
-import { createFakeAi, createFakeQuick } from '../src/fakes.mjs';
+import { createFakeAi, createFakeQuick, createFakeCognito } from '../src/fakes.mjs';
 
 export function setup(opts = {}) {
   const store = createMemoryStore();
   const ai = opts.ai || createFakeAi();
   const quick = opts.quick || createFakeQuick();
+  const cognito = opts.cognito || createFakeCognito();
   const invoked = [];
   const handler = createHandler({
-    store, ai, quick, env: { DATA_BUCKET: 'test-bucket', AWS_REGION: 'ap-southeast-2' },
+    store, ai, quick, cognito, mailer: opts.mailer, env: { DATA_BUCKET: 'test-bucket', AWS_REGION: 'ap-southeast-2', ...opts.env },
     invokeSelf: async (p) => { invoked.push(p); }
   });
-  return { store, ai, quick, handler, invoked };
+  return { store, ai, quick, cognito, handler, invoked };
 }
 
 export const PEMOHON = { sub: 'sub-1', email: 'pemohon@contoh.my' };

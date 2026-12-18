@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Ruang Admin - SEMy2030</title>
+<link rel="icon" href="/assets/brand/favicon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="/assets/brand/apple-touch-180.png">
+<link rel="stylesheet" href="/assets/style.css">
+<link rel="stylesheet" href="/assets/admin.css">
+</head>
+<body class="admin">
+<div class="pocbar">POC - untuk ujian sahaja, bukan laman rasmi SEMy2030 / INSKEN.</div>
+<header class="atop"><div class="wrap">
+  <a class="brand" href="/admin.html"><img class="mark" src="/assets/brand/semy-mark.png" alt="" width="36" height="39"><span>SEMy2030<small>RUANG ADMIN INSKEN</small></span></a>
+  <nav class="tabs" id="tabs" aria-label="Menu admin">
+    <button type="button" data-v="senarai" class="on" aria-current="true">Permohonan</button>
+    <button type="button" data-v="bajet" aria-current="false">Bajet</button>
+    <button type="button" data-v="dashboard" aria-current="false">Dashboard</button>
+    <button type="button" id="nav-keluar">Log Keluar</button>
+  </nav>
+</div></header>
+
+<main class="wrap admin__main" id="main">
+  <h1 class="sr" tabindex="-1">Ruang Admin</h1>
+  <div id="load-err" class="amsg amsg--err" role="alert" hidden></div>
+  <div id="v-err" class="amsg amsg--err" role="alert" hidden></div>
+
+  <section id="v-senarai" class="card">
+    <h2 class="card__h">Permohonan</h2>
+    <div class="filters filters--left">
+      <div class="field"><label for="filter">Status</label>
+        <select id="filter">
+          <option value="TINDAKAN" selected>Perlu tindakan (Dihantar, sedang disaring, Disaring)</option>
+          <option value="">Semua status</option>
+          <option value="DIHANTAR">Dihantar</option>
+          <option value="SARINGAN_BERJALAN">Saringan berjalan</option>
+          <option value="DISARING">Disaring</option>
+          <option value="PERLU_PEMBETULAN">Perlu pembetulan</option>
+          <option value="DISAHKAN">Disahkan</option>
+        </select></div>
+      <div class="field"><label for="f-kat">Kategori</label>
+        <select id="f-kat"><option value="">Semua kategori</option></select></div>
+      <div class="field"><label for="f-cari">Cari</label>
+        <input type="text" id="f-cari" placeholder="Nama atau no. permohonan" autocomplete="off"></div>
+    </div>
+    <p class="hint rows-count" id="rows-count" role="status"></p>
+    <div class="bulk"><button type="button" class="btn line sm" id="saring-semua" hidden></button><span class="hint" id="saring-semua-st" role="status" aria-live="polite"></span></div>
+    <div class="tablewrap"><table class="table">
+      <thead><tr><th scope="col" aria-sort="none"><button type="button" class="sorth" data-sort="id">No.</button></th><th scope="col">Nama</th><th scope="col" aria-sort="none"><button type="button" class="sorth" data-sort="submittedAt">Dihantar</button></th><th scope="col">Status</th><th scope="col">Kategori</th><th scope="col" class="num" aria-sort="none"><button type="button" class="sorth" data-sort="skor">Skor</button></th><th scope="col" class="num">Disalurkan</th><th scope="col"><span class="sr">Tindakan</span></th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table></div>
+    <div class="empty" id="rows-empty" hidden>Tiada permohonan.</div>
+  </section>
+
+  <section id="v-bajet" class="card" hidden>
+    <h2 class="card__h">Bajet</h2>
+    <div class="kpis">
+      <div class="kpi"><span>Bajet</span><b id="bj-bajet">-</b></div>
+      <div class="kpi"><span>Disalurkan</span><b id="bj-salur">-</b></div>
+      <div class="kpi"><span>Baki</span><b id="bj-baki">-</b></div>
+    </div>
+    <form id="bj-form" class="form form--one form--narrow" novalidate>
+      <div class="field"><label for="bj-in">Jumlah bajet (RM)</label>
+        <div class="affix"><span>RM</span><input type="number" id="bj-in" min="0" step="any" inputmode="decimal" aria-describedby="bj-err"></div>
+        <p class="err" id="bj-err" hidden></p></div>
+      <div><button type="submit" class="btn" id="bj-go">Simpan Bajet</button></div>
+      <p class="amsg amsg--ok" id="bj-ok" role="status" hidden>Bajet disimpan.</p>
+    </form>
+  </section>
+
+  <section id="v-dashboard" class="card" hidden>
+    <h2 class="card__h">Dashboard</h2>
+    <p class="hint" id="d-scope"></p>
+    <div class="kpis kpis--4" id="d-kpi"></div>
+    <p class="hint" id="d-bajet"></p>
+    <div id="dash-msg" class="amsg amsg--info" hidden></div>
+    <div class="dash-slot" id="quick-embed">
+      <iframe class="dash" id="dash" title="Dashboard Amazon Quick" hidden></iframe>
+    </div>
+    <div id="chat" hidden>
+      <button id="chat-open" type="button" aria-label="Buka Pembantu SEMy" aria-controls="chat-panel" aria-expanded="false">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
+          <path d="M5 3h14a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3h-9l-6 3v-3a3 3 0 0 1-2-3V6a3 3 0 0 1 3-3Z"/>
+          <path d="M7 11h2m2 0h2m2 0h2"/>
+        </svg>
+        <span>Pembantu SEMy</span>
+      </button>
+      <section id="chat-panel" role="dialog" aria-labelledby="chat-title" hidden>
+        <div class="chat-head">
+          <div><strong id="chat-title">Pembantu SEMy</strong><small id="chat-mode">Dashboard</small></div>
+          <button type="button" id="chat-min" aria-label="Minimumkan sembang">−</button>
+          <button type="button" id="chat-close" aria-label="Tutup dan kosongkan sembang">×</button>
+        </div>
+        <div id="chat-status" role="status"></div>
+        <button type="button" id="chat-retry" class="btn sm" hidden>Cuba lagi</button>
+        <div id="chat-embed" hidden></div>
+        <div id="chat-basic" hidden>
+          <div id="chat-log" role="log" aria-label="Perbualan"></div>
+          <div id="chat-choices"></div>
+          <form id="chat-form">
+            <input id="chat-input" aria-label="Soalan dashboard" placeholder="Tanya tentang dashboard…" maxlength="300" required autocomplete="off">
+            <button type="submit" class="btn teal sm">Hantar</button>
+          </form>
+        </div>
+      </section>
+    </div>
+  </section>
+</main>
+
+<div class="drawer" id="drawer"><div class="in" id="drawer-in" role="dialog" aria-modal="true" aria-labelledby="dr-title" tabindex="-1">
+  <div class="drawer__bar"><div class="drawer__head"><h2 id="dr-title" class="drawer__title">Butiran</h2><span id="dr-pill"></span></div>
+    <div class="drawer__nav"><button type="button" class="btn ghost sm" id="dr-prev" aria-label="Permohonan sebelumnya" aria-keyshortcuts="ArrowLeft" title="Sebelumnya (&#8592;)">&#8249; Sebelumnya</button><button type="button" class="btn ghost sm" id="dr-next" aria-label="Permohonan seterusnya" aria-keyshortcuts="ArrowRight" title="Seterusnya (&#8594;)">Seterusnya &#8250;</button><button type="button" class="btn line sm" id="tutup" aria-keyshortcuts="Escape" title="Tutup (Esc)">Tutup</button></div></div>
+  <div id="v-butiran"></div>
+</div></div>
+
+<script src="/assets/api.js"></script>
+<script src="/assets/auth.js"></script>
+<script src="/assets/dashboard-chat.js"></script>
+<script src="/assets/admin.js"></script>
+</body>
+</html>

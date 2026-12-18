@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Log Masuk Admin - SEMy2030</title>
+<link rel="icon" href="/assets/brand/favicon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="/assets/brand/apple-touch-180.png">
+<link rel="stylesheet" href="/assets/style.css">
+<link rel="stylesheet" href="/assets/admin.css">
+</head>
+<body>
+<div class="pocbar">POC - untuk ujian sahaja, bukan laman rasmi SEMy2030 / INSKEN.</div>
+<div class="split split--admin">
+  <main class="l"><div class="box">
+    <a class="brand" href="/index.html"><img class="mark" src="/assets/brand/semy-mark.png" alt="" width="36" height="39"><span>SEMy2030<small>Penarafan Perusahaan Sosial</small></span></a>
+    <h1 tabindex="-1">Log Masuk Admin</h1>
+    <p class="hint">Untuk pegawai INSKEN sahaja.</p>
+    <div id="load-err" class="amsg amsg--err" role="alert" hidden></div>
+    <div id="login-msg" class="amsg amsg--err" role="alert" hidden></div>
+    <p class="amsg amsg--warn" id="local-note" hidden>Mod setempat: kata laluan tidak diperlukan.</p>
+    <form id="login-form" class="form form--one" novalidate>
+      <div class="field"><label for="st-email">E-mel</label><input type="email" id="st-email" autocomplete="username"></div>
+      <div class="field" id="pw-wrap"><label for="st-pw">Kata laluan</label>
+        <div class="eye"><input type="password" id="st-pw" autocomplete="current-password"><button type="button" id="st-lihat" class="eye__btn" aria-label="Tunjuk kata laluan" aria-pressed="false">Tunjuk</button></div></div>
+      <button class="btn btn--full" type="submit" id="st-go">Log Masuk</button>
+    </form>
+  </div></main>
+  <aside class="r" aria-hidden="true"><img class="r__img" src="/assets/brand/hero.webp" alt="" width="1000" height="754"><h2>Ruang Admin INSKEN</h2><p>Untuk pegawai yang menyaring dan mengesahkan permohonan.</p><ul><li><b>1</b><div>Senarai dan butiran permohonan</div></li><li><b>2</b><div>Pengurusan bajet penyaluran</div></li><li><b>3</b><div>Dashboard permohonan</div></li></ul></aside>
+</div>
+<script src="/assets/api.js"></script>
+<script src="/assets/auth.js"></script>
+<script src="/assets/admin-login.js"></script>
+</body>
+</html>

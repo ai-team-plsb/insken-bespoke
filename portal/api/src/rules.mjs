@@ -27,6 +27,12 @@ export const kategoriLabel = (id) => KATEGORI.find((k) => k.id === id)?.label ??
 
 export const UPLOAD = { maxBytes: 4194304, types: ['application/pdf', 'image/jpeg', 'image/png'] };
 
-const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-// Matches any tier name; used to keep tier names away from the pemohon.
-export const TIER_NAME_RE = new RegExp(S.TIERS.flatMap((t) => [t.ringkas, t.nama]).map(esc).join('|') + '|Perusahaan Sosial (Asas|Diakreditasi)', 'i');
+// Public view of a tier: name, validity and fee, all from the rules file.
+export const tierInfo = (t) => ({ id: t.id, ringkas: t.ringkas, nama: t.nama, sah: t.sahLaku, yuran: t.yuran });
+
+// Organisation bodies that can be used to log in (the last option of badanPendaftaran means "not registered").
+// Usual upper limit of one payout (owner, 2026-12-18). Above it the staff page asks for an extra confirmation; not a hard block.
+export const HAD_SALUR = 20000;
+// Accounts older than this many years (by the last financial year reported) are flagged at screening.
+export const HAD_UMUR_AKAUN = 2;
+export const BADAN_LOGIN = S.PROFILE_FIELDS.find((f) => f.key === 'badanPendaftaran').options.filter((o) => o !== 'Tiada Pendaftaran Organisasi');

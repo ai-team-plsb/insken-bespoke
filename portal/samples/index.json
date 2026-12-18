@@ -1,0 +1,215 @@
+{
+  "catatan": "Dokumen contoh. Bukan dokumen sebenar.",
+  "sets": [
+    {
+      "id": "kafe-harapan",
+      "nama": "CONTOH - Kafe Harapan Sdn. Bhd.",
+      "jangkaan": "SE.Ac",
+      "penerangan": "Kafe di Lembah Klang yang menggaji OKU pendengaran, beroperasi sejak 2020, dengan akaun beraudit dan semua angka lengkap.",
+      "fail": [
+        {
+          "slot": "sijil",
+          "label": "Salinan sijil pendaftaran organisasi",
+          "path": "kafe-harapan/sijil.pdf",
+          "type": "application/pdf"
+        },
+        {
+          "slot": "tujuan",
+          "label": "Dokumen yang menyatakan tujuan penubuhan dengan jelas",
+          "path": "kafe-harapan/tujuan.pdf",
+          "type": "application/pdf"
+        },
+        {
+          "slot": "akaun_pengurusan",
+          "label": "Akaun Pengurusan (Management Account)",
+          "path": "kafe-harapan/akaun_pengurusan.pdf",
+          "type": "application/pdf"
+        },
+        {
+          "slot": "akaun_beraudit",
+          "label": "Akaun Beraudit Disatukan (Consolidated Audited Account)",
+          "path": "kafe-harapan/akaun_beraudit.pdf",
+          "type": "application/pdf"
+        },
+        {
+          "slot": "laporan_impak",
+          "label": "Laporan pengukuran impak sosial dan/atau alam sekitar",
+          "path": "kafe-harapan/laporan_impak.pdf",
+          "type": "application/pdf"
+        }
+      ],
+      "angka": {
+        "profil": {
+          "nama": "CONTOH - Kafe Harapan Sdn. Bhd.",
+          "badanPendaftaran": "SSM",
+          "noPendaftaran": "202001012345 (1361234-K)",
+          "tarikhMula": "2020-03-15",
+          "statusOperasi": "Beroperasi",
+          "misi": "Menyediakan latihan kemahiran dan pekerjaan tetap kepada Orang Kelainan Upaya (OKU) pendengaran dalam industri makanan dan minuman.",
+          "kumpulanSasar": [
+            "Orang Kelainan Upaya"
+          ],
+          "produk": "Kafe, katering korporat dan latihan barista",
+          "liputan": "Lembah Klang (Kuala Lumpur dan Selangor)",
+          "negeri": "Selangor",
+          "bidang": "Makanan dan Minuman"
+        },
+        "kewangan": {
+          "tahunKewangan": "2025",
+          "jenisAkaun": "Beraudit",
+          "namaDalamAkaun": "CONTOH - Kafe Harapan Sendirian Berhad",
+          "noDalamAkaun": "202001012345 (1361234-K)",
+          "jumlahHasil": 1250000,
+          "hasilPerniagaanPct": 94,
+          "untungBersih": 180000,
+          "untungMisiPct": 55,
+          "sokonganPct": 12,
+          "bahanMentahPct": 8,
+          "pekerjaanPct": 62
+        }
+      }
+    },
+    {
+      "id": "koperasi-wanita-tani",
+      "nama": "CONTOH - Koperasi Wanita Tani Kuala Pilah Berhad",
+      "jangkaan": "SE.B",
+      "penerangan": "Koperasi ibu tunggal luar bandar di Kuala Pilah, 15 bulan beroperasi, memakai akaun pengurusan; kriteria keahlian koperasi dikira.",
+      "fail": [
+        {
+          "slot": "sijil",
+          "label": "Salinan sijil pendaftaran organisasi",
+          "path": "koperasi-wanita-tani/sijil.pdf",
+          "type": "application/pdf"
+        },
+        {
+          "slot": "tujuan",
+          "label": "Dokumen yang menyatakan tujuan penubuhan dengan jelas",
+          "path": "koperasi-wanita-tani/tujuan.pdf",
+          "type": "application/pdf"
+        },
+        {
+          "slot": "akaun_pengurusan",
+          "label": "Akaun Pengurusan (Management Account)",
+          "path": "koperasi-wanita-tani/akaun_pengurusan.pdf",
+          "type": "application/pdf"
+        },
+        {
+          "slot": "akaun_beraudit",
+          "label": "Akaun Beraudit Disatukan (Consolidated Audited Account)",
+          "path": "koperasi-wanita-tani/akaun_beraudit.pdf",
+          "type": "application/pdf"
+        },
+        {
+          "slot": "laporan_impak",
+          "label": "Laporan pengukuran impak sosial dan/atau alam sekitar",
+          "path": "koperasi-wanita-tani/laporan_impak.pdf",
+          "type": "application/pdf"
+        }
+      ],
+      "angka": {
+        "profil": {
+          "nama": "CONTOH - Koperasi Wanita Tani Kuala Pilah Berhad",
+          "badanPendaftaran": "SKM",
+          "noPendaftaran": "NS-5-0123",
+          "tarikhMula": "2025-08-20",
+          "statusOperasi": "Beroperasi",
+          "misi": "Meningkatkan pendapatan ibu tunggal luar bandar melalui pertanian fertigasi dan pemasaran hasil secara kolektif.",
+          "kumpulanSasar": [
+            "Keluarga Rentan: Ibu Tunggal dan Bapa Tunggal",
+            "Golongan miskin dan miskin tegar"
+          ],
+          "produk": "Cili dan sayur-sayuran fertigasi",
+          "liputan": "Daerah Kuala Pilah, Negeri Sembilan",
+          "negeri": "Negeri Sembilan",
+          "bidang": "Pertanian dan Agromakanan"
+        },
+        "kewangan": {
+          "tahunKewangan": "Nov 2025 – Okt 2026",
+          "jenisAkaun": "Pengurusan",
+          "namaDalamAkaun": "CONTOH - Koperasi Wanita Tani Kuala Pilah Bhd",
+          "noDalamAkaun": "NS-5-0123",
+          "jumlahHasil": 210000,
+          "hasilPerniagaanPct": 68,
+          "untungBersih": 24000,
+          "untungMisiPct": 35,
+          "sokonganPct": 10,
+          "bahanMentahPct": 41,
+          "pekerjaanPct": 18,
+          "keahlianKoperasiPct": 64,
+          "komunitiManfaat": true
+        }
+      }
+    },
+    {
+      "id": "hijau-lestari",
+      "nama": "CONTOH - Pertubuhan Hijau Lestari Komuniti",
+      "jangkaan": "Aspiring SE",
+      "penerangan": "Pertubuhan kitar semula bersama belia, baru 5 bulan; sebahagian angka tiada dan nombor pendaftaran dalam akaun berbeza daripada sijil.",
+      "fail": [
+        {
+          "slot": "sijil",
+          "label": "Salinan sijil pendaftaran organisasi",
+          "path": "hijau-lestari/sijil.pdf",
+          "type": "application/pdf"
+        },
+        {
+          "slot": "tujuan",
+          "label": "Dokumen yang menyatakan tujuan penubuhan dengan jelas",
+          "path": "hijau-lestari/tujuan.pdf",
+          "type": "application/pdf"
+        },
+        {
+          "slot": "akaun_pengurusan",
+          "label": "Akaun Pengurusan (Management Account)",
+          "path": "hijau-lestari/akaun_pengurusan.pdf",
+          "type": "application/pdf"
+        },
+        {
+          "slot": "akaun_beraudit",
+          "label": "Akaun Beraudit Disatukan (Consolidated Audited Account)",
+          "path": "hijau-lestari/akaun_beraudit.pdf",
+          "type": "application/pdf"
+        },
+        {
+          "slot": "laporan_impak",
+          "label": "Laporan pengukuran impak sosial dan/atau alam sekitar",
+          "path": "hijau-lestari/laporan_impak.pdf",
+          "type": "application/pdf"
+        }
+      ],
+      "angka": {
+        "profil": {
+          "nama": "CONTOH - Pertubuhan Hijau Lestari Komuniti",
+          "badanPendaftaran": "ROS",
+          "noPendaftaran": "PPM-011-10-01072026",
+          "tarikhMula": "2026-07-01",
+          "statusOperasi": "Beroperasi",
+          "misi": "Mengurangkan sisa plastik komuniti melalui kitar semula dan penghasilan kraf bersama belia kurang bernasib baik.",
+          "kumpulanSasar": [
+            "Belia Kurang Bernasib Baik"
+          ],
+          "produk": "Produk kraf daripada plastik kitar semula",
+          "negeri": "Pulau Pinang",
+          "bidang": "Alam Sekitar dan Kitar Semula"
+        },
+        "kewangan": {
+          "tahunKewangan": "Jul – Nov 2026",
+          "jenisAkaun": "Pengurusan",
+          "namaDalamAkaun": "CONTOH - Pertubuhan Hijau Lestari Komuniti",
+          "noDalamAkaun": "PPM-011-10-02072026",
+          "jumlahHasil": 38000,
+          "hasilPerniagaanPct": 18,
+          "untungBersih": 4000,
+          "untungMisiPct": 12
+        }
+      }
+    }
+  ],
+  "lain": [
+    {
+      "label": "Sijil (imbasan PNG)",
+      "path": "imbasan/sijil-imbasan.png",
+      "type": "image/png"
+    }
+  ]
+}

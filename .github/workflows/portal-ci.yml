@@ -1,0 +1,118 @@
+name: Portal CI
+
+on:
+  push:
+    paths:
+      - "portal/**"
+      - ".github/workflows/portal-ci.yml"
+  pull_request:
+    paths:
+      - "portal/**"
+      - ".github/workflows/portal-ci.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: portal-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  api:
+    name: API tests (Node 22, Lambda module settings)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: portal/api
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: portal/api/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run test:lambda
+      - run: npm audit --omit=dev --audit-level=high
+
+  lint:
+    name: ESLint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: portal
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: portal/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+
+  templates:
+    name: CloudFormation templates (cfn-lint)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install cfn-lint
+      # W3002: the Lambda Code path is resolved by `aws cloudformation package`.
+      - run: >-
+          cfn-lint
+          portal/infra/template.yaml
+          portal/infra/quick.yaml
+          --regions ap-southeast-2
+          --ignore-checks W3002
+
+  scripts:
+    name: PowerShell syntax
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Parse every portal/infra/*.ps1
+        shell: pwsh
+        run: |
+          $failed = $false
+          foreach ($file in Get-ChildItem -Path portal/infra -Filter *.ps1) {
+            $tokens = $null
+            $errors = $null
+            [void][System.Management.Automation.Language.Parser]::ParseFile($file.FullName, [ref]$tokens, [ref]$errors)
+            if ($errors.Count -gt 0) {
+              $failed = $true
+              foreach ($e in $errors) {
+                Write-Host "::error file=$($file.FullName),line=$($e.Extent.StartLineNumber)::$($e.Message)"
+              }
+            } else {
+              Write-Host "OK $($file.Name)"
+            }
+          }
+          if ($failed) { exit 1 }
+
+  browser:
+    name: Browser test (Chrome)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      BROWSER_PATH: /usr/bin/google-chrome
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: portal/api/package-lock.json
+      - name: Install API dependencies
+        working-directory: portal/api
+        run: npm ci
+      - name: Show Chrome version
+        run: google-chrome --version
+      - run: node portal/web/test/browser.mjs
