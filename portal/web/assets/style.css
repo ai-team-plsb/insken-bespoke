@@ -330,7 +330,6 @@ footer b{color:#fff}
 .ck small.st-txt{display:block}
 .field .lbl,.rowf>.lbl{font-weight:700;font-size:14px;color:var(--navy)}
 .rowf>.lbl{font-weight:600;color:var(--ink)}
-.field.wide .opts{grid-template-columns:repeat(2,1fr)}
 .field input[type=file]{font-size:13px}
 
 /* slot dokumen: input fail terlihat untuk papan kekunci tetapi dilindungi oleh label butang */
