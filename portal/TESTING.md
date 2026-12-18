@@ -103,3 +103,19 @@ Run from the folder shown.
 | `portal` | `RESET TEST DATA.cmd` | Reset the `test` data |
 
 GitHub runs the same checks on every change under `portal/` (`.github/workflows/portal-ci.yml`).
+
+## Dashboard assistant on test
+
+Open Dashboard as staff. Choose Pembantu SEMy at bottom right. With no Quick agent configured, the panel says “Ringkasan tanpa AI” and answers a limited set of questions from a snapshot. Check the balance against Bajet. Minimise and reopen to retain the conversation. Close and reopen to refresh the figures. Leaving Dashboard clears the panel.
+
+### Native Quick Chat setup
+
+1. In Sydney, use a dedicated Quick space containing only `semy-portal-test-dashboard`. Publish an embeddable agent called Pembantu SEMy using just that space. Disable web search, actions and unrelated knowledge sources. Use the following instructions.
+
+   > Jawab dalam Bahasa Melayu menggunakan data agregat dashboard SEMy ujian sahaja. Nyatakan tempoh dan penapis yang digunakan. Jangan andaikan penapis pada skrin pengguna digunakan. Paparkan nilai wang dalam RM. Jika maklumat tiada, beritahu pengguna. Jangan dedahkan data individu, menukar rekod atau membuat keputusan penarafan.
+
+2. Set suggested prompts to “Ringkaskan permohonan”, “Berapakah baki bajet?” and “Negeri mana menerima permohonan terbanyak?”. Grant usage and viewing access only to the test staff group. Confirm the portal IAM Reader has no unrelated grants. The SDK's fixed agent and hidden controls alone cannot enforce access.
+3. Save only the published agent ID in `portal/infra/.build/quick-chat-test.txt`. The owner runs `DEPLOY TEST.cmd`. The deployment checks the agent and its space before updating the stack. Removing the ID and deploying test again restores summary mode.
+4. With made-up data, confirm “AWS Quick” appears. Verify the answers against the dashboard and try unrelated questions. Check that the agent cannot access other dashboards or change records. Check that a new session cannot see the prior chat. Never paste a signed embed URL into a ticket.
+
+The portal self-hosts the Apache-2.0 AWS embedding SDK from npm package `amazon-quicksight-embedding-sdk@2.12.1` under `web/assets/vendor` with its license. The browser suite simulates the Quick handoff. A live test is still required.

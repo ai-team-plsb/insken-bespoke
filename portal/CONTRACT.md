@@ -177,6 +177,8 @@ Returns 201: `{ "id": "A-...", "uploads": [ { "slot": "sijil", "url": "https://.
 
 `GET /api/admin/dashboard` returns `{ "embedUrl": "https://..." }`. See section 8. 503 with a BM message when Quick is not set up yet.
 
+`GET /api/admin/dashboard/chat` is staff-only in test. With `QUICK_CHAT_AGENT_ID` it returns `{ agentId, embedUrl }` for a separate 60-minute QuickChat session, restricted to an existing portal IAM Reader and the portal origin. Failures return 503. Without an agent it returns `{ summary: { total, pending, month, monthly, states, seb, seac, budget } }` for the labelled non-AI mode. The month uses the same UTC creation date as the Quick table. No chat route is available in poc.
+
 ### Direct invocations (no HTTP)
 
 - `{ "action": "screen", "id": "...", "by": "..." }`: runs the screening.

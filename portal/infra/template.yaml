@@ -28,6 +28,11 @@ Parameters:
   ModelIdReason:
     Type: String
     Default: au.anthropic.claude-haiku-5-5
+  TestChatAgentId:
+    Type: String
+    Default: ''
+    AllowedPattern: '[a-zA-Z0-9_-]{0,128}'
+    Description: Optional ID of the restricted SEMy test dashboard chat agent.
   QuickReaderRole:
     Type: String
     Default: READER
@@ -319,6 +324,7 @@ Resources:
           QUICK_ACCOUNT_ID: !Ref AWS::AccountId
           QUICK_NAMESPACE: default
           QUICK_DASHBOARD_ID: !Sub semy-portal-${EnvName}-dashboard
+          QUICK_CHAT_AGENT_ID: !If [IsTest, !Ref TestChatAgentId, !Ref 'AWS::NoValue']
           ENV_NAME: !Ref EnvName
           QUICK_GROUP: !FindInMap [Env, !Ref EnvName, StafName]
           QUICK_USER_ROLE_ARN: !GetAtt StafRole.Arn

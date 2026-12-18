@@ -296,6 +296,46 @@ test('budget arithmetic', async () => {
   assert.match(csv[1], /^"10000","2500","7500","\d{4}-\d{2}-\d{2}"$/);
 });
 
+test('dashboard chat: restricted to test staff and aggregate figures, no drafts', async () => {
+  const path = '/api/admin/dashboard/chat';
+  const t = setup({ env: { ENV_NAME: 'test' } });
+  assert.equal((await call(t.handler, 'GET', path)).status, 401);
+  assert.equal((await call(t.handler, 'GET', path, { claims: PEMOHON })).status, 403);
+  assert.equal((await call(setup().handler, 'GET', path, { claims: STAF })).status, 404);
+  await t.store.putJson('applications/a/record.json', { status: 'DRAF' });
+  await t.store.putJson('applications/b/record.json', { status: 'DIHANTAR', profil: profil() });
+  const { body } = await call(t.handler, 'GET', path, { claims: STAF });
+  assert.equal(body.summary.total, 1);
+  assert.equal(body.summary.pending, 1);
+  assert.deepEqual(body.summary.states, [['Selangor', 1]]);
+  assert.ok(!JSON.stringify(body).includes(profil().nama));
+  assert.deepEqual(t.quick.embedded, []);
+});
+
+test('Quick Chat pins the configured agent and issues only a portal Reader session', async () => {
+  const { createQuick } = await import('../src/quick.mjs');
+  const env = { ENV_NAME: 'test', QUICK_CHAT_AGENT_ID: 'semy-test', QUICK_ACCOUNT_ID: '123456789012',
+    QUICK_DASHBOARD_ID: 'dashboard', QUICK_USER_ROLE_ARN: 'arn:aws:iam::123456789012:role/test-staf',
+    PORTAL_ORIGIN: 'https://portal.example.com' };
+  const calls = [];
+  let role = 'READER';
+  const client = { async send(cmd) {
+    calls.push(cmd.input);
+    if (cmd.input.UserName) return { User: { Email: STAF.email, Role: role, IdentityType: 'IAM', Arn: 'reader' } };
+    return { EmbedUrl: 'https://example.com/quick' };
+  } };
+  const t = setup({ env, quick: createQuick({ client, env }) });
+  const request = () => call(t.handler, 'GET', '/api/admin/dashboard/chat', { claims: STAF });
+  assert.deepEqual((await request()).body, { agentId: 'semy-test', embedUrl: 'https://example.com/quick' });
+  assert.equal(calls.length, 2);
+  assert.equal(calls[0].UserName, 'test-staf/' + STAF.email);
+  assert.deepEqual(calls[1].ExperienceConfiguration, { QuickChat: {} });
+  assert.deepEqual(calls[1].AllowedDomains, [env.PORTAL_ORIGIN]);
+  role = 'ADMIN';
+  assert.equal((await request()).status, 503);
+  assert.equal(calls.length, 3);
+});
+
 test('dashboard: staff only, 503 when Quick is not ready', async () => {
   const t = setup();
   const ok = await call(t.handler, 'GET', '/api/admin/dashboard', { claims: STAF });

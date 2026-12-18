@@ -31,8 +31,10 @@
   function pillClass(s) { return 'pill chip--status' + (s === 'DISAHKAN' ? ' ok' : s === 'DISARING' ? ' teal' : s === 'SARINGAN_BERJALAN' ? ' warn' : ''); }
 
   /* ---- navigasi tab */
+  var chat = P.dashboardChat(admin);
   function go(v) {
     stopPoll(); verr('');
+    chat.visible(v === 'dashboard' && cfg.env === 'test');
     VIEWS.forEach(function (n) { $('v-' + n).hidden = n !== v; });
     [].forEach.call($('tabs').querySelectorAll('[data-v]'), function (b) {
       var on = b.dataset.v === v;

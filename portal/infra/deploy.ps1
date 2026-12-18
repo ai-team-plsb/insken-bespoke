@@ -16,6 +16,14 @@ $ProjectTag = "semy-portal-$Env"
 $Artifacts = "semy-portal-poc-artifacts-$Account-$Region"
 $BuildDir  = Join-Path $InfraDir '.build'
 $StageDir  = Join-Path $BuildDir 'api'
+$chatFile = Join-Path $BuildDir 'quick-chat-test.txt'
+$chatParams = @{}
+if ($Env -eq 'test') { $chatParams['TestChatAgentId'] = '' }
+if ($Env -eq 'test' -and (Test-Path -LiteralPath $chatFile)) {
+    $agent = ([string](Get-Content -Raw -LiteralPath $chatFile)).Trim()
+    if ($agent -notmatch '^[a-zA-Z0-9_-]{0,128}$') { Fail 'Invalid Quick chat agent ID.' }
+    $chatParams['TestChatAgentId'] = $agent
+}
 
 if (-not (Test-Path -LiteralPath $BuildDir)) { New-Item -ItemType Directory -Path $BuildDir | Out-Null }
 # Everything shown here is also saved, so a failed run can be read afterwards. Passwords are never printed.
@@ -26,6 +34,26 @@ Say "Deploying environment: $Env (stack $Stack, Csp $Csp)"
 Say 'Step 1 of 9: checking your AWS sign-in...'
 Test-Login
 Write-Host "Signed in to account $Account."
+if ($chatParams['TestChatAgentId']) {
+    $raw = Invoke-Aws quicksight describe-agent --aws-account-id $Account --agent-id $agent --output json
+    if ($script:AwsExit -ne 0) { Fail 'Cannot verify the SEMy test agent.' }
+    $details = ($raw | ConvertFrom-Json -ErrorAction Stop).Agent
+    if ($details.AgentStatus -ne 'ACTIVE' -or $details.AgentLifecycle -ne 'PUBLISHED' -or
+        $details.ActionConnectors -or $details.Spaces.Count -ne 1) {
+        Fail 'Chat needs one published, active agent with one space and no actions.'
+    }
+    $spaceArn = $details.Spaces[0]
+    $prefix = "arn:aws:quicksight:${Region}:${Account}:"
+    if ($spaceArn -cnotmatch "^$($prefix)space/([a-zA-Z0-9_-]+)$") { Fail 'Unexpected Quick space ARN.' }
+    $spaceId = $spaceArn.Split('/')[-1]
+    $raw = Invoke-Aws quicksight list-space-resources --aws-account-id $Account --space-id $spaceId --output json
+    if ($script:AwsExit -ne 0) { Fail 'Cannot verify the test dashboard space.' }
+    $resources = ($raw | ConvertFrom-Json -ErrorAction Stop).SpaceResources
+    if ($resources.Count -ne 1 -or $resources[0].ResourceType -ne 'DASHBOARD' -or
+        $resources[0].ResourceDetails.resourceArn -cne "${prefix}dashboard/semy-portal-test-dashboard") {
+        Fail 'The Quick space must contain only the SEMy test dashboard.'
+    }
+}
 
 Say 'Step 2 of 9: preparing the API code and its packages (npm ci)...'
 # A clean copy goes to infra\.build\api, so tests and local data never reach AWS.
@@ -63,14 +91,14 @@ try {
     if ($origin -eq 'None') { $origin = '' }
 
     # The guard reads the change set first and stops before anything is removed or replaced.
-    $null = Deploy-Stack -Name $Stack -TemplateFile $packaged -Overrides @{ PortalOrigin = $origin; EnvName = $Env; Csp = $Csp } -ProjectTag $ProjectTag
+    $null = Deploy-Stack -Name $Stack -TemplateFile $packaged -Overrides (@{ PortalOrigin = $origin; EnvName = $Env; Csp = $Csp } + $chatParams) -ProjectTag $ProjectTag
 
     Say 'Step 5 of 9: checking the portal address...'
     $o = Get-StackOutputs
     $url = $o['PortalUrl']
     if ($origin -ne $url) {
         Write-Host 'Setting the portal address inside the stack (second deploy).'
-        $null = Deploy-Stack -Name $Stack -TemplateFile $packaged -Overrides @{ PortalOrigin = $url; EnvName = $Env; Csp = $Csp } -ProjectTag $ProjectTag
+        $null = Deploy-Stack -Name $Stack -TemplateFile $packaged -Overrides (@{ PortalOrigin = $url; EnvName = $Env; Csp = $Csp } + $chatParams) -ProjectTag $ProjectTag
         $o = Get-StackOutputs
     } else {
         Write-Host 'Already set.'

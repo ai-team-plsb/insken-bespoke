@@ -16,6 +16,7 @@ export default [
     ignores: [
       "**/node_modules/**",
       "api/src/rules/semy360-agent.js",
+      "web/assets/vendor/quick-2.12.1.min.js",
       "infra/.build/**",
       "api/.local-data/**",
     ],

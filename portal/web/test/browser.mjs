@@ -407,6 +407,7 @@ try {
   await unlabelled('admin.html bajet');
   await noScroll('admin.html bajet');
   await c.shot(SHOTS, '15-admin-bajet');
+  ok(await c.ev("!document.getElementById('chat-open').getClientRects().length"), 'assistant hidden outside dashboard');
   const embed = (await getJson('/api/admin/dashboard', staf)).embedUrl;
   await c.click('#tabs [data-v=dashboard]');
   await c.waitFor(`!document.getElementById('dash-msg').hidden || !document.getElementById('dash').hidden`);
@@ -415,6 +416,44 @@ try {
   ok((await count('#d-kpi .kpi')) === 4 && (await c.ev(`document.querySelector('#d-kpi .kpi b').textContent`)) === '1', 'dashboard: four KPI tiles, one application');
   await noScroll('admin.html dashboard');
   await c.shot(SHOTS, '16-admin-dashboard');
+  await c.click('#chat-open');
+  await c.waitFor("!document.getElementById('chat-basic').hidden");
+  await c.click('#chat-choices button:nth-child(2)');
+  ok((await c.text('#chat-log')).includes('Baki RM 17,500'), 'chat shows the saved budget balance');
+  await c.set('#chat-input', 'Berapa jumlah permohonan?');
+  await c.click('#chat-form button');
+  ok((await c.text('#chat-log')).includes('1 permohonan keseluruhan'), 'chat counts submitted applications');
+  await noScroll('dashboard assistant');
+  await c.shot(SHOTS, '16b-chat');
+  await c.click('#chat-min');
+  await c.click('#chat-open');
+  ok((await c.text('#chat-log')).includes('Baki RM 17,500'), 'minimise preserves conversation');
+  await c.click('#chat-close');
+  ok((await c.text('#chat-log')) === '', 'close clears conversation');
+  // No signed URL leaves this test. Exercise the Quick handoff with a simulated SDK.
+  await c.ev(`(() => {
+    const original = window.Portal.request;
+    window.Portal.request = (method, path, ...args) => path === '/api/admin/dashboard/chat'
+      ? Promise.resolve({agentId:'test-agent', embedUrl:'https://ap-southeast-2.quicksight.aws.amazon.com/embedding/test/quick/chat'})
+      : original(method, path, ...args);
+    window.QuickSightEmbedding = {createEmbeddingContext: async () => ({
+      embedQuickChat(frame, options) {
+        window.testChat = options;
+        frame.container.appendChild(document.createElement('iframe'));
+        frame.onChange({eventName:'FRAME_LOADED'});
+      }
+    })};
+  })()`);
+  await c.click('#chat-open');
+  await c.waitFor("document.querySelector('#chat-embed iframe')");
+  ok((await c.text('#chat-status')) === '', 'Quick frame load clears timeout without a content message');
+  ok(await c.ev("testChat.agentOptions.fixedAgentId==='test-agent' && testChat.promptOptions.enablePrivateMode && !testChat.promptOptions.showWebSearch && !testChat.promptOptions.allowFileAttachments"), 'Quick chat pins the agent and uses private mode');
+  await c.ev("testChat.onMessage({eventName:'ERROR_OCCURRED'})");
+  ok(await c.ev("!document.getElementById('chat-retry').hidden && !document.querySelector('#chat-embed iframe') && !document.getElementById('v-dashboard').hidden"), 'Quick chat error leaves dashboard usable');
+  await c.click('#chat-retry');
+  await c.waitFor("document.querySelector('#chat-embed iframe')");
+  await c.click('#tabs [data-v=bajet]');
+  ok(await c.ev("document.getElementById('chat-panel').hidden && !document.getElementById('chat-log').children.length"), 'tab switch removes chat');
   const csv = fs.readFileSync(path.join(api.dataDir, 'quick/applications/applications.csv'), 'utf8').trim().split('\n');
   ok(csv.length === 2 && csv[1].includes('"DISAHKAN","1"') && csv[1].includes('"SE.B"') && csv[1].includes('"2500"'), 'Quick applications table row: ' + csv[1]);
   const bud = fs.readFileSync(path.join(api.dataDir, 'quick/budget/budget.csv'), 'utf8').trim().split('\n');

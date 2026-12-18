@@ -214,6 +214,37 @@ export function createHandler(deps) {
     return json(200, budgetView(await store.getJson('config/budget.json'), await allRecords()));
   }
 
+  async function dashboardChat(user) {
+    if (envName !== 'test') throw new HttpError(404, 'Laluan tidak dijumpai.');
+    if (!user.email) throw new HttpError(403, 'E-mel pengguna tidak dijumpai.');
+    if (env.QUICK_CHAT_AGENT_ID) {
+      try {
+        const embedUrl = await quick.embedUrl(user.email, true);
+        if (!embedUrl) throw new Error('Missing embed URL');
+        return json(200, { agentId: env.QUICK_CHAT_AGENT_ID, embedUrl });
+      } catch (e) {
+        console.error('Quick Chat gagal:', e?.name);
+        throw new HttpError(503, 'Sembang Quick tidak tersedia. Cuba lagi nanti.');
+      }
+    }
+    // Read-only summary for local testing and before Quick Chat is configured.
+    const rows = (await allRecords()).filter(r => !isDraft(r));
+    const month = now().toISOString().slice(0, 7);
+    const states = new Map();
+    for (const row of rows) {
+      const state = row.profil?.negeri || 'Tiada negeri';
+      states.set(state, (states.get(state) || 0) + 1);
+    }
+    return json(200, { summary: {
+      total: rows.length, pending: rows.filter(r => r.status === 'DIHANTAR').length,
+      month, monthly: rows.filter(r => r.createdAt?.startsWith(month)).length,
+      states: [...states].sort((a, b) => b[1] - a[1]),
+      seb: rows.filter(r => kategoriId(r) === 'seb').length,
+      seac: rows.filter(r => kategoriId(r) === 'seac').length,
+      budget: budgetView(await store.getJson('config/budget.json'), rows)
+    } });
+  }
+
   async function dashboard(user) {
     if (!user.email) throw new HttpError(403, 'E-mel pengguna tidak dijumpai.');
     try { return json(200, { embedUrl: await quick.embedUrl(user.email) }); }
@@ -283,6 +314,7 @@ export function createHandler(deps) {
       if (method === 'POST' && is('admin', 'applications', '*', 'report')) return report(u, p[2]);
       if ((method === 'GET' || method === 'PUT') && is('admin', 'budget')) return budget(u, method, method === 'PUT' ? parseBody(event) : null);
       if (method === 'GET' && is('admin', 'dashboard')) return dashboard(u);
+      if (method === 'GET' && is('admin', 'dashboard', 'chat')) return dashboardChat(u);
       throw new HttpError(404, 'Laluan tidak dijumpai.');
     }
     if (p[0] === 'applications') {
