@@ -29,12 +29,20 @@
   <div id="v-borang">
     <h1 id="h-borang" tabindex="-1">Borang Permohonan Penarafan Perusahaan Sosial</h1>
     <p class="hint lead-hint">Ruangan semak kelayakan diisi dari laman utama. Semak dan lengkapkan.</p>
+    <div id="betul-nota" class="fixnote" role="status" hidden></div>
     <div class="sheet">
       <div class="hint" id="hal-lbl" aria-live="polite">Halaman 1 dari 3 (33%)</div>
       <div class="progress" role="progressbar" aria-label="Kemajuan borang" aria-valuemin="0" aria-valuemax="100" aria-valuenow="33" id="hal-prog"><i id="hal-bar"></i></div>
 
       <div data-p="1" id="p1">
         <div class="barhead" id="h-p1" tabindex="-1">Maklumat Organisasi</div>
+        <details class="isi" id="isi">
+          <summary>Isi borang daripada dokumen (pilihan)</summary>
+          <p class="hint">Pilih sijil pendaftaran dan akaun. Sistem membaca dokumen dan mengisi ruangan yang masih kosong. Semak setiap nilai sebelum menghantar. Fail ini juga digunakan di halaman Dokumen.</p>
+          <div id="isi-slots"></div>
+          <button type="button" class="btn line sm" id="isi-go">Isi Borang Daripada Dokumen</button>
+          <p class="hint" id="isi-msg" role="status" aria-live="polite"></p>
+        </details>
         <div class="rows" id="f-profil"></div>
       </div>
       <div data-p="2" id="p2" hidden>
@@ -81,9 +89,10 @@
     <div id="saya-err" class="note err" role="alert" hidden></div>
     <div class="sheet"><div class="tablewrap" role="region" aria-label="Senarai permohonan" tabindex="0"><table class="table">
       <caption class="sr-only">Senarai permohonan anda</caption>
-      <thead><tr><th scope="col">No.</th><th scope="col">Nama</th><th scope="col">Status</th><th scope="col">Dicipta</th><th scope="col">Dihantar</th></tr></thead>
+      <thead><tr><th scope="col">No.</th><th scope="col">Nama</th><th scope="col">Status</th><th scope="col">Dicipta</th><th scope="col">Dihantar</th><th scope="col"><span class="sr-only">Tindakan</span></th></tr></thead>
       <tbody id="saya-rows"></tbody></table></div>
       <p class="empty" id="saya-empty" hidden>Belum ada permohonan.</p>
+      <section id="saya-detail" class="saya-detail" aria-labelledby="sd-h" hidden></section>
       <div class="pager"><span></span><button class="btn" type="button" id="saya-baru" data-v="borang">Permohonan Baru</button></div>
     </div>
   </div>

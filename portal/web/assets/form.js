@@ -124,7 +124,7 @@
   // files[slot.id] hanya diisi jika fail lulus semakan jenis dan saiz. Fail kekal dalam memori.
   P.renderSlots = function (box, slots, files, upload, pre, onChange) {
     clear(box);
-    var problems = {};
+    var problems = {}, warns = {};
     slots.forEach(function (s) {
       var id = pre + '-' + s.id, errId = id + '-err', stId = id + '-st';
       var st = h('div', { class: 'st', id: stId }, 'Belum dipilih');
@@ -132,10 +132,20 @@
       var inp = h('input', { type: 'file', id: id, accept: upload.types.join(','), 'aria-label': 'Pilih fail: ' + s.label, 'aria-describedby': stId + ' ' + errId });
       var txt = document.createTextNode('Pilih fail');
       var pick = h('label', { class: 'btn line sm pick', for: id }, txt, inp);
+      var warn = h('p', { class: 'warn', id: id + '-warn', role: 'status', hidden: true });
+      warns[s.id] = warn;
       var el = h('div', { class: 'slot', 'data-slot': s.id },
         h('div', { class: 'ico', 'aria-hidden': 'true' }, '📄'),
-        h('div', {}, h('div', { class: 'nm' }, s.label + ' ', h('span', { class: 'tag' + (s.wajib ? ' req' : '') }, s.wajib ? '(wajib)' : '(jika ada)')), st),
+        h('div', {}, h('div', { class: 'nm' }, s.label + ' ', h('span', { class: 'tag' + (s.wajib ? ' req' : '') }, s.wajib ? '(wajib)' : '(jika ada)')), st, warn),
         pick, err);
+      function show() {
+        var f = files[s.id], ok = !!f;
+        st.textContent = ok ? f.name + ' · ' + P.bytes(f.size) : 'Belum dipilih';
+        txt.nodeValue = ok ? 'Tukar' : 'Pilih fail';
+        inp.setAttribute('aria-label', (ok ? 'Tukar fail: ' : 'Pilih fail: ') + s.label);
+        el.classList.toggle('ok', ok);
+        el.querySelector('.ico').textContent = ok ? '✓' : '📄';
+      }
       inp.addEventListener('change', function () {
         var f = inp.files && inp.files[0], msg = '';
         if (f && upload.types.indexOf(f.type) < 0) msg = f.name + ': jenis fail tidak diterima (PDF, JPG, PNG sahaja).';
@@ -144,17 +154,15 @@
         err.hidden = !msg; err.textContent = msg;
         if (msg) problems[s.id] = msg; else delete problems[s.id];
         if (f && !msg) files[s.id] = f; else { delete files[s.id]; inp.value = ''; }
-        var ok = !!files[s.id];
-        st.textContent = ok ? f.name + ' · ' + P.bytes(f.size) : 'Belum dipilih';
-        txt.nodeValue = ok ? 'Tukar' : 'Pilih fail';
-        inp.setAttribute('aria-label', (ok ? 'Tukar fail: ' : 'Pilih fail: ') + s.label);
-        el.classList.toggle('ok', ok);
-        el.querySelector('.ico').textContent = ok ? '✓' : '📄';
-        if (onChange) onChange();
+        warn.hidden = true;
+        show();
+        if (onChange) onChange(s.id);
       });
+      show(); // a file chosen elsewhere (auto-fill) is shown as already picked
       box.appendChild(el);
     });
-    return { problems: problems };
+    // warn(slot, teks): a note under the slot, e.g. the document check (empty text hides it).
+    return { problems: problems, warn: function (id, t) { var w = warns[id]; if (w) { w.textContent = t || ''; w.hidden = !t; } } };
   };
 
   function ckItem(cls, mark, main, small) {

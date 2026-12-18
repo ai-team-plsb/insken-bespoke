@@ -8,11 +8,29 @@ export function createFakeAi({ failReason = false, extractOverride } = {}) {
     async extract({ docs, declared }) {
       this.calls.extract++;
       if (extractOverride) return extractOverride({ docs, declared });
-      const profil = { ...(declared?.profil || {}) };
+      // Auto-fill sends nothing declared: return a fixed example so local mode shows filled fields.
+      const auto = !declared?.profil || !Object.keys(declared.profil).length;
+      const profil = auto ? { nama: 'Contoh Isian Automatik Sdn. Bhd.', badanPendaftaran: 'SSM', noPendaftaran: '201901000123', tarikhMula: '2019-01-10' } : { ...(declared?.profil || {}) };
       const kewangan = { ...(declared?.kewangan || {}) };
       delete profil.negeri; delete profil.bidang; delete profil.liputan; delete kewangan.tahunKewangan;
       if (typeof kewangan.jumlahHasil === 'number') kewangan.jumlahHasil = Math.round(kewangan.jumlahHasil * 0.9);
-      return '```json\n' + JSON.stringify({ profil, kewangan }) + '\n```';
+      // Evidence for two values, and document dates that raise no flag.
+      const bukti = {
+        ...(profil.nama ? { nama: { slot: 'sijil', halaman: 1, petikan: 'Nama: ' + profil.nama } } : {}),
+        ...(typeof kewangan.jumlahHasil === 'number' ? { jumlahHasil: { slot: 'akaun_beraudit', halaman: 4, petikan: 'Jumlah hasil RM ' + kewangan.jumlahHasil } } : {})
+      };
+      const dokumen = { tarikhTamatSijil: null, tahunAkhirAkaun: new Date().getUTCFullYear() - 1 };
+      return '```json\n' + JSON.stringify({ profil, kewangan, dokumen, bukti }) + '\n```';
+    },
+    // Fake answers by task, recognised from the system prompt.
+    async ask({ docs, system, text }) {
+      this.calls.ask = (this.calls.ask || 0) + 1;
+      if (/jenis dokumen/i.test(system)) {
+        const salah = docs.some((d) => /salah|bank/i.test(d.name || ''));
+        return JSON.stringify(salah ? { sepadan: false, dikesan: 'Penyata bank', sebab: 'Dokumen ini kelihatan seperti penyata bank, bukan dokumen yang diminta.' }
+          : { sepadan: true, dikesan: docs[0]?.label || 'Dokumen', sebab: 'Dokumen sepadan dengan slot.' });
+      }
+      return 'Jawapan contoh (tempatan) untuk: ' + String(text).slice(0, 80) + ' [sijil, ms 1]';
     },
     async reason({ facts }) {
       this.calls.reason++;

@@ -119,3 +119,18 @@ Open Dashboard as staff. Choose Pembantu SEMy at bottom right. With no Quick age
 4. With made-up data, confirm “AWS Quick” appears. Verify the answers against the dashboard and try unrelated questions. Check that the agent cannot access other dashboards or change records. Check that a new session cannot see the prior chat. Never paste a signed embed URL into a ticket.
 
 The portal self-hosts the Apache-2.0 AWS embedding SDK from npm package `amazon-quicksight-embedding-sdk@2.12.1` under `web/assets/vendor` with its license. The browser suite simulates the Quick handoff. A live test is still required.
+
+## New document features (2026-12-18)
+
+Use made-up data only. Sample files are on `/contoh.html`.
+
+1. **Auto-fill.** As pemohon, open Permohonan Baru. Open "Isi borang daripada dokumen", pick the sample SSM certificate and accounts, and choose Isi Borang. Empty fields fill in; typed fields stay. The files also appear in the Dokumen slots.
+2. **Wrong document.** Put the accounts PDF in the SSM certificate slot and submit. After the upload a yellow note says the file may not be the requested kind, and the button changes to "Hantar Juga".
+3. **Evidence.** As staff, screen the application. The "Bukti dokumen" table shows a quote and a page for each value read. Open the link and check the page.
+4. **Date and duplicate checks.** Submit a second application with the same files or number. After screening, Bendera shows "sama dengan permohonan A-…".
+5. **Ask the documents.** In the drawer, open "Tanya dokumen (AI)" and ask, for example, "Berapakah jumlah hasil?". The answer cites the slot and page.
+6. **Return for correction.** In the drawer, open "Kembalikan untuk pembetulan", write a note and send. As pemohon, Permohonan Saya shows the note; choose Butiran, then Betulkan Permohonan, change one file and choose Hantar Semula. The staff list shows it as Dihantar again, and the history in both views keeps every step.
+7. **Screen all.** In the staff list, "Saring Semua yang Dihantar (N)" screens every submitted application, two at a time.
+8. **Offer letter.** Confirm an application as SE.B or another approved category. As pemohon, Butiran shows "Muat Turun Surat Tawaran". The PDF is marked CONTOH until INSKEN gives the real template.
+
+E-mail on status change is built but off: it needs a verified SES sender (`SES_FROM`).

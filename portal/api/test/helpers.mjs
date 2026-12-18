@@ -10,7 +10,7 @@ export function setup(opts = {}) {
   const cognito = opts.cognito || createFakeCognito();
   const invoked = [];
   const handler = createHandler({
-    store, ai, quick, cognito, env: { DATA_BUCKET: 'test-bucket', AWS_REGION: 'ap-southeast-2', ...opts.env },
+    store, ai, quick, cognito, mailer: opts.mailer, env: { DATA_BUCKET: 'test-bucket', AWS_REGION: 'ap-southeast-2', ...opts.env },
     invokeSelf: async (p) => { invoked.push(p); }
   });
   return { store, ai, quick, cognito, handler, invoked };

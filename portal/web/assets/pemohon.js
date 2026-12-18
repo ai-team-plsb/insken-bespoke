@@ -7,11 +7,79 @@
   auth.onLost = function () { location.replace('/login.html'); };
 
   var cfg = null, fP = null, fK = null, files = {}, slotState = null, hal = 1, seq = 0;
-  var st = { check: null, checkErr: '', sub: null };
+  var st = { check: null, checkErr: '', sub: null, betul: null };
+  var isiFiles = {};
 
   function setErr(el, msg) { el.textContent = msg || ''; el.hidden = !msg; }
   function nilai() { var v = fP.get(), k = fK.get(); Object.keys(k).forEach(function (x) { v[x] = k[x]; }); return v; }
   function wajib() { return cfg.docSlots.filter(function (s) { return s.wajib; }); }
+
+  function borang(values) {
+    fP = P.renderForm($('f-profil'), cfg.profileFields, values, 'pp', 'row');
+    fK = P.renderForm($('f-kewangan'), cfg.financialFields, values, 'pk', 'row', function () { return fP.get().badanPendaftaran; });
+  }
+  function drawSlots() { slotState = P.renderSlots($('f-slots'), cfg.docSlots, files, cfg.upload, 'doc', onSlot); }
+  // A file changed after it was uploaded: upload it again and forget its check.
+  function onSlot(id) {
+    var sub = st.sub;
+    if (sub && id && sub.done[id]) { sub.done[id] = false; delete sub.semak[id]; sub.terima = false; }
+    drawHasil();
+  }
+  async function upload(u, file) {
+    var fd = new FormData();
+    Object.keys(u.fields || {}).forEach(function (k) { fd.append(k, u.fields[k]); });
+    fd.append('file', file);
+    var r;
+    try { r = await fetch(u.url, { method: 'POST', body: fd }); } catch (e) { throw new Error('Muat naik gagal. Semak sambungan internet.', { cause: e }); }
+    if (!r.ok) throw new Error('Muat naik gagal (kod ' + r.status + ').');
+  }
+
+  /* ------------------------------------------------------ isi daripada dokumen (F5) */
+  async function isiAuto() {
+    var msg = $('isi-msg'), btn = $('isi-go'), picked = Object.keys(isiFiles);
+    if (!picked.length) { msg.textContent = 'Pilih sekurang-kurangnya satu dokumen.'; return; }
+    btn.disabled = true; msg.textContent = 'Memuat naik dan membaca dokumen. Ini boleh mengambil masa sehingga 30 saat.';
+    try {
+      var res = await P.request('POST', '/api/applications/isi-auto', { dokumen: picked.map(function (k) { var f = isiFiles[k]; return { slot: k, name: f.name, type: f.type, size: f.size }; }) }, auth);
+      for (var i = 0; i < res.uploads.length; i++) await upload(res.uploads[i], isiFiles[res.uploads[i].slot]);
+      var v = await P.request('POST', '/api/applications/isi-auto/' + encodeURIComponent(res.id), {}, auth);
+      var cur = nilai(), diisi = [];
+      [['profil', cfg.profileFields], ['kewangan', cfg.financialFields]].forEach(function (x) {
+        var got = v[x[0]] || {};
+        x[1].forEach(function (f) {
+          var now = cur[f.key], empty = now === null || now === undefined || (Array.isArray(now) && !now.length);
+          if (empty && got[f.key] !== undefined) { cur[f.key] = got[f.key]; diisi.push(f.label); }
+        });
+      });
+      borang(cur);
+      picked.forEach(function (k) { if (!files[k]) files[k] = isiFiles[k]; });
+      drawSlots();
+      msg.textContent = diisi.length ? 'Diisi daripada dokumen: ' + diisi.join(', ') + '. Sila semak setiap nilai.' : 'Tiada ruangan kosong yang dapat diisi daripada dokumen ini.';
+    } catch (e) {
+      if (e.status === 401) { location.replace('/login.html'); return; }
+      msg.textContent = e.message;
+    }
+    btn.disabled = false;
+  }
+
+  /* ---------------------------------------------------------- pembetulan (F10) */
+  function betulkan(id) {
+    setErr($('saya-err'), '');
+    P.request('GET', '/api/applications/' + encodeURIComponent(id), null, auth).then(function (r) {
+      var nota = '';
+      (r.sejarah || []).forEach(function (x) { if (x.status === 'PERLU_PEMBETULAN' && x.catatan) nota = x.catatan; });
+      st.betul = { id: r.id, dokumen: r.dokumen || {} }; st.sub = null;
+      var v = {}; [r.profil, r.kewangan].forEach(function (o) { Object.keys(o || {}).forEach(function (k) { v[k] = o[k]; }); });
+      borang(v);
+      Object.keys(files).forEach(function (k) { delete files[k]; });
+      drawSlots();
+      Object.keys(st.betul.dokumen).forEach(function (k) { slotState.warn(k, 'Fail sedia ada: ' + st.betul.dokumen[k].name + '. Pilih fail baharu hanya jika perlu ditukar.'); });
+      $('isi').hidden = true;
+      var b = $('betul-nota'); b.textContent = 'Pembetulan permohonan ' + r.id + '. Catatan pegawai: ' + (nota || '-'); b.hidden = false;
+      $('akuan').checked = false; $('b-hantar').textContent = 'Hantar Semula';
+      tunjuk('borang'); pergi(1);
+    }).catch(function (e) { if (e.status !== 401) setErr($('saya-err'), e.message); });
+  }
 
   /* ------------------------------------------------------------ halaman borang */
   function drawHasil() {
@@ -56,14 +124,14 @@
       setErr(errBox, '');
       if (!fP.validate()) { pergi(1); return; }
       if (!fK.validate()) { pergi(2); return; }
-      var kurang = wajib().filter(function (s) { return !files[s.id]; });
+      var kurang = st.betul ? [] : wajib().filter(function (s) { return !files[s.id]; });
       if (kurang.length) { setErr(errBox, 'Lengkapkan semua dokumen wajib dahulu: ' + kurang.map(function (s) { return s.label; }).join('; ') + '.'); return; }
       if (!$('akuan').checked) { setErr(errBox, 'Sila tandakan pengesahan.'); $('akuan').focus(); return; }
     }
     setErr(errBox, ''); btn.disabled = true; $('hantar-prog').hidden = false;
     var slots = cfg.docSlots.filter(function (s) { return files[s.id]; });
-    var items = [{ label: 'Simpan permohonan', s: 'wait' }].concat(slots.map(function (s) { return { label: 'Muat naik: ' + s.label, s: 'wait', slot: s.id }; }), [{ label: 'Hantar permohonan', s: 'wait' }]);
-    var sub = st.sub || (st.sub = { id: null, uploads: null, done: {}, sent: false });
+    var items = [{ label: st.betul ? 'Simpan pembetulan' : 'Simpan permohonan', s: 'wait' }].concat(slots.map(function (s) { return { label: 'Muat naik: ' + s.label, s: 'wait', slot: s.id }; }), [{ label: 'Hantar permohonan', s: 'wait' }]);
+    var sub = st.sub || (st.sub = { id: null, uploads: null, done: {}, sent: false, semak: {}, terima: false });
     if (sub.id) items[0].s = 'ok';
     items.forEach(function (it) { if (it.slot && sub.done[it.slot]) it.s = 'ok'; });
     if (sub.sent) items[items.length - 1].s = 'ok';
@@ -74,7 +142,7 @@
       if (!sub.id) {
         mark(items[0], 'run');
         var all = nilai();
-        var res = await P.request('POST', '/api/applications', {
+        var res = await P.request('POST', st.betul ? '/api/applications/' + encodeURIComponent(st.betul.id) + '/kemaskini' : '/api/applications', {
           profil: P.pick(all, cfg.profileFields.map(function (f) { return f.key; })),
           kewangan: P.pick(all, cfg.financialFields.map(function (f) { return f.key; })),
           semakanKendiri: { sesuai: !!(st.check && st.check.sesuai), sebab: (st.check && st.check.sebab) || '' },
@@ -89,13 +157,22 @@
         if (sub.done[u.slot]) continue;
         var it = items.filter(function (x) { return x.slot === u.slot; })[0] || { label: u.slot, s: 'wait' };
         mark(it, 'run');
-        var fd = new FormData();
-        Object.keys(u.fields || {}).forEach(function (k) { fd.append(k, u.fields[k]); });
-        fd.append('file', files[u.slot]);
-        var r;
-        try { r = await fetch(u.url, { method: 'POST', body: fd }); } catch (e) { throw new Error('Muat naik gagal. Semak sambungan internet.', { cause: e }); }
-        if (!r.ok) throw new Error('Muat naik gagal (kod ' + r.status + ').');
+        await upload(u, files[u.slot]);
         sub.done[u.slot] = true; mark(it, 'ok');
+        // F4: ask the AI whether the file is the requested kind. Best effort: never blocks.
+        try {
+          var sk = await P.request('POST', '/api/applications/' + encodeURIComponent(sub.id) + '/dokumen/' + encodeURIComponent(u.slot) + '/semak', {}, auth);
+          sub.semak[u.slot] = sk;
+          slotState.warn(u.slot, sk.sepadan ? '' : 'Semakan AI: ' + sk.sebab);
+        } catch (_e) { /* the check is optional */ }
+      }
+      var salah = cfg.docSlots.filter(function (s) { return sub.semak[s.id] && sub.semak[s.id].sepadan === false; });
+      if (salah.length && !sub.terima && !sub.sent) {
+        sub.terima = true;
+        setErr(errBox, 'Semakan AI mendapati dokumen ini mungkin bukan yang diminta: ' + salah.map(function (s) { return s.label + ' (' + sub.semak[s.id].dikesan + ')'; }).join('; ') +
+          '. Tukar fail di atas jika perlu, atau tekan "Hantar Juga" untuk meneruskan.');
+        btn.textContent = 'Hantar Juga'; btn.disabled = false;
+        return;
       }
       if (!sub.sent) {
         mark(items[items.length - 1], 'run');
@@ -103,6 +180,7 @@
         sub.sent = true; mark(items[items.length - 1], 'ok');
       }
       sessionStorage.removeItem('semy_semak');
+      st.betul = null; $('betul-nota').hidden = true;
       $('done-id').textContent = sub.id;
       tunjuk('selesai');
     } catch (e) {
@@ -133,9 +211,39 @@
       $('saya-empty').hidden = items.length > 0;
       items.forEach(function (a) {
         tb.appendChild(h('tr', { 'data-id': a.id }, h('td', {}, a.id), h('td', {}, a.nama || '\u2014'),
-          h('td', {}, h('span', { class: 'pill' }, a.statusLabel || P.STATUS_BM[a.status] || a.status)),
-          h('td', {}, P.tarikh(a.createdAt)), h('td', {}, P.tarikh(a.submittedAt))));
+          h('td', {}, h('span', { class: 'pill' + (a.status === 'PERLU_PEMBETULAN' ? ' warn' : '') }, a.statusLabel || P.STATUS_BM[a.status] || a.status),
+            a.catatanPembetulan ? h('div', { class: 'hint' }, 'Catatan pegawai: ' + a.catatanPembetulan) : null),
+          h('td', {}, P.tarikh(a.createdAt)), h('td', {}, P.tarikh(a.submittedAt)),
+          h('td', {}, h('button', { type: 'button', class: 'btn line sm', 'aria-label': 'Butiran ' + a.id, onclick: function () { butiran(a.id); } }, 'Butiran'))));
       });
+    }).catch(function (e) { if (e.status !== 401) setErr($('saya-err'), e.message); });
+  }
+
+  // F9 timeline, F10 correction button, F11 offer letter.
+  function butiran(id) {
+    var box = $('saya-detail');
+    P.request('GET', '/api/applications/' + encodeURIComponent(id), null, auth).then(function (r) {
+      clear(box).hidden = false;
+      box.appendChild(h('h2', { id: 'sd-h', tabindex: '-1' }, 'Permohonan ' + r.id));
+      box.appendChild(h('p', {}, 'Status: ', h('strong', {}, r.statusLabel || r.status)));
+      if (r.status === 'PERLU_PEMBETULAN') {
+        var nota = ''; (r.sejarah || []).forEach(function (x) { if (x.status === 'PERLU_PEMBETULAN' && x.catatan) nota = x.catatan; });
+        box.appendChild(h('div', { class: 'fixnote' }, 'Catatan pegawai: ' + (nota || '-')));
+        box.appendChild(h('button', { type: 'button', class: 'btn', id: 'sd-betul', onclick: function () { betulkan(r.id); } }, 'Betulkan Permohonan'));
+      }
+      if (r.surat) {
+        var serr = h('p', { class: 'err', role: 'alert', hidden: true });
+        box.appendChild(h('button', { type: 'button', class: 'btn teal', id: 'sd-surat', onclick: function () {
+          P.request('GET', '/api/applications/' + encodeURIComponent(r.id) + '/surat', null, auth)
+            .then(function (x) { location.assign(x.url); }, function (e) { serr.textContent = e.message; serr.hidden = false; });
+        } }, 'Muat Turun Surat Tawaran'), serr);
+      }
+      box.appendChild(h('h3', {}, 'Sejarah'));
+      box.appendChild(h('ol', { class: 'timeline', id: 'sd-sejarah' }, (r.sejarah || []).map(function (x) {
+        var who = x.oleh === 'staf' ? 'Pegawai INSKEN' : x.oleh === 'sistem' ? 'Sistem' : 'Anda';
+        return h('li', {}, h('strong', {}, x.statusLabel || x.status), ' \u00B7 ' + P.tarikh(x.at) + ' \u00B7 ' + who, x.catatan ? h('div', { class: 'hint' }, x.catatan) : null);
+      })));
+      $('sd-h').focus();
     }).catch(function (e) { if (e.status !== 401) setErr($('saya-err'), e.message); });
   }
 
@@ -144,11 +252,13 @@
     cfg = c;
     $('siapa').textContent = auth.email();
     var seed = (function () { try { return JSON.parse(sessionStorage.getItem('semy_semak')) || {}; } catch (_e) { return {}; } })();
-    fP = P.renderForm($('f-profil'), cfg.profileFields, seed, 'pp', 'row');
-    fK = P.renderForm($('f-kewangan'), cfg.financialFields, seed, 'pk', 'row', function () { return fP.get().badanPendaftaran; });
-    $('f-profil').addEventListener('change', fK.sync);
+    borang(seed);
+    $('f-profil').addEventListener('change', function () { fK.sync(); });
+    var isiSlots = cfg.docSlots.filter(function (d) { return ['sijil', 'akaun_beraudit', 'akaun_pengurusan'].indexOf(d.id) >= 0; });
+    P.renderSlots($('isi-slots'), isiSlots, isiFiles, cfg.upload, 'isi', null);
+    $('isi-go').addEventListener('click', isiAuto);
     $('doc-lead').textContent = 'Muat naik dokumen anda. Jenis fail: PDF, JPG atau PNG, paling besar ' + P.bytes(cfg.upload.maxBytes) + ' setiap fail. Fail dari laman utama tidak disimpan, sila pilih semula.';
-    slotState = P.renderSlots($('f-slots'), cfg.docSlots, files, cfg.upload, 'doc', drawHasil);
+    drawSlots();
     $('b-next').addEventListener('click', function () { if ((hal === 1 && fP.validate()) || (hal === 2 && fK.validate())) pergi(hal + 1); });
     $('b-back').addEventListener('click', function () { pergi(hal - 1); });
     $('b-hantar').addEventListener('click', hantar);

@@ -54,6 +54,9 @@ Two extra profile fields, both `select`, both required: `negeri` (label `Negeri`
 | `applications/{id}/record.json` | The application record (below) |
 | `applications/{id}/docs/{slot}` | One uploaded document per slot. Slot ids come from `DOC_SLOTS`. |
 | `reports/{id}/laporan.pptx`, `reports/{id}/laporan.pdf` | Generated report |
+| `reports/{id}/surat.pdf` | Offer letter for the pemohon (placeholder wording marked CONTOH), rebuilt on each download |
+| `isi/{sub}/{id}/{slot}`, `isi/{sub}/{id}/meta.json` | Auto-fill uploads, read once. Removed by a 1-day lifecycle rule. |
+| `akaun/isi/{sub}.json` | `{ "tarikh": "YYYY-MM-DD", "n": 3 }`: auto-fill uses today (limit 5 a day) |
 | `akaun/org/{JENIS}/{NO}.json` | `{ "email", "sub", "at" }`: the account behind an organisation number (section 6, Auth). `JENIS` and `NO` have every run of characters other than `A-Z a-z 0-9` replaced by `_`. Never deleted by `reset-test`. |
 | `akaun/sub/{sub}.json` | `{ "jenis", "no" }`: the organisation of a Cognito user who registered by number |
 | `config/budget.json` | `{ "jumlahBajet": number, "updatedAt": iso, "updatedBy": email }` |
@@ -66,13 +69,15 @@ Record:
 ```json
 {
   "id": "A-20261217-8F3K2Q",
-  "status": "DRAF | DIHANTAR | SARINGAN_BERJALAN | DISARING | DISAHKAN",
+  "status": "DRAF | DIHANTAR | SARINGAN_BERJALAN | DISARING | PERLU_PEMBETULAN | DISAHKAN",
   "createdAt": "iso", "updatedAt": "iso", "submittedAt": "iso or null",
   "pemohon": { "sub": "cognito sub", "email": "a@b.c", "jenis": "SSM (only when registered by number)", "no": "202001012345" },
   "profil": { "...PROFILE_FIELDS keys": "...", "negeri": "Selangor", "bidang": "Peruncitan" },
   "kewangan": { "...FINANCIAL_FIELDS keys": "..." },
   "semakanKendiri": { "sesuai": true, "sebab": "..." },
-  "dokumen": { "sijil": { "key": "applications/A-.../docs/sijil", "name": "sijil.pdf", "type": "application/pdf", "size": 12345 } },
+  "dokumen": { "sijil": { "key": "applications/A-.../docs/sijil", "name": "sijil.pdf", "type": "application/pdf", "size": 12345,
+    "semakan": { "sepadan": false, "dikesan": "Penyata bank", "sebab": "...", "at": "iso" }, "semakanKali": 1 } },
+  "sejarah": [ { "at": "iso", "status": "DIHANTAR", "oleh": "pemohon | staf | sistem", "by": "staff email (staf only)", "catatan": "optional" } ],
   "saringan": null,
   "saringanRalat": null,
   "keputusan": null,
@@ -93,9 +98,16 @@ Record:
     "perTier": [ { "tierId": "aspiring", "ringkas": "Aspiring SE", "lulus": 4, "jumlah": 5, "pematuhan": 80, "layak": false,
       "rows": [ { "id": "U1", "kumpulan": "...", "label": "...", "ambang": "...", "nilai": "...", "status": "LULUS | GAGAL | T/B | TIADA DATA", "kira": true } ] } ]
   },
-  "ringkasan": "short BM summary for staff"
+  "ringkasan": "short BM summary for staff",
+  "hash": { "sijil": "sha256 hex of the file" }
 }
 ```
+
+`ekstrak.*.meta[key].bukti` (when the model gives it): `{ "slot": "akaun_beraudit", "halaman": 4, "petikan": "quote, at most 200 characters" }`. Kept only for a real slot id.
+
+Extra `bendera` added after the rules file (fixed code in `screening.mjs`, not in `semy360-agent.js`): certificate expired (`tarikhTamatSijil` before today), accounts older than `HAD_UMUR_AKAUN` (2) years (`tahunAkhirAkaun`), the same registration number or the same document file (`hash`) as another non-draft application. Both dates are read by the model with the other values; they are not stored as fields.
+
+`sejarah` gets one entry on every status change. Repeated decisions each add a `DISAHKAN` entry with category and amount in `catatan`, so earlier decisions stay visible.
 
 `meta[key].status` is one of: `diekstrak` (read from a document), `diisytihar` (not found in documents, pemohon's own figure used), `tiada` (no value anywhere). Scoring uses the document value when found, otherwise the declared value. A value is never invented.
 
@@ -160,7 +172,19 @@ Returns 201: `{ "id": "A-...", "uploads": [ { "slot": "sijil", "url": "https://.
 
 `POST /api/applications/{id}/submit` (owner only). Checks that each declared document exists in S3. Sets status `DIHANTAR`. Returns `{ "id": "...", "status": "DIHANTAR" }`. 409 if a document is missing.
 
-`GET /api/applications/mine` returns `{ "items": [ { "id": "...", "status": "...", "statusLabel": "Draf | Dihantar | Dalam semakan | Selesai disemak", "nama": "...", "createdAt": "iso", "submittedAt": "iso" } ] }`. The list never shows the screening tier, score or amount.
+`POST /api/applications/{id}/submit` also accepts status `PERLU_PEMBETULAN` (resubmission): it clears `saringan`, `saringanRalat` and `laporan` and adds the history note "Dihantar semula selepas pembetulan.".
+
+`GET /api/applications/mine` returns `{ "items": [ { "id": "...", "status": "...", "statusLabel": "Draf | Dihantar | Dalam semakan | Perlu pembetulan | Selesai disemak", "nama": "...", "createdAt": "iso", "submittedAt": "iso", "catatanPembetulan": "staff note, only when PERLU_PEMBETULAN" } ] }`. The list never shows the screening tier, score or amount.
+
+`GET /api/applications/{id}` (owner only) returns `{ id, status, statusLabel, profil, kewangan, dokumen: { slot: { name, size, type } }, sejarah: [ { at, status, statusLabel, oleh, catatan? } ], surat: bool }`. `sejarah` has no staff e-mails; `catatan` is shown only for the staff note that asks for a correction.
+
+`POST /api/applications/{id}/kemaskini` (owner, status `PERLU_PEMBETULAN` only, else 409). Same body as create, but `dokumen` lists only the slots to replace (none required). Returns `{ id, uploads }`; then submit as usual.
+
+`POST /api/applications/{id}/dokumen/{slot}/semak` (owner, status `DRAF` or `PERLU_PEMBETULAN`, file uploaded). Haiku compares the file with the slot label. Returns `{ sepadan, dikesan, sebab, at }` and stores it on the slot. At most 3 per slot (429). 502 when the model reply is not usable. Never blocks submit; the page asks the pemohon to confirm.
+
+`POST /api/applications/isi-auto`, body `{ "dokumen": [ { slot, name, type, size } ] }` (slots `sijil`, `tujuan`, `akaun_pengurusan`, `akaun_beraudit`; limit 5 a day per user, 429). Returns 201 `{ id, uploads }` to `isi/…`. Then `POST /api/applications/isi-auto/{id}` reads them with Sonnet and returns `{ profil: {...}, kewangan: {...} }` with only the values found. Nothing is stored in the application. 504 after 25 s.
+
+`GET /api/applications/{id}/surat` (owner; status `DISAHKAN` and kategori other than `tidak_layak`, else 409) returns `{ "url": "presigned GET" }` for the offer letter PDF.
 
 ### Staff (group `staf`)
 
@@ -171,6 +195,10 @@ Returns 201: `{ "id": "A-...", "uploads": [ { "slot": "sijil", "url": "https://.
 `POST /api/admin/applications/{id}/screen` returns 202 `{ "status": "SARINGAN_BERJALAN" }`. The Lambda invokes itself asynchronously with `{ "action": "screen", "id": "...", "by": "email" }`. When it finishes the record has `saringan` and status `DISARING`. On failure the record has `saringanRalat` (BM text) and status `DIHANTAR`. The page polls `GET /api/admin/applications/{id}` every 3 seconds. Screening can be run again at any time before a decision.
 
 `POST /api/admin/applications/{id}/decision`, body `{ "kategori": "aspiring | seb | seac | tidak_layak", "catatan": "", "jumlahDisalurkan": 0 }`. Needs `saringan`, otherwise 409. Optional `bakiDiunjur`: the budget balance after this save as the staff page showed it; if current figures give a different balance (to the sen), 409 "Bajet atau jumlah disalurkan telah berubah...". A negative balance is allowed; the page asks staff to acknowledge it first. Sets status `DISAHKAN`. Returns `{ "record": { } }`.
+
+`POST /api/admin/applications/{id}/kembalikan`, body `{ "catatan": "what to correct" }` (required). From `DIHANTAR` or `DISARING` only, else 409. Sets `PERLU_PEMBETULAN`; the pemohon sees the note.
+
+`POST /api/admin/applications/{id}/tanya`, body `{ "soalan": "1 to 300 characters" }`. Sonnet reads the documents (plus the extracted values) and answers with slot and page references. Not stored; the question text is not logged. 504 after 25 s.
 
 `POST /api/admin/applications/{id}/report`. Needs `saringan`, otherwise 409. Builds the PPTX and PDF, stores them, returns `{ "pptx": "presigned GET", "pdf": "presigned GET" }`.
 
@@ -202,6 +230,7 @@ After every change to a record or the budget, the Lambda rewrites the section 9 
 | `QUICK_GROUP` | `semy-portal-staf` |
 | `QUICK_USER_ROLE_ARN` | IAM role used as the identity anchor for new Quick users |
 | `QUICK_READER_ROLE` | `READER` |
+| `SES_FROM` | Optional. A verified SES sender. When set, the pemohon gets an e-mail on `DIHANTAR`, `PERLU_PEMBETULAN` and `DISAHKAN`. Unset today: no e-mail is sent. Setting it also needs `ses:SendEmail` on the Lambda role (not in the template yet). |
 
 Runtime `nodejs22.x`, ES modules, handler `src/index.handler`, region from `AWS_REGION`. Both models were tested in this account with the Bedrock Converse API on 2026-12-17.
 

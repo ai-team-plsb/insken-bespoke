@@ -298,7 +298,19 @@ try {
   await unlabelled('pemohon Permohonan Saya');
   await noScroll('pemohon Permohonan Saya');
   await c.shot(SHOTS, '10-saya');
+  await c.click(`#saya-rows button[aria-label="Butiran ${id}"]`); await c.waitFor(`document.querySelectorAll('#sd-sejarah li').length===2`);
+  ok((await c.text('#sd-sejarah')).includes('Draf') && (await c.text('#sd-sejarah')).includes('Dihantar'), 'Permohonan Saya: details show the status history (Draf, Dihantar)');
+  await noScroll('pemohon Permohonan Saya details');
   await shell(['/pemohon.html'], 'signed-in');
+  // F5: auto-fill from a document on a fresh form (the fake AI returns a fixed example)
+  await c.goto(B + '/pemohon.html'); await c.waitFor(`document.getElementById('isi-go') && document.getElementById('pp-nama')`);
+  await c.ev(`document.getElementById('isi').open=true`);
+  await c.files('#isi-sijil', [pdf]); await c.click('#isi-go');
+  await c.waitFor(`/Diisi daripada dokumen/.test(document.getElementById('isi-msg').textContent)`, 20000);
+  ok((await c.ev(`document.getElementById('pp-nama').value`)) === 'Contoh Isian Automatik Sdn. Bhd.' && (await c.ev(`document.getElementById('pp-noPendaftaran').value`)) === '201901000123', 'auto-fill: empty fields filled from the document');
+  ok((await c.text('#doc-sijil-st')).includes('ok.pdf'), 'auto-fill: the chosen file is reused in the Dokumen slot');
+  await unlabelled('pemohon auto-fill');
+  await noScroll('pemohon auto-fill');
 
   // ------------------------------------------------------------ login again: logout, wrong and right password, email
   await c.goto(B + '/pemohon.html'); await c.waitFor(`document.getElementById('keluar')`);
@@ -362,6 +374,47 @@ try {
   await c.sleep(500);
   ok(await c.ev(`document.getElementById('btn-saring').textContent==='Jalankan Saringan Semula'`), 'after screening the button says "... Semula"');
   ok((await c.ev(`document.getElementById('k-kat').value`)) === 'seb', 'real rules: screening gives SE.B and the decision form preselects it');
+  ok((await count('#bukti tbody tr')) >= 1 && (await c.text('#bukti')).includes('ms 1'), 'drawer: evidence table shows quote and page');
+  ok((await count('#d-sejarah li')) === 4 && (await c.text('#d-sejarah')).includes('staf@example.my'), 'drawer: history shows four steps and the staff e-mail');
+  await c.ev(`document.querySelector('details.ask').open=true`);
+  await c.set('#tanya-q', 'Berapa jumlah hasil?'); await c.click('#tanya-go');
+  await c.waitFor(`/Jawapan contoh/.test(document.getElementById('tanya-log').textContent)`, 20000);
+  ok(true, 'drawer: ask the documents shows an answer');
+  await unlabelled('admin.html drawer with ask');
+
+  // F10: give back, pemohon corrects with a file the AI flags, resubmits
+  await c.ev(`document.querySelector('details.giveback').open=true`);
+  await c.click('#kb-go'); ok(!(await c.ev(`document.getElementById('kb-err').hidden`)), 'give back: note required');
+  await c.set('#kb-catatan', 'Sijil tidak jelas. Muat naik semula.'); await c.click('#kb-go');
+  await c.waitFor(`document.getElementById('d-status') && document.getElementById('d-status').textContent==='Perlu pembetulan'`);
+  ok(true, 'give back: status Perlu pembetulan');
+  const pemohonEmail = (await getJson('/api/admin/applications/' + id, staf)).record.pemohon.email;
+  await c.ev(`sessionStorage.setItem('semy.pemohon.id','local:'+${JSON.stringify(pemohonEmail)}); sessionStorage.setItem('semy.pemohon.email',${JSON.stringify(pemohonEmail)})`);
+  await c.goto(B + '/pemohon.html#saya'); await c.waitFor(`document.querySelector('#saya-rows tr[data-id]')`);
+  ok((await c.text('#saya-rows')).includes('Catatan pegawai: Sijil tidak jelas'), 'pemohon: list shows the staff note');
+  await c.click(`#saya-rows button[aria-label="Butiran ${id}"]`); await c.waitFor(`document.getElementById('sd-betul')`);
+  await c.click('#sd-betul'); await c.waitFor(`!document.getElementById('betul-nota').hidden && document.getElementById('pp-nama').value`);
+  ok((await c.text('#betul-nota')).includes('Sijil tidak jelas') && (await c.ev(`document.getElementById('pp-nama').value`)) === NAMA, 'correction: note shown and the form keeps the saved values');
+  await c.click('#b-next'); await c.waitFor(`!document.getElementById('p2').hidden`); await c.click('#b-next'); await c.waitFor(`!document.getElementById('p3').hidden`);
+  ok((await c.text('#doc-sijil-warn')).includes('Fail sedia ada'), 'correction: existing files are named on the slots');
+  fs.copyFileSync(pdf, path.join(scratch, 'penyata-bank.pdf'));
+  await c.files('#doc-sijil', [path.join(scratch, 'penyata-bank.pdf')]);
+  await c.click('#akuan'); await c.click('#b-hantar');
+  await c.waitFor(`document.getElementById('b-hantar').textContent==='Hantar Juga'`, 20000);
+  ok(/mungkin bukan yang diminta/.test(await c.text('#hantar-err')) && /Semakan AI/.test(await c.text('#doc-sijil-warn')), 'document check: a wrong document is flagged before submit');
+  await noScroll('pemohon correction');
+  await c.click('#b-hantar'); await c.waitFor(`!document.getElementById('v-selesai').hidden`, 20000);
+  const recB = (await getJson('/api/admin/applications/' + id, staf)).record;
+  ok(recB.status === 'DIHANTAR' && recB.saringan === null && recB.dokumen.sijil.name === 'penyata-bank.pdf' && recB.dokumen.sijil.semakan.sepadan === false, 'resubmitted: DIHANTAR, old screening cleared, new file and its check stored');
+
+  // F7: screen all from the list
+  await c.goto(B + '/admin.html'); await c.waitFor(`!document.getElementById('saring-semua').hidden`);
+  ok((await c.text('#saring-semua')) === 'Saring Semua yang Dihantar (1)', 'list: screen-all button counts submitted applications');
+  await c.ev(`window.confirm=()=>true`); await c.click('#saring-semua');
+  await c.waitFor(`/1 daripada 1/.test(document.getElementById('saring-semua-st').textContent)`, 20000);
+  await c.click(`#rows button[aria-label="Buka ${id}"]`);
+  await c.waitFor(`document.querySelector('#d-status') && document.querySelector('#d-status').textContent==='Disaring'`, 60000);
+  ok((await c.text('#d-sejarah')).includes('Dihantar semula selepas pembetulan.'), 'screen all: application screened again; history keeps the resubmission');
 
   // scorecard layout
   const rec = (await getJson('/api/admin/applications/' + id, staf)).record;
@@ -394,6 +447,9 @@ try {
   await c.click('#k-confirm');
   await c.click('#k-go'); await c.waitFor(`document.querySelector('#d-status').textContent==='Disahkan' && !document.getElementById('k-ok').hidden`);
   const det1 = await getJson('/api/admin/applications/' + id, staf);
+  const surat = await getJson('/api/applications/' + id + '/surat', { headers: { authorization: 'Bearer local:' + det1.record.pemohon.email } });
+  const suratPdf = Buffer.from(await (await fetch(surat.url)).arrayBuffer());
+  ok(suratPdf.subarray(0, 4).toString() === '%PDF', 'offer letter: PDF for the pemohon after approval');
   ok(det1.record.keputusan.jumlahDisalurkan === 2500 && det1.record.keputusan.kategori === 'seb' && det1.record.keputusan.catatan === 'Lulus saringan', 'decision (kategori, catatan, amount) stored by the API');
   await unlabelled('admin.html drawer');
   await c.click('#btn-lap');

@@ -35,6 +35,7 @@
           <option value="DIHANTAR">Dihantar</option>
           <option value="SARINGAN_BERJALAN">Saringan berjalan</option>
           <option value="DISARING">Disaring</option>
+          <option value="PERLU_PEMBETULAN">Perlu pembetulan</option>
           <option value="DISAHKAN">Disahkan</option>
         </select></div>
       <div class="field"><label for="f-kat">Kategori</label>
@@ -42,6 +43,7 @@
       <div class="field"><label for="f-cari">Cari</label>
         <input type="text" id="f-cari" placeholder="Nama atau no. permohonan" autocomplete="off"></div>
     </div>
+    <div class="bulk"><button type="button" class="btn line sm" id="saring-semua" hidden></button><span class="hint" id="saring-semua-st" role="status" aria-live="polite"></span></div>
     <div class="tablewrap"><table class="table">
       <thead><tr><th scope="col">No.</th><th scope="col">Nama</th><th scope="col">Negeri</th><th scope="col">Bidang</th><th scope="col">Badan</th><th scope="col">Dihantar</th><th scope="col">Status</th><th scope="col">Kategori</th><th scope="col" class="num">Skor</th><th scope="col" class="num">Disalurkan</th><th scope="col"><span class="sr">Tindakan</span></th></tr></thead>
       <tbody id="rows"></tbody>

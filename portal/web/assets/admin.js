@@ -28,7 +28,7 @@
     });
   }
   function stopPoll() { if (poll) { clearTimeout(poll); poll = null; } }
-  function pillClass(s) { return 'pill chip--status' + (s === 'DISAHKAN' ? ' ok' : s === 'DISARING' ? ' teal' : s === 'SARINGAN_BERJALAN' ? ' warn' : ''); }
+  function pillClass(s) { return 'pill chip--status' + (s === 'DISAHKAN' ? ' ok' : s === 'DISARING' ? ' teal' : s === 'SARINGAN_BERJALAN' || s === 'PERLU_PEMBETULAN' ? ' warn' : ''); }
 
   /* ---- navigasi tab */
   var chat = P.dashboardChat(admin);
@@ -59,6 +59,8 @@
   }
   function drawList() {
     var tb = clear($('rows')), rows = filtered();
+    var menunggu = items.filter(function (a) { return a.status === 'DIHANTAR'; }).length, sb = $('saring-semua');
+    sb.hidden = !menunggu || bulkRunning; sb.textContent = 'Saring Semua yang Dihantar (' + menunggu + ')';
     $('rows-empty').hidden = rows.length > 0;
     rows.forEach(function (a) {
       tb.appendChild(h('tr', {},
@@ -174,6 +176,10 @@
     });
     box.appendChild(ul);
 
+    drawHistory(box, rec);
+    if (rec.status === 'DIHANTAR' || rec.status === 'DISARING') drawGiveBack(box, rec);
+    if (rec.saringan || rec.status !== 'DRAF') drawAsk(box, rec);
+
     box.appendChild(h('h3', { class: 'barhead' }, 'Saringan'));
     if (rec.saringanRalat) box.appendChild(h('div', { class: 'amsg amsg--err', role: 'alert' }, rec.saringanRalat));
     var stale = staleScreen(rec);
@@ -187,9 +193,57 @@
       if (stale) box.appendChild(h('button', { type: 'button', class: 'btn line', onclick: function () { loadDetail(rec.id, false); } }, 'Semak status semula'));
       return;
     }
-    if (rec.saringan) drawScreening(box, rec.saringan);
+    if (rec.saringan) drawScreening(box, rec.saringan, d.dokumenUrl || {});
     if (rec.saringan) drawDecision(box, rec);
     if (rec.saringan) drawReport(box, rec, d.laporanUrl);
+  }
+  // F9: every status change with who and the note.
+  function drawHistory(box, rec) {
+    var list = rec.sejarah || [];
+    if (!list.length) return;
+    box.appendChild(h('h3', { class: 'barhead' }, 'Sejarah'));
+    box.appendChild(h('ol', { class: 'timeline', id: 'd-sejarah' }, list.map(function (x) {
+      var who = x.oleh === 'staf' ? (x.by || 'Staf') : x.oleh === 'sistem' ? 'Sistem' : 'Pemohon';
+      return h('li', {}, h('strong', {}, P.STATUS_BM[x.status] || x.status), ' \u00B7 ' + P.tarikh(x.at) + ' \u00B7 ' + who, x.catatan ? h('div', { class: 'hint' }, x.catatan) : null);
+    })));
+  }
+  // F10: send the application back to the pemohon with a note.
+  function drawGiveBack(box, rec) {
+    var note = h('textarea', { id: 'kb-catatan', rows: 2, maxlength: 1000 });
+    var err = h('p', { class: 'err', id: 'kb-err', role: 'alert', hidden: true });
+    var go = h('button', { type: 'submit', class: 'btn line', id: 'kb-go' }, 'Kembalikan kepada Pemohon');
+    var form = h('form', { class: 'form form--one', id: 'kb-form', novalidate: true },
+      h('div', { class: 'field' }, h('label', { for: 'kb-catatan' }, 'Perlu dibetulkan (dihantar kepada pemohon)'), note, err), h('div', {}, go));
+    form.addEventListener('submit', function (ev) {
+      ev.preventDefault(); err.hidden = true;
+      if (!note.value.trim()) { err.textContent = 'Nyatakan apa yang perlu dibetulkan.'; err.hidden = false; note.focus(); return; }
+      go.disabled = true;
+      admin('POST', '/api/admin/applications/' + encodeURIComponent(rec.id) + '/kembalikan', { catatan: note.value.trim() })
+        .then(function () { loadDetail(rec.id, false); loadList(); })
+        .catch(function (e) { go.disabled = false; if (e.status !== 403) { err.textContent = e.message; err.hidden = false; } });
+    });
+    box.appendChild(h('details', { class: 'giveback' }, h('summary', {}, 'Kembalikan untuk pembetulan'), form));
+  }
+  // F6: ask a question about this application's documents. Nothing is stored.
+  function drawAsk(box, rec) {
+    var q = h('input', { type: 'text', id: 'tanya-q', maxlength: 300, autocomplete: 'off', placeholder: 'Contoh: Berapakah jumlah hasil dalam akaun beraudit?' });
+    var log = h('div', { id: 'tanya-log', role: 'log', 'aria-live': 'polite' });
+    var go = h('button', { type: 'submit', class: 'btn line sm', id: 'tanya-go' }, 'Tanya');
+    var form = h('form', { class: 'form form--one', id: 'tanya-form', novalidate: true },
+      h('div', { class: 'field' }, h('label', { for: 'tanya-q' }, 'Soalan tentang dokumen permohonan ini'), q), h('div', {}, go), log);
+    form.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var soalan = q.value.trim();
+      if (!soalan) { q.focus(); return; }
+      go.disabled = true;
+      var item = h('div', { class: 'qa' }, h('p', {}, h('strong', {}, 'Soalan: '), soalan), h('p', { class: 'hint' }, 'Membaca dokumen…'));
+      log.prepend(item);
+      admin('POST', '/api/admin/applications/' + encodeURIComponent(rec.id) + '/tanya', { soalan: soalan })
+        .then(function (r) { item.lastChild.className = 'prewrap'; item.lastChild.textContent = r.jawapan; q.value = ''; })
+        .catch(function (e) { if (e.status !== 403) { item.lastChild.className = 'err'; item.lastChild.textContent = e.message; } })
+        .then(function () { go.disabled = false; });
+    });
+    box.appendChild(h('details', { class: 'ask' }, h('summary', {}, 'Tanya dokumen (AI)'), h('p', { class: 'hint' }, 'Jawapan daripada dokumen yang dimuat naik sahaja, dengan rujukan muka surat. Semak sendiri sebelum bergantung padanya.'), form));
   }
   function startScreen(id, btn) {
     var version = detailVersion;
@@ -207,7 +261,30 @@
         note.after(h('button', { type: 'button', class: 'btn line', onclick: function () { loadDetail(id, false); } }, 'Semak status semula'));
       });
   }
-  function drawScreening(box, s) {
+  // Values read from the documents with the page and quote they came from (F1).
+  function drawEvidence(box, s, urls) {
+    var rows = [];
+    ['profil', 'kewangan'].forEach(function (part) {
+      var e = (s.ekstrak && s.ekstrak[part]) || {}, fields = part === 'profil' ? cfg.profileFields : cfg.financialFields;
+      Object.keys(e.meta || {}).forEach(function (k) {
+        var m = e.meta[k], b = m && m.bukti;
+        if (!b) return;
+        var f = fields.filter(function (x) { return x.key === k; })[0] || { key: k, label: k };
+        var slot = cfg.docSlots.filter(function (x) { return x.id === b.slot; })[0];
+        var url = safeUrl(urls[b.slot]);
+        var where = (slot ? slot.label : b.slot) + (b.halaman ? ', ms ' + b.halaman : '');
+        rows.push(h('tr', {}, h('td', {}, f.label), h('td', {}, P.fmtValue(f, e.values[k])),
+          h('td', {}, b.petikan ? h('q', {}, b.petikan) : '—', h('div', { class: 'hint' }, url ? link(url + (b.halaman ? '#page=' + b.halaman : ''), where) : where))));
+      });
+    });
+    box.appendChild(h('h3', { class: 'barhead' }, 'Bukti dokumen'));
+    if (!rows.length) { box.appendChild(h('p', { class: 'hint' }, 'Tiada petikan bukti untuk saringan ini.')); return; }
+    box.appendChild(h('div', { class: 'tablewrap' }, h('table', { class: 'table', id: 'bukti' },
+      h('caption', { class: 'sr' }, 'Bukti dokumen bagi nilai yang diekstrak'),
+      h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, 'Medan'), h('th', { scope: 'col' }, 'Nilai'), h('th', { scope: 'col' }, 'Petikan dan sumber'))),
+      h('tbody', {}, rows))));
+  }
+  function drawScreening(box, s, urls) {
     var kc = s.kadSkor || {};
     box.appendChild(h('h3', { class: 'barhead' }, 'Kad skor'));
     box.appendChild(h('p', {}, 'Tahap layak: ', h('strong', {}, kc.tahapLayak ? tierName(kc.tahapLayak) : 'Tiada'), '. Skor: ', h('strong', {}, kc.skor === null || kc.skor === undefined ? '—' : String(kc.skor)),
@@ -237,6 +314,8 @@
           h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, 'ID'), h('th', { scope: 'col' }, 'Kriteria'), h('th', { scope: 'col' }, 'Nilai'), h('th', { scope: 'col' }, 'Status'))), tb))));
     });
     box.appendChild(cards);
+
+    drawEvidence(box, s, urls);
 
     box.appendChild(h('h3', { class: 'barhead' }, 'Perbezaan: diisytihar dengan dokumen'));
     var diff = s.perbezaan || [];
@@ -434,6 +513,27 @@
     });
   }
 
+  // F7: screen every DIHANTAR application, two at a time, using the normal screening route.
+  var bulkRunning = false;
+  function screenAll() {
+    var ids = items.filter(function (a) { return a.status === 'DIHANTAR'; }).map(function (a) { return a.id; });
+    if (!ids.length || !window.confirm('Jalankan saringan AI untuk ' + ids.length + ' permohonan? Setiap saringan menggunakan Bedrock (beberapa sen setiap satu).')) return;
+    bulkRunning = true; $('saring-semua').hidden = true;
+    var st = $('saring-semua-st'), done = 0, failed = 0, next = 0;
+    function show() { st.textContent = 'Saringan dimulakan: ' + done + ' daripada ' + ids.length + (failed ? ', gagal ' + failed : '') + '.'; }
+    function worker() {
+      if (next >= ids.length) return Promise.resolve();
+      var id = ids[next++];
+      return admin('POST', '/api/admin/applications/' + encodeURIComponent(id) + '/screen', {})
+        .then(function () { done++; }, function (e) { if (e.status === 403) throw e; failed++; })
+        .then(function () { show(); return worker(); });
+    }
+    show();
+    Promise.all([worker(), worker()]).then(function () {
+      st.textContent += ' Hasil muncul dalam senarai apabila setiap saringan selesai.';
+    }).catch(function () { /* 403 handled by admin() */ }).then(function () { bulkRunning = false; loadList(); });
+  }
+
   /* ---- dashboard */
   function drawKpi() {
     var list = filtered(), on = $('filter').value || $('f-kat').value || $('f-cari').value.trim();
@@ -468,6 +568,7 @@
     ['filter', 'f-kat'].forEach(function (id) { $(id).addEventListener('change', function () { drawList(); drawKpi(); }); });
     $('f-cari').addEventListener('input', function () { drawList(); drawKpi(); });
     $('bj-form').addEventListener('submit', saveBudget);
+    $('saring-semua').addEventListener('click', screenAll);
     [].forEach.call($('tabs').querySelectorAll('[data-v]'), function (b) { b.addEventListener('click', function () { go(b.dataset.v); }); });
     $('nav-keluar').addEventListener('click', function () { auth.logout(); toLogin(''); });
     $('tutup').addEventListener('click', closeDrawer);

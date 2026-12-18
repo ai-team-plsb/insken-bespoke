@@ -285,6 +285,105 @@ test('model output is validated: bad values dropped, injected tier is ignored', 
   assert.equal(s.ekstrak.kewangan.values.untungBersih, 5000);
 });
 
+test('screening: evidence kept, second application with the same files and number is flagged', async () => {
+  const t = setup();
+  const a = await submitted(t); await screened(t, a);
+  const sa = (await t.store.getJson(`applications/${a}/record.json`)).saringan;
+  assert.deepEqual(sa.ekstrak.kewangan.meta.jumlahHasil.bukti, { slot: 'akaun_beraudit', halaman: 4, petikan: 'Jumlah hasil RM 1125000' });
+  assert.equal(Object.keys(sa.hash).length, 4);
+  assert.ok(!sa.bendera.some((x) => /sama dengan permohonan/.test(x.teks)));
+  const b = await submitted(t); await screened(t, b);
+  const sb = (await t.store.getJson(`applications/${b}/record.json`)).saringan;
+  const teks = sb.bendera.map((x) => x.teks);
+  assert.ok(teks.includes(`No. pendaftaran sama dengan permohonan ${a}.`) && teks.includes(`Fail dokumen sama dengan permohonan ${a}.`), teks.join(' | '));
+  assert.match(sb.ringkasan, /2 amaran tambahan/);
+});
+
+test('history, return for correction, edit and resubmit, e-mails', async () => {
+  const sent = [];
+  const t = setup({ mailer: { async send(m) { sent.push(m); } } });
+  const id = await submitted(t);
+  await screened(t, id);
+  const back = (claims, body) => call(t.handler, 'POST', `/api/admin/applications/${id}/kembalikan`, { claims, body });
+  assert.equal((await back(PEMOHON, { catatan: 'x' })).status, 403);
+  assert.equal((await back(STAF, { catatan: '' })).status, 400);
+  assert.equal((await back(STAF, { catatan: 'Sijil kabur, muat naik semula.' })).status, 200);
+  assert.equal((await back(STAF, { catatan: 'lagi' })).status, 409, 'only from DIHANTAR or DISARING');
+
+  const mine = (await call(t.handler, 'GET', '/api/applications/mine', { claims: PEMOHON })).body.items[0];
+  assert.deepEqual([mine.status, mine.catatanPembetulan], ['PERLU_PEMBETULAN', 'Sijil kabur, muat naik semula.']);
+  const one = await call(t.handler, 'GET', `/api/applications/${id}`, { claims: PEMOHON });
+  assert.equal(one.status, 200);
+  assert.deepEqual(one.body.sejarah.map((x) => x.status), ['DRAF', 'DIHANTAR', 'SARINGAN_BERJALAN', 'DISARING', 'PERLU_PEMBETULAN']);
+  assert.ok(!JSON.stringify(one.body).includes(STAF.email), 'staff e-mail hidden from the pemohon');
+  assert.equal((await call(t.handler, 'GET', `/api/applications/${id}`, { claims: PEMOHON2 })).status, 403);
+
+  const body = { ...createBody(), dokumen: [{ slot: 'sijil', name: 'sijil-baru.pdf', type: 'application/pdf', size: 9 }] };
+  body.profil.misi = 'Misi dikemas kini.';
+  const k = await call(t.handler, 'POST', `/api/applications/${id}/kemaskini`, { claims: PEMOHON, body });
+  assert.equal(k.status, 200);
+  assert.deepEqual(k.body.uploads.map((u) => u.slot), ['sijil']);
+  await uploadAll(t.store, k.body.uploads);
+  assert.equal((await call(t.handler, 'POST', `/api/applications/${id}/submit`, { claims: PEMOHON })).status, 200);
+  const r = await t.store.getJson(`applications/${id}/record.json`);
+  assert.equal(r.status, 'DIHANTAR');
+  assert.equal(r.saringan, null, 'old screening cleared');
+  assert.equal(r.profil.misi, 'Misi dikemas kini.');
+  assert.equal(r.dokumen.sijil.name, 'sijil-baru.pdf');
+  assert.equal(r.sejarah.at(-1).catatan, 'Dihantar semula selepas pembetulan.');
+  assert.equal((await call(t.handler, 'POST', `/api/applications/${id}/kemaskini`, { claims: PEMOHON, body })).status, 409);
+  assert.deepEqual(sent.map((m) => m.subject.split(':')[1].trim().split(' (')[0]), ['Dihantar', 'Perlu pembetulan', 'Dihantar']);
+  assert.ok(sent.every((m) => m.to === PEMOHON.email));
+});
+
+test('document check, ask, auto-fill and offer letter', async () => {
+  const t = setup();
+  // F4: wrong-document check on a draft (fake AI flags a file named like a bank statement)
+  const body = createBody(); body.dokumen[0].name = 'penyata-bank.pdf';
+  const c = await call(t.handler, 'POST', '/api/applications', { body, claims: PEMOHON });
+  const semak = (slot, claims = PEMOHON) => call(t.handler, 'POST', `/api/applications/${c.body.id}/dokumen/${slot}/semak`, { claims });
+  assert.equal((await semak('sijil')).status, 409, 'not uploaded yet');
+  await uploadAll(t.store, c.body.uploads);
+  const s1 = await semak('sijil');
+  assert.deepEqual([s1.status, s1.body.sepadan, s1.body.dikesan], [200, false, 'Penyata bank']);
+  assert.equal((await semak('tujuan')).body.sepadan, true);
+  assert.equal((await semak('sijil', PEMOHON2)).status, 403);
+  assert.equal((await semak('laporan_impak')).status, 404);
+  await semak('sijil'); await semak('sijil');
+  assert.equal((await semak('sijil')).status, 429, 'three checks per slot');
+  assert.equal((await t.store.getJson(`applications/${c.body.id}/record.json`)).dokumen.sijil.semakan.sepadan, false);
+
+  // F6: staff ask
+  await call(t.handler, 'POST', `/api/applications/${c.body.id}/submit`, { claims: PEMOHON });
+  const tanya = (soalan, claims = STAF) => call(t.handler, 'POST', `/api/admin/applications/${c.body.id}/tanya`, { claims, body: { soalan } });
+  assert.match((await tanya('Berapa jumlah hasil?')).body.jawapan, /Berapa jumlah hasil/);
+  assert.equal((await tanya('x'.repeat(301))).status, 400);
+  assert.equal((await tanya('a', PEMOHON)).status, 403);
+
+  // F5: auto-fill from temporary uploads
+  const st = await call(t.handler, 'POST', '/api/applications/isi-auto', { claims: PEMOHON, body: { dokumen: [{ slot: 'sijil', name: 's.pdf', type: 'application/pdf', size: 9 }] } });
+  assert.equal(st.status, 201);
+  assert.equal((await call(t.handler, 'POST', `/api/applications/isi-auto/${st.body.id}`, { claims: PEMOHON })).status, 409, 'not uploaded');
+  await uploadAll(t.store, st.body.uploads);
+  assert.equal((await call(t.handler, 'POST', `/api/applications/isi-auto/${st.body.id}`, { claims: PEMOHON2 })).status, 404, 'other user');
+  const rd = await call(t.handler, 'POST', `/api/applications/isi-auto/${st.body.id}`, { claims: PEMOHON });
+  assert.equal(rd.status, 200);
+  assert.deepEqual(rd.body.profil, { nama: 'Contoh Isian Automatik Sdn. Bhd.', badanPendaftaran: 'SSM', noPendaftaran: '201901000123', tarikhMula: '2019-01-10' });
+  assert.equal((await call(t.handler, 'POST', '/api/applications/isi-auto', { claims: PEMOHON, body: { dokumen: [{ slot: 'laporan_impak', name: 'l.pdf', type: 'application/pdf', size: 9 }] } })).status, 400);
+  for (let i = 0; i < 4; i++) await call(t.handler, 'POST', '/api/applications/isi-auto', { claims: PEMOHON, body: { dokumen: [{ slot: 'sijil', name: 's.pdf', type: 'application/pdf', size: 9 }] } });
+  assert.equal((await call(t.handler, 'POST', '/api/applications/isi-auto', { claims: PEMOHON, body: { dokumen: [{ slot: 'sijil', name: 's.pdf', type: 'application/pdf', size: 9 }] } })).status, 429, 'five a day');
+
+  // F11: letter only after approval in a real category
+  const surat = () => call(t.handler, 'GET', `/api/applications/${c.body.id}/surat`, { claims: PEMOHON });
+  assert.equal((await surat()).status, 409);
+  await screened(t, c.body.id);
+  await call(t.handler, 'POST', `/api/admin/applications/${c.body.id}/decision`, { claims: STAF, body: { kategori: 'seb', jumlahDisalurkan: 0 } });
+  const sr = await surat();
+  assert.equal(sr.status, 200);
+  assert.equal((await t.store.getBuffer(`reports/${c.body.id}/surat.pdf`)).subarray(0, 4).toString(), '%PDF');
+  assert.equal((await call(t.handler, 'GET', `/api/applications/${c.body.id}`, { claims: PEMOHON })).body.surat, true);
+});
+
 test('budget arithmetic', async () => {
   const t = setup();
   const b0 = await call(t.handler, 'GET', '/api/admin/budget', { claims: STAF });
