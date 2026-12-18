@@ -429,11 +429,23 @@ try {
   await c.files('#doc-sijil', [path.join(scratch, 'penyata-bank.pdf')]);
   await c.click('#akuan'); await c.click('#b-hantar');
   await c.waitFor(`document.getElementById('b-hantar').textContent==='Hantar Juga'`, 20000);
-  ok(/mungkin bukan yang diminta/.test(await c.text('#hantar-err')) && /Semakan AI/.test(await c.text('#doc-sijil-warn')), 'document check: a wrong document is flagged before submit');
+  ok(/Dokumen mungkin tidak sepadan/.test(await c.text('#doc-semak')) && /nampak seperti: Penyata bank/.test(await c.text('#doc-sijil-warn')) &&
+    await c.ev(`document.getElementById('hantar-err').hidden && !document.getElementById('b-tukar').hidden && document.querySelector('#f-slots .slot[data-slot="sijil"]').classList.contains('slot--semak') && !!document.querySelector('#doc-sijil-warn svg.ai-ico')`),
+    'document check: a wrong document is flagged before submit, with the AI icon and the Tukar Fail button');
   await noScroll('pemohon correction');
+  await c.shot(SHOTS, '09-doc-semak');
+  await c.click('#b-tukar');
+  ok(await c.ev(`document.activeElement.id==='doc-sijil' && document.querySelector('#f-slots .slot[data-slot="sijil"]').classList.contains('slot--flash')`), 'Tukar Fail: focus goes to the flagged file picker and the slot flashes');
+  fs.copyFileSync(pdf, path.join(scratch, 'bank-baharu.pdf'));
+  await c.files('#doc-sijil', [path.join(scratch, 'bank-baharu.pdf')]);
+  await c.waitFor(`document.getElementById('b-hantar').textContent==='Semak & Hantar'`);
+  ok(await c.ev(`document.getElementById('b-tukar').hidden && document.getElementById('doc-semak').hidden && !document.querySelector('#f-slots .slot[data-slot="sijil"]').classList.contains('slot--semak')`), 'replaced file: button reads Semak & Hantar, notice and Tukar Fail are gone');
+  await c.click('#b-hantar');
+  await c.waitFor(`document.getElementById('b-hantar').textContent==='Hantar Juga' && !document.getElementById('b-tukar').hidden`, 20000);
+  ok(true, 'replaced file still wrong: checked again, Hantar Juga and Tukar Fail come back');
   await c.click('#b-hantar'); await c.waitFor(`!document.getElementById('v-selesai').hidden`, 20000);
   const recB = (await getJson('/api/admin/applications/' + id, staf)).record;
-  ok(recB.status === 'DIHANTAR' && recB.saringan === null && recB.dokumen.sijil.name === 'penyata-bank.pdf' && recB.dokumen.sijil.semakan.sepadan === false, 'resubmitted: DIHANTAR, old screening cleared, new file and its check stored');
+  ok(recB.status === 'DIHANTAR' && recB.saringan === null && recB.dokumen.sijil.name === 'bank-baharu.pdf' && recB.dokumen.sijil.semakan.sepadan === false, 'resubmitted: DIHANTAR, old screening cleared, the replaced file\'s name and its check stored');
 
   // F7: screen all from the list
   await c.goto(B + '/admin.html'); await c.waitFor(`!document.getElementById('saring-semua').hidden`);
@@ -443,6 +455,9 @@ try {
   await c.click(`#rows button[aria-label="Buka ${id}"]`);
   await c.waitFor(`document.querySelector('#d-status') && document.querySelector('#d-status').textContent==='Disaring'`, 60000);
   ok((await c.text('#d-sejarah')).includes('Dihantar semula selepas pembetulan.'), 'screen all: application screened again; history keeps the resubmission');
+  ok(await c.ev(`(()=>{const d=document.getElementById('d-ringkasan'),b=[...document.querySelectorAll('#v-butiran h3')].find(x=>/^Bendera/.test(x.textContent));
+    return !!d && d.querySelectorAll('.tchip').length>=3 && /Perbezaan dokumen/.test(d.textContent) && !/Cadangan sistem/.test(document.getElementById('v-butiran').textContent) && !!b && /amaran, \\d+ maklumat/.test(b.textContent)})()`),
+    'drawer: summary is structured (tier chips, differences), flag counts sit in the Bendera heading');
 
   // scorecard layout
   const rec = (await getJson('/api/admin/applications/' + id, staf)).record;

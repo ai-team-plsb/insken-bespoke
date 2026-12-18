@@ -125,7 +125,7 @@ The portal self-hosts the Apache-2.0 AWS embedding SDK from npm package `amazon-
 Use made-up data only. Sample files are on `/contoh.html`.
 
 1. **Auto-fill.** As pemohon, open Permohonan Baru. Open "Isi borang daripada dokumen", pick the sample SSM certificate and accounts, and choose Isi Borang. Empty fields fill in; typed fields stay. The files also appear in the Dokumen slots.
-2. **Wrong document.** Put the accounts PDF in the SSM certificate slot and submit. After the upload a yellow note says the file may not be the requested kind, and the button changes to "Hantar Juga".
+2. **Wrong document.** Put the accounts PDF in the SSM certificate slot and submit. After the upload the slot turns amber with an AI icon, a yellow notice lists the slot and what the file looks like, "Tukar Fail" appears and the submit button changes to "Hantar Juga". "Tukar Fail" jumps to the slot. After a new file is picked, the notice goes and the button reads "Semak & Hantar".
 3. **Evidence.** As staff, screen the application. The "Bukti dokumen" table shows a quote and a page for each value read. Open the link and check the page.
 4. **Date and duplicate checks.** Submit a second application with the same files or number. After screening, Bendera shows "sama dengan permohonan A-…".
 5. **Ask the documents.** In the drawer, open "Tanya dokumen (AI)" and ask, for example, "Berapakah jumlah hasil?". The answer cites the slot and page.

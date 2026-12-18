@@ -235,9 +235,21 @@
       ' \u00B7 skor ' + (kc.skor === null || kc.skor === undefined ? '—' : String(kc.skor)) +
       ' \u00B7 ' + (n ? n + ' bendera' : 'tiada bendera')));
     box.appendChild(h('h3', { class: 'barhead' }, 'Ringkasan'));
-    box.appendChild(h('p', { class: 'hint' }, 'Cadangan AI untuk membantu pegawai. Keputusan muktamad dibuat oleh staf.'));
-    box.appendChild(h('p', { class: 'prewrap' }, s.ringkasan || '—'));
-    box.appendChild(h('h3', { class: 'barhead' }, 'Bendera'));
+    box.appendChild(h('p', { class: 'hint' }, P.aiIcon(), 'Cadangan AI. Keputusan muktamad dibuat oleh staf.'));
+    // Older screenings have no 'ulasan': keep their one-paragraph summary until re-screened.
+    if (typeof s.ulasan !== 'string') box.appendChild(h('p', { class: 'prewrap' }, s.ringkasan || '—'));
+    else {
+      var beza = (s.perbezaan || []).length;
+      var ulasan = s.ulasan.replace(/\s*Keputusan muktamad[^.]*\.?\s*$/, '');
+      box.appendChild(h('dl', { class: 'sumlist', id: 'd-ringkasan' },
+        h('dt', {}, 'Kriteria'), h('dd', {}, (kc.perTier || []).map(function (t) {
+          return h('span', { class: 'tchip' + (t.layak ? ' ok' : '') }, t.ringkas + ' ' + t.lulus + '/' + t.jumlah);
+        })),
+        h('dt', {}, 'Perbezaan dokumen'), h('dd', {}, beza ? beza + ' medan berbeza. Lihat "Perbezaan" di bawah.' : 'Tiada'),
+        ulasan ? [h('dt', {}, 'Ulasan'), h('dd', {}, ulasan)] : null));
+    }
+    var am = (s.bendera || []).filter(function (b) { return b.tahap === 'amaran'; }).length;
+    box.appendChild(h('h3', { class: 'barhead' }, 'Bendera', n ? h('span', { class: 'barhead__n' }, ' \u00B7 ' + am + ' amaran, ' + (n - am) + ' maklumat') : null));
     if (!n) box.appendChild(h('p', { class: 'hint' }, 'Tiada bendera.'));
     (s.bendera || []).forEach(function (b2) {
       box.appendChild(h('div', { class: 'amsg ' + (b2.tahap === 'amaran' ? 'amsg--warn' : 'amsg--info') }, h('strong', {}, b2.tahap === 'amaran' ? 'Amaran: ' : 'Maklumat: '), b2.teks));

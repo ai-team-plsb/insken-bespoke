@@ -61,6 +61,14 @@
     PERLU_PEMBETULAN: 'Lihat catatan pegawai, betulkan dan hantar semula.',
     DISAHKAN: 'Keputusan telah dibuat. Lihat butiran untuk maklumat lanjut.'
   };
+  // Sparkle icon that marks an AI check; the hidden text names it for screen readers.
+  P.aiIcon = function () {
+    var ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg'), p = document.createElementNS(ns, 'path');
+    svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('class', 'ai-ico'); svg.setAttribute('aria-hidden', 'true'); svg.setAttribute('focusable', 'false');
+    p.setAttribute('d', 'M12 2l2.2 6.3L20.5 10.5l-6.3 2.2L12 19l-2.2-6.3L3.5 10.5l6.3-2.2zM19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z');
+    svg.appendChild(p);
+    return P.h('span', { class: 'ai-mark' }, svg, P.h('span', { class: 'sr-only' }, 'Semakan AI: '));
+  };
   P.chipClass = function (s) { return s === 'LULUS' ? 'chip--LULUS' : s === 'GAGAL' ? 'chip--GAGAL' : s === 'T/B' ? 'chip--TB' : 'chip--TIADA'; };
 
   var cfgPromise = null;

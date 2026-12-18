@@ -218,6 +218,7 @@ test('full flow: create, upload, submit, screen, decision, report', async () => 
   assert.equal(s.kadSkor.tahapLayak, 'seac');
   assert.equal(s.kadSkor.perTier.length, 3);
   assert.ok(s.ringkasan.includes('SE.Ac'));
+  assert.equal(typeof s.ulasan, 'string');
   assert.equal(s.perbezaan.find((x) => x.medan === 'jumlahHasil').diekstrak, 1125000);
 
   const list1 = await call(t.handler, 'GET', '/api/admin/applications', { claims: STAF });
@@ -324,12 +325,23 @@ test('history, return for correction, edit and resubmit, e-mails', async () => {
   assert.equal(k.status, 200);
   assert.deepEqual(k.body.uploads.map((u) => u.slot), ['sijil']);
   await uploadAll(t.store, k.body.uploads);
+  // The file is swapped again after saving (a PNG this time): new name and type, fresh upload form, check count kept.
+  const rec0 = await t.store.getJson(`applications/${id}/record.json`);
+  rec0.dokumen.sijil.semakanKali = 2; await t.store.putJson(`applications/${id}/record.json`, rec0);
+  const swap = (claims, b) => call(t.handler, 'POST', `/api/applications/${id}/dokumen/sijil`, { claims, body: b });
+  assert.equal((await swap(PEMOHON2, { name: 'x.png', type: 'image/png', size: 9 })).status, 403);
+  assert.equal((await swap(PEMOHON, { name: 'x.exe', type: 'application/x-msdownload', size: 9 })).status, 400);
+  const sw = await swap(PEMOHON, { name: 'sijil-ganti.png', type: 'image/png', size: 9 });
+  assert.equal(sw.status, 200);
+  assert.equal(sw.body.slot, 'sijil');
+  await uploadAll(t.store, [sw.body]);
   assert.equal((await call(t.handler, 'POST', `/api/applications/${id}/submit`, { claims: PEMOHON })).status, 200);
   const r = await t.store.getJson(`applications/${id}/record.json`);
   assert.equal(r.status, 'DIHANTAR');
   assert.equal(r.saringan, null, 'old screening cleared');
   assert.equal(r.profil.misi, 'Misi dikemas kini.');
-  assert.equal(r.dokumen.sijil.name, 'sijil-baru.pdf');
+  assert.deepEqual([r.dokumen.sijil.name, r.dokumen.sijil.type, r.dokumen.sijil.semakanKali], ['sijil-ganti.png', 'image/png', 2]);
+  assert.equal((await swap(PEMOHON, { name: 'y.pdf', type: 'application/pdf', size: 9 })).status, 409, 'no swapping once submitted');
   assert.equal(r.sejarah.at(-1).catatan, 'Dihantar semula selepas pembetulan.');
   assert.equal((await call(t.handler, 'POST', `/api/applications/${id}/kemaskini`, { claims: PEMOHON, body })).status, 409);
   assert.deepEqual(sent.map((m) => m.subject.split(':')[1].trim().split(' (')[0]), ['Dihantar', 'Perlu pembetulan', 'Dihantar']);

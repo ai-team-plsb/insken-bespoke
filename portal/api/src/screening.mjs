@@ -173,6 +173,7 @@ export function saringanFrom(p, k, dokumen, { at, by, model, tarikhNilai }) {
     ekstrak: { profil: { values: p.values, meta: p.meta }, kewangan: { values: k.values, meta: k.meta } },
     perbezaan, bendera: bendera.map((b) => ({ tahap: b.tahap, medan: b.medan, teks: b.teks })),
     kadSkor: scorecardRows(card),
-    ringkasan: buildRingkasan(card, laporan, bendera, perbezaan)
+    ringkasan: buildRingkasan(card, laporan, bendera, perbezaan),
+    ulasan: laporan.ulasanSekretariat || ''
   };
 }

@@ -19,11 +19,39 @@
     fK = P.renderForm($('f-kewangan'), cfg.financialFields, values, 'pk', 'row', function () { return fP.get().badanPendaftaran; });
   }
   function drawSlots() { slotState = P.renderSlots($('f-slots'), cfg.docSlots, files, cfg.upload, 'doc', onSlot); }
-  // A file changed after it was uploaded: upload it again and forget its check.
+  // A file picked after the application was saved: register it again (new name and type), upload it and forget its check.
   function onSlot(id) {
     var sub = st.sub;
-    if (sub && id && sub.done[id]) { sub.done[id] = false; delete sub.semak[id]; sub.terima = false; }
+    if (sub && sub.id && id && !sub.sent) {
+      if (sub.semak[id] && sub.semak[id].sepadan === false) $('b-hantar').textContent = 'Semak & Hantar';
+      sub.done[id] = false; delete sub.semak[id]; sub.terima = false; sub.ganti[id] = true;
+      drawSemak();
+    }
     drawHasil();
+  }
+  // Slots the AI check flagged whose file has not been replaced yet.
+  function flagged() {
+    var sub = st.sub;
+    return sub && !sub.sent ? cfg.docSlots.filter(function (s) { return sub.semak[s.id] && sub.semak[s.id].sepadan === false; }) : [];
+  }
+  function drawSemak() {
+    var box = clear($('doc-semak')), salah = flagged();
+    box.hidden = !salah.length; $('b-tukar').hidden = !salah.length;
+    if (!salah.length) return;
+    box.appendChild(h('p', { class: 'docwarn__h' }, P.aiIcon(), 'Dokumen mungkin tidak sepadan'));
+    box.appendChild(h('ul', { class: 'docwarn__list' }, salah.map(function (s) {
+      return h('li', {}, h('strong', {}, s.label), h('span', {}, 'Fail ini nampak seperti: ' + st.sub.semak[s.id].dikesan + '.'));
+    })));
+    box.appendChild(h('p', {}, 'Tukar fail atau hantar seperti sedia ada.'));
+  }
+  // "Tukar Fail": go to the first flagged slot, focus its file picker and flash it.
+  function keFail() {
+    var s = flagged()[0]; if (!s) return;
+    var el = document.querySelector('#f-slots .slot[data-slot="' + s.id + '"]');
+    el.classList.remove('slot--flash'); void el.offsetWidth; el.classList.add('slot--flash');
+    el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    $('doc-' + s.id).focus({ preventScroll: true });
+    setTimeout(function () { el.classList.remove('slot--flash'); }, 2000);
   }
   async function upload(u, file) {
     var fd = new FormData();
@@ -104,7 +132,7 @@
     $('hal-bar').style.width = pc + '%';
     $('hal-prog').setAttribute('aria-valuenow', String(pc));
     $('b-back').hidden = n === 1 || !!(st.sub && st.sub.id);
-    $('b-next').hidden = n === 3; $('b-hantar').hidden = n !== 3;
+    $('b-next').hidden = n === 3; $('b-hantar').hidden = n !== 3; $('b-tukar').hidden = n !== 3 || !flagged().length;
     if (n === 3) runCheck();
     $('h-p' + n).focus({ preventScroll: true });
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -131,7 +159,7 @@
     setErr(errBox, ''); btn.disabled = true; $('hantar-prog').hidden = false;
     var slots = cfg.docSlots.filter(function (s) { return files[s.id]; });
     var items = [{ label: st.betul ? 'Simpan pembetulan' : 'Simpan permohonan', s: 'wait' }].concat(slots.map(function (s) { return { label: 'Muat naik: ' + s.label, s: 'wait', slot: s.id }; }), [{ label: 'Hantar permohonan', s: 'wait' }]);
-    var sub = st.sub || (st.sub = { id: null, uploads: null, done: {}, sent: false, semak: {}, terima: false });
+    var sub = st.sub || (st.sub = { id: null, uploads: null, done: {}, sent: false, semak: {}, terima: false, ganti: {} });
     if (sub.id) items[0].s = 'ok';
     items.forEach(function (it) { if (it.slot && sub.done[it.slot]) it.s = 'ok'; });
     if (sub.sent) items[items.length - 1].s = 'ok';
@@ -152,9 +180,16 @@
         fP.lock(); fK.lock(); $('b-back').hidden = true;
         mark(items[0], 'ok');
       }
+      for (var g in sub.ganti) {
+        if (!files[g]) continue;
+        var gf = files[g];
+        var nu = await P.request('POST', '/api/applications/' + encodeURIComponent(sub.id) + '/dokumen/' + encodeURIComponent(g), { name: gf.name, type: gf.type, size: gf.size }, auth);
+        sub.uploads = sub.uploads.filter(function (x) { return x.slot !== nu.slot; }).concat([nu]);
+        delete sub.ganti[g];
+      }
       for (var i = 0; i < sub.uploads.length; i++) {
         var u = sub.uploads[i];
-        if (sub.done[u.slot]) continue;
+        if (sub.done[u.slot] || !files[u.slot]) continue;
         var it = items.filter(function (x) { return x.slot === u.slot; })[0] || { label: u.slot, s: 'wait' };
         mark(it, 'run');
         await upload(u, files[u.slot]);
@@ -163,15 +198,14 @@
         try {
           var sk = await P.request('POST', '/api/applications/' + encodeURIComponent(sub.id) + '/dokumen/' + encodeURIComponent(u.slot) + '/semak', {}, auth);
           sub.semak[u.slot] = sk;
-          slotState.warn(u.slot, sk.sepadan ? '' : 'Semakan AI: ' + sk.sebab);
+          slotState.warn(u.slot, sk.sepadan ? '' : 'Fail ini nampak seperti: ' + sk.dikesan + '.', true);
         } catch (_e) { /* the check is optional */ }
       }
-      var salah = cfg.docSlots.filter(function (s) { return sub.semak[s.id] && sub.semak[s.id].sepadan === false; });
-      if (salah.length && !sub.terima && !sub.sent) {
+      drawSemak();
+      if (flagged().length && !sub.terima) {
         sub.terima = true;
-        setErr(errBox, 'Semakan AI mendapati dokumen ini mungkin bukan yang diminta: ' + salah.map(function (s) { return s.label + ' (' + sub.semak[s.id].dikesan + ')'; }).join('; ') +
-          '. Tukar fail di atas jika perlu, atau tekan "Hantar Juga" untuk meneruskan.');
         btn.textContent = 'Hantar Juga'; btn.disabled = false;
+        $('doc-semak').scrollIntoView({ block: 'center', behavior: 'smooth' });
         return;
       }
       if (!sub.sent) {
@@ -265,6 +299,7 @@
     $('b-next').addEventListener('click', function () { if ((hal === 1 && fP.validate()) || (hal === 2 && fK.validate())) pergi(hal + 1); });
     $('b-back').addEventListener('click', function () { pergi(hal - 1); });
     $('b-hantar').addEventListener('click', hantar);
+    $('b-tukar').addEventListener('click', keFail);
     $('done-baru').addEventListener('click', function () { location.href = '/pemohon.html'; });
     document.addEventListener('click', function (e) { var b = e.target.closest('[data-v]'); if (b) tunjuk(b.getAttribute('data-v')); });
     $('keluar').addEventListener('click', function () { auth.logout(); location.href = '/index.html'; });

@@ -177,15 +177,20 @@
         err.hidden = !msg; err.textContent = msg;
         if (msg) problems[s.id] = msg; else delete problems[s.id];
         if (f && !msg) files[s.id] = f; else { delete files[s.id]; inp.value = ''; }
-        warn.hidden = true;
+        warn.hidden = true; el.classList.remove('slot--semak', 'slot--flash');
         show();
         if (onChange) onChange(s.id);
       });
       show(); // a file chosen elsewhere (auto-fill) is shown as already picked
       box.appendChild(el);
     });
-    // warn(slot, teks): a note under the slot, e.g. the document check (empty text hides it).
-    return { problems: problems, warn: function (id, t) { var w = warns[id]; if (w) { w.textContent = t || ''; w.hidden = !t; } } };
+    // warn(slot, teks, ai): a note under the slot (empty text hides it). ai: the AI document check flagged it.
+    return { problems: problems, warn: function (id, t, ai) {
+      var w = warns[id]; if (!w) return;
+      clear(w); if (ai && t) w.appendChild(P.aiIcon()); if (t) w.appendChild(document.createTextNode(t));
+      w.hidden = !t;
+      w.parentNode.parentNode.classList.toggle('slot--semak', !!(ai && t));
+    } };
   };
 
   function ckItem(cls, mark, main, small) {

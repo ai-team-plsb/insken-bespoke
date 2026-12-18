@@ -80,6 +80,13 @@ iframe.dash[hidden]{display:none}
 .drawer__nav{display:flex;gap:var(--s2);flex-shrink:0}
 .drawer__title{margin:0;color:var(--brand);font-size:var(--fs-h2);overflow-wrap:anywhere}
 .verdict{font-size:var(--fs-h3);font-weight:700;color:var(--brand);margin:var(--s4) 0 0;font-variant-numeric:tabular-nums}
+.sumlist{display:grid;grid-template-columns:160px minmax(0,1fr);gap:var(--s2) var(--s4);margin:var(--s3) 0 var(--s4)}
+.sumlist dt{color:var(--ink-2);font-size:var(--fs-sm);padding-top:2px}
+.sumlist dd{margin:0}
+.tchip{display:inline-block;font-size:var(--fs-sm);font-weight:600;padding:2px var(--s3);border-radius:var(--r-pill);background:var(--canvas);border:1px solid var(--line);margin:0 var(--s2) var(--s1) 0;font-variant-numeric:tabular-nums}
+.tchip.ok{background:var(--ok-bg);border-color:#A8D5C3;color:var(--ok)}
+.barhead__n{font-weight:400;font-size:var(--fs-sm);color:var(--ink-2)}
+@media(max-width:600px){.sumlist{grid-template-columns:1fr;gap:0}.sumlist dd{margin-bottom:var(--s3)}}
 .fold>summary{list-style:none;cursor:pointer}
 .fold>summary::-webkit-details-marker{display:none}
 .fold>summary .barhead{display:flex;justify-content:space-between}
