@@ -6,7 +6,7 @@
   var LOGIN = '/admin-login.html', MSG_KEY = 'semy.staf.msg';
   if (!auth.signedIn()) { location.replace(LOGIN); return; }
 
-  var cfg = null, items = [], poll = null, curId = null, opener = null;
+  var cfg = null, items = [], poll = null, curId = null, opener = null, dirty = false;
   var VIEWS = ['senarai', 'bajet', 'dashboard'];
 
   function setErr(box, msg) { box.textContent = msg || ''; box.hidden = !msg; }
@@ -28,7 +28,8 @@
     });
   }
   function stopPoll() { if (poll) { clearTimeout(poll); poll = null; } }
-  function pillClass(s) { return 'pill chip--status' + (s === 'DISAHKAN' ? ' ok' : s === 'DISARING' ? ' teal' : s === 'SARINGAN_BERJALAN' || s === 'PERLU_PEMBETULAN' ? ' warn' : ''); }
+  // Colour only for the two states that ask for attention; every pill keeps its text.
+  function pillClass(s) { return 'pill chip--status' + (s === 'DISAHKAN' ? ' ok' : s === 'PERLU_PEMBETULAN' ? ' warn' : ''); }
 
   /* ---- navigasi tab */
   var chat = P.dashboardChat(admin);
@@ -50,12 +51,16 @@
     return admin('GET', '/api/admin/applications').then(function (res) { items = res.items || []; drawList(); drawKpi(); })
       .catch(function (e) { if (e.status !== 403) verr(e.message); });
   }
-  // The list filters also scope the dashboard KPI tiles.
+  // The list filters also scope the dashboard KPI tiles. "TINDAKAN" is the work queue: submitted or screened,
+  // oldest submission first. The drawer's previous/next buttons walk the same order.
+  var TINDAKAN = ['DIHANTAR', 'SARINGAN_BERJALAN', 'DISARING'];
   function filtered() {
     var st = $('filter').value, kt = $('f-kat').value, q = $('f-cari').value.trim().toLowerCase();
-    return items.filter(function (a) {
-      return (!st || a.status === st) && (!kt || a.kategori === kt) && (!q || ((a.id || '') + ' ' + (a.nama || '')).toLowerCase().indexOf(q) >= 0);
+    var list = items.filter(function (a) {
+      return (!st || (st === 'TINDAKAN' ? TINDAKAN.indexOf(a.status) >= 0 : a.status === st)) && (!kt || a.kategori === kt) && (!q || ((a.id || '') + ' ' + (a.nama || '')).toLowerCase().indexOf(q) >= 0);
     });
+    if (st === 'TINDAKAN') list.sort(function (x, y) { return String(x.submittedAt || '').localeCompare(String(y.submittedAt || '')); });
+    return list;
   }
   function drawList() {
     var tb = clear($('rows')), rows = filtered();
@@ -63,14 +68,18 @@
     sb.hidden = !menunggu || bulkRunning; sb.textContent = 'Saring Semua yang Dihantar (' + menunggu + ')';
     $('rows-empty').hidden = rows.length > 0;
     rows.forEach(function (a) {
-      tb.appendChild(h('tr', {},
-        h('td', {}, a.id), h('td', {}, a.nama || '—'), h('td', {}, a.negeri || '—'), h('td', {}, a.bidang || '—'), h('td', {}, a.badanPendaftaran || '—'),
-        h('td', {}, P.tarikh(a.submittedAt)),
+      var meta = [a.negeri, a.bidang, a.badanPendaftaran].filter(Boolean).join(' \u00B7 ');
+      var tr = h('tr', { class: 'row-open' },
+        h('td', { class: 'nowrap' }, a.id), h('td', {}, a.nama || '—', meta ? h('div', { class: 'hint' }, meta) : null),
+        h('td', { class: 'nowrap' }, P.tarikh(a.submittedAt)),
         h('td', {}, h('span', { class: pillClass(a.status) }, P.STATUS_BM[a.status] || a.status)),
         h('td', {}, a.kategoriLabel || '—'),
         h('td', { class: 'num' }, a.skor === null || a.skor === undefined ? '—' : String(a.skor)),
         h('td', { class: 'num' }, a.jumlahDisalurkan ? P.rm(a.jumlahDisalurkan) : '—'),
-        h('td', {}, h('button', { type: 'button', class: 'btn line sm', 'aria-label': 'Buka ' + a.id, onclick: function () { opener = this; openDrawer(a.id); } }, 'Buka'))));
+        h('td', {}, h('button', { type: 'button', class: 'btn line sm', 'aria-label': 'Buka ' + a.id, onclick: function () { opener = this; openDrawer(a.id); } }, 'Buka')));
+      // The whole row opens the drawer; the button stays for keyboard and screen-reader users.
+      tr.addEventListener('click', function (e) { if (!e.target.closest('button, a')) tr.querySelector('button').click(); });
+      tb.appendChild(tr);
     });
   }
 
@@ -83,7 +92,9 @@
   function openDrawer(id) {
     curId = id; verr('');
     $('dr-title').textContent = id;
+    clear($('dr-pill'));
     clear($('v-butiran'));
+    navState();
     $('drawer').classList.add('open'); setInert(true);
     $('drawer-in').scrollTop = 0; $('drawer-in').focus();
     loadDetail(id, false);
@@ -93,10 +104,24 @@
     stopPoll(); curId = null;
     $('drawer').classList.remove('open'); setInert(false);
     var label = opener && opener.getAttribute('aria-label');
-    loadList().then(function () {
+    function refocus() {
       var again = [].filter.call($('rows').querySelectorAll('button'), function (x) { return x.getAttribute('aria-label') === label; })[0];
       if (again) again.focus();
-    });
+    }
+    // Reload only when something in the drawer changed an application.
+    if (dirty) { dirty = false; loadList().then(refocus); } else refocus();
+  }
+  // Previous / next application in the list's current order.
+  function step(d) {
+    var list = filtered(), i = list.map(function (a) { return a.id; }).indexOf(curId), next = list[i + d];
+    if (i < 0 || !next) return;
+    opener = [].filter.call($('rows').querySelectorAll('button'), function (x) { return x.getAttribute('aria-label') === 'Buka ' + next.id; })[0] || opener;
+    openDrawer(next.id);
+  }
+  function navState() {
+    var list = filtered(), i = list.map(function (a) { return a.id; }).indexOf(curId);
+    $('dr-prev').disabled = i <= 0;
+    $('dr-next').disabled = i < 0 || i >= list.length - 1;
   }
   function fieldLabel(key) {
     var f = cfg.profileFields.concat(cfg.financialFields).filter(function (x) { return x.key === key; })[0];
@@ -154,36 +179,28 @@
         onclick: function () { loadDetail(id, false); } }, 'Semak status semula'));
     });
   }
+  // Order: what the officer decides on first (verdict, AI summary, flags, scorecard, evidence),
+  // then what the applicant wrote, then history and actions. Finance and documents start folded.
+  function fold(title, body) {
+    return h('details', { class: 'fold' }, h('summary', {}, h('h3', { class: 'barhead' }, title)), body);
+  }
   function drawDetail(d) {
     var rec = d.record, box = clear($('v-butiran')), run = rec.status === 'SARINGAN_BERJALAN', pm = rec.pemohon || {};
     var nama = (rec.profil && rec.profil.nama) || '';
     $('dr-title').textContent = nama ? nama + ' (' + rec.id + ')' : rec.id;
-    box.appendChild(h('p', { class: 'dstatus' }, 'Status: ', h('span', { class: pillClass(rec.status), id: 'd-status' }, P.STATUS_BM[rec.status] || rec.status)));
+    clear($('dr-pill')).appendChild(h('span', { class: pillClass(rec.status), id: 'd-status' }, P.STATUS_BM[rec.status] || rec.status));
+    navState();
     box.appendChild(h('p', { class: 'hint' }, 'Pemohon: ' + (pm.email || '—') + '. Dihantar: ' + P.tarikh(rec.submittedAt) + '.'));
     if (pm.jenis || pm.no) box.appendChild(h('p', { class: 'hint', id: 'd-org' }, 'Organisasi berdaftar: ' + [pm.jenis, pm.no].filter(Boolean).join(' ') + '.'));
     if (rec.semakanKendiri) box.appendChild(h('p', { class: 'hint' }, 'Semakan kendiri: ' + (rec.semakanKendiri.sesuai ? 'Sesuai' : 'Tidak sesuai') + '. ' + (rec.semakanKendiri.sebab || '')));
 
-    box.appendChild(h('h3', { class: 'barhead' }, 'Profil'));
-    box.appendChild(dl(cfg.profileFields, rec.profil || {}));
-    box.appendChild(h('h3', { class: 'barhead' }, 'Kewangan'));
-    box.appendChild(dl(cfg.financialFields, rec.kewangan || {}));
-
-    box.appendChild(h('h3', { class: 'barhead' }, 'Dokumen'));
-    var ul = h('ul', { class: 'doclist' });
-    cfg.docSlots.forEach(function (s) {
-      var dk = rec.dokumen && rec.dokumen[s.id], url = d.dokumenUrl && d.dokumenUrl[s.id];
-      ul.appendChild(h('li', {}, s.label + ': ', dk ? link(url, dk.name || s.id) : h('span', { class: 'hint' }, 'tiada'), dk ? ' (' + P.bytes(dk.size || 0) + ')' : ''));
-    });
-    box.appendChild(ul);
-
-    drawHistory(box, rec);
-    if (rec.status === 'DIHANTAR' || rec.status === 'DISARING') drawGiveBack(box, rec);
-    if (rec.saringan || rec.status !== 'DRAF') drawAsk(box, rec);
+    var done = run || !rec.saringan;
+    if (!run && rec.saringan) drawVerdict(box, rec.saringan);
 
     box.appendChild(h('h3', { class: 'barhead' }, 'Saringan'));
     if (rec.saringanRalat) box.appendChild(h('div', { class: 'amsg amsg--err', role: 'alert' }, rec.saringanRalat));
     var stale = staleScreen(rec);
-    var btn = h('button', { type: 'button', class: 'btn', id: 'btn-saring', disabled: (run && !stale) || rec.status === 'DISAHKAN' || rec.status === 'DRAF', onclick: function () { startScreen(rec.id, btn); } },
+    var btn = h('button', { type: 'button', class: rec.saringan ? 'btn line' : 'btn', id: 'btn-saring', disabled: (run && !stale) || rec.status === 'DISAHKAN' || rec.status === 'DRAF', onclick: function () { startScreen(rec.id, btn); } },
       stale ? 'Cuba Saringan Semula' : rec.saringan ? 'Jalankan Saringan Semula' : 'Jalankan Saringan');
     box.appendChild(btn);
     if (run) {
@@ -191,11 +208,40 @@
         ? 'Saringan belum selesai selepas 10 minit. Semak status dahulu sebelum mencuba semula.'
         : 'Saringan sedang berjalan. Status dikemas kini setiap 3 saat. Anda boleh menutup paparan ini.'));
       if (stale) box.appendChild(h('button', { type: 'button', class: 'btn line', onclick: function () { loadDetail(rec.id, false); } }, 'Semak status semula'));
-      return;
     }
-    if (rec.saringan) drawScreening(box, rec.saringan, d.dokumenUrl || {});
-    if (rec.saringan) drawDecision(box, rec);
-    if (rec.saringan) drawReport(box, rec, d.laporanUrl);
+    if (!done) drawScreening(box, rec.saringan, d.dokumenUrl || {});
+
+    box.appendChild(h('h3', { class: 'barhead' }, 'Profil'));
+    box.appendChild(dl(cfg.profileFields, rec.profil || {}));
+    box.appendChild(fold('Kewangan', dl(cfg.financialFields, rec.kewangan || {})));
+    var ul = h('ul', { class: 'doclist' });
+    cfg.docSlots.forEach(function (s) {
+      var dk = rec.dokumen && rec.dokumen[s.id], url = d.dokumenUrl && d.dokumenUrl[s.id];
+      ul.appendChild(h('li', {}, s.label + ': ', dk ? link(url, dk.name || s.id) : h('span', { class: 'hint' }, 'tiada'), dk ? ' (' + P.bytes(dk.size || 0) + ')' : ''));
+    });
+    box.appendChild(fold('Dokumen', ul));
+
+    drawHistory(box, rec);
+    if (rec.saringan || rec.status !== 'DRAF') drawAsk(box, rec);
+    if (rec.status === 'DIHANTAR' || rec.status === 'DISARING') drawGiveBack(box, rec);
+    if (!done) drawDecision(box, rec);
+    if (!done) drawReport(box, rec, d.laporanUrl);
+  }
+  // One line to decide from, then the AI's summary and the flags. The AI advises; staff decide.
+  function drawVerdict(box, s) {
+    var kc = s.kadSkor || {}, n = (s.bendera || []).length;
+    box.appendChild(h('p', { class: 'verdict', id: 'd-verdict' },
+      (kc.tahapLayak ? 'Layak ' + tierName(kc.tahapLayak) : 'Tiada tahap layak') +
+      ' \u00B7 skor ' + (kc.skor === null || kc.skor === undefined ? '—' : String(kc.skor)) +
+      ' \u00B7 ' + (n ? n + ' bendera' : 'tiada bendera')));
+    box.appendChild(h('h3', { class: 'barhead' }, 'Ringkasan'));
+    box.appendChild(h('p', { class: 'hint' }, 'Cadangan AI untuk membantu pegawai. Keputusan muktamad dibuat oleh staf.'));
+    box.appendChild(h('p', { class: 'prewrap' }, s.ringkasan || '—'));
+    box.appendChild(h('h3', { class: 'barhead' }, 'Bendera'));
+    if (!n) box.appendChild(h('p', { class: 'hint' }, 'Tiada bendera.'));
+    (s.bendera || []).forEach(function (b2) {
+      box.appendChild(h('div', { class: 'amsg ' + (b2.tahap === 'amaran' ? 'amsg--warn' : 'amsg--info') }, h('strong', {}, b2.tahap === 'amaran' ? 'Amaran: ' : 'Maklumat: '), b2.teks));
+    });
   }
   // F9: every status change with who and the note.
   function drawHistory(box, rec) {
@@ -219,7 +265,7 @@
       if (!note.value.trim()) { err.textContent = 'Nyatakan apa yang perlu dibetulkan.'; err.hidden = false; note.focus(); return; }
       go.disabled = true;
       admin('POST', '/api/admin/applications/' + encodeURIComponent(rec.id) + '/kembalikan', { catatan: note.value.trim() })
-        .then(function () { loadDetail(rec.id, false); loadList(); })
+        .then(function () { dirty = true; loadDetail(rec.id, false); loadList(); })
         .catch(function (e) { go.disabled = false; if (e.status !== 403) { err.textContent = e.message; err.hidden = false; } });
     });
     box.appendChild(h('details', { class: 'giveback' }, h('summary', {}, 'Kembalikan untuk pembetulan'), form));
@@ -252,7 +298,7 @@
     var note = h('p', { role: 'status', class: 'amsg amsg--info' }, 'Memulakan saringan…');
     btn.after(note);
     detailRequest('POST', '/api/admin/applications/' + encodeURIComponent(id) + '/screen', {})
-      .then(function () { if (version === detailVersion) loadDetail(id, false); })
+      .then(function () { dirty = true; if (version === detailVersion) loadDetail(id, false); })
       .catch(function (e) {
         if (version !== detailVersion || e.status === 403) return;
         if (e.status === 409) { loadDetail(id, false); return; }
@@ -329,13 +375,6 @@
       box.appendChild(h('div', { class: 'tablewrap' }, h('table', { class: 'table' }, h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, 'Medan'), h('th', { scope: 'col' }, 'Diisytihar'), h('th', { scope: 'col' }, 'Dalam dokumen'))), b)));
     }
 
-    box.appendChild(h('h3', { class: 'barhead' }, 'Bendera'));
-    if (!(s.bendera || []).length) box.appendChild(h('p', { class: 'hint' }, 'Tiada bendera.'));
-    (s.bendera || []).forEach(function (b2) {
-      box.appendChild(h('div', { class: 'amsg ' + (b2.tahap === 'amaran' ? 'amsg--warn' : 'amsg--info') }, h('strong', {}, b2.tahap === 'amaran' ? 'Amaran: ' : 'Maklumat: '), b2.teks));
-    });
-    box.appendChild(h('h3', { class: 'barhead' }, 'Ringkasan'));
-    box.appendChild(h('p', { class: 'prewrap' }, s.ringkasan || '—'));
   }
   function budgetPreview(prefix, field, save, previous) {
     var isBudget = prefix === 'bj', snapshot, request = 0, needAck = false;
@@ -371,7 +410,8 @@
       needCap = !!cap && n > cap;
       capLabel.hidden = !needCap;
       var balance = Math.round((isBudget ? n - snapshot.jumlahDisalurkan : snapshot.baki + previous - n) * 100) / 100;
-      info.textContent = 'Baki semasa: ' + P.rm(snapshot.baki) + '. Baki selepas simpanan: ' + P.rm(balance) + '.';
+      var same = balance === Math.round(snapshot.baki * 100) / 100;
+      info.textContent = same ? 'Baki: ' + P.rm(balance) + '.' : 'Baki selepas simpanan: ' + P.rm(balance) + ' (sekarang ' + P.rm(snapshot.baki) + ').';
       if (balance < 0) {
         info.className = 'amsg amsg--warn';
         info.textContent += ' Jumlah disalurkan akan melebihi bajet sebanyak ' + P.rm(-balance) + '.';
@@ -454,10 +494,11 @@
     var err = h('p', { class: 'err', id: 'k-err', hidden: true });
     var ok = h('p', { class: 'amsg amsg--ok', id: 'k-ok', role: 'status', hidden: true }, 'Keputusan disimpan.');
     var go2 = h('button', { type: 'submit', class: 'btn', id: 'k-go' }, 'Simpan Keputusan');
-    var form = h('form', { class: 'form form--one form--narrow', id: 'k-form', novalidate: true },
-      h('div', { class: 'field' }, h('label', { for: 'k-kat' }, 'Kategori'), sel),
+    var form = h('form', { class: 'form form--one', id: 'k-form', novalidate: true },
+      h('div', { class: 'k-row' },
+        h('div', { class: 'field' }, h('label', { for: 'k-kat' }, 'Kategori'), sel),
+        h('div', { class: 'field' }, h('label', { for: 'k-amt' }, 'Jumlah disalurkan (RM)'), h('div', { class: 'affix' }, h('span', {}, 'RM'), amt), err)),
       h('div', { class: 'field' }, h('label', { for: 'k-cat' }, 'Catatan'), cat),
-      h('div', { class: 'field' }, h('label', { for: 'k-amt' }, 'Jumlah disalurkan (RM)'), h('div', { class: 'affix' }, h('span', {}, 'RM'), amt), err),
       h('div', {}, go2), ok);
     box.appendChild(form);
     var preview = budgetPreview('k', amt, go2, Number(amt.value));
@@ -474,6 +515,7 @@
               s.textContent = P.STATUS_BM.DISAHKAN; s.className = pillClass('DISAHKAN');
               $('btn-saring').disabled = true;
             }
+            dirty = true;
             loadList();
           }).finally(function () { sel.disabled = cat.disabled = false; });
       });
@@ -546,14 +588,14 @@
   }
   function loadDash() {
     var fr = $('dash'), m = $('dash-msg'), slot = $('quick-embed');
-    m.hidden = true; fr.hidden = true; slot.classList.remove('has-frame');
+    m.hidden = true; fr.hidden = true; slot.hidden = false; slot.classList.remove('has-frame');
     loadList();
     admin('GET', '/api/admin/budget').then(function (b) {
       $('d-bajet').textContent = 'Bajet keseluruhan (tidak ditapis): ' + P.rm(b.jumlahBajet) + ', disalurkan ' + P.rm(b.jumlahDisalurkan) + ', baki ' + P.rm(b.baki) + '.';
     }).catch(function () { $('d-bajet').textContent = ''; });
     admin('GET', '/api/admin/dashboard').then(function (d) {
       var u = d.embedUrl;
-      if (!/^https:\/\//i.test(u || '')) { m.textContent = 'Dashboard tidak tersedia.'; m.hidden = false; return; }
+      if (!/^https:\/\//i.test(u || '')) { m.textContent = 'Dashboard tidak tersedia.'; m.hidden = false; slot.hidden = true; return; }
       fr.src = u; fr.hidden = false; slot.classList.add('has-frame');
     }).catch(function (e) {
       if (e.status === 403) return;
@@ -572,6 +614,8 @@
     [].forEach.call($('tabs').querySelectorAll('[data-v]'), function (b) { b.addEventListener('click', function () { go(b.dataset.v); }); });
     $('nav-keluar').addEventListener('click', function () { auth.logout(); toLogin(''); });
     $('tutup').addEventListener('click', closeDrawer);
+    $('dr-prev').addEventListener('click', function () { step(-1); });
+    $('dr-next').addEventListener('click', function () { step(1); });
     $('drawer').addEventListener('click', function (e) { if (e.target === $('drawer')) closeDrawer(); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $('drawer').classList.contains('open')) closeDrawer(); });
     auth.onLost = function () { toLogin('Sesi tamat. Sila log masuk semula.'); };

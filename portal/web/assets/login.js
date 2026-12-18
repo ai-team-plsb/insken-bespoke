@@ -31,7 +31,8 @@
         input.type = show ? 'text' : 'password';
         eye.setAttribute('aria-pressed', show ? 'true' : 'false');
         eye.setAttribute('aria-label', show ? 'Sembunyi kata laluan' : 'Tunjuk kata laluan');
-      } }, '\uD83D\uDC41');
+        eye.textContent = show ? 'Sembunyi' : 'Tunjuk';
+      } }, 'Tunjuk');
       kids.push(h('div', { class: 'eye' }, input, eye));
     } else kids.push(input);
     if (o.hint) { kids.push(h('p', { class: 'hint', id: id + '-h' }, o.hint)); input.setAttribute('aria-describedby', id + '-h'); }

@@ -122,7 +122,10 @@ try {
     await brand(p, n); await noScroll(p);
   }
   await c.goto(B + '/index.html'); await c.waitFor(`document.readyState==='complete'`); await c.shot(SHOTS, '00-landing');
-  await c.goto(B + '/login.html'); await c.waitFor(`document.readyState==='complete'`); await c.shot(SHOTS, '01-login');
+  await c.goto(B + '/login.html'); await c.waitFor(`document.readyState==='complete' && document.querySelector('#body input[placeholder]')`);
+  const ph = await c.ev(`(()=>{const rgb=s=>s.match(/[\\d.]+/g).slice(0,3).map(Number);const lum=([r,g,b])=>{const f=v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)};return .2126*f(r)+.7152*f(g)+.0722*f(b)};const e=document.querySelector('#body input[placeholder]');const a=lum(rgb(getComputedStyle(e,'::placeholder').color)),b=lum(rgb(getComputedStyle(e).backgroundColor));return (Math.max(a,b)+.05)/(Math.min(a,b)+.05)})()`);
+  ok(ph >= 4.5, `login: placeholder contrast ${ph.toFixed(1)}:1 (needs 4.5:1)`);
+  await c.shot(SHOTS, '01-login');
 
   // ------------------------------------------------------------ contoh.html (CONTRACT 13)
   const idx = await getJson('/samples/index.json');
@@ -190,6 +193,9 @@ try {
   ok((await c.ev(UNLABELLED)).length === 0, 'index.html: every field has a label: ' + JSON.stringify(await c.ev(UNLABELLED)));
   await c.click('#btn-semak');
   ok(await c.ev(`!document.getElementById('sk-misi-err').hidden && !document.getElementById('sk-badanPendaftaran-err').hidden && document.getElementById('hasil').hidden`), 'self-check: empty form shows field errors, no result');
+  ok(await c.ev(`document.activeElement.id==='sk-sum' && document.querySelectorAll('#sk-sum a[href="#sk-misi"]').length===1`), 'self-check: error summary gets focus and links to each field');
+  await c.set('#sk-misi', 'x');
+  ok(await c.ev(`document.getElementById('sk-misi-err').hidden && !document.querySelector('#sk-sum a[href="#sk-misi"]')`), 'self-check: a field error clears as soon as the field is changed');
   const MISI = 'Membantu belia <b>kurang</b> bernasib baik.';
   await c.set('#sk-badanPendaftaran', 'SSM'); await c.set('#sk-tarikhMula', '2024-01-15'); await c.set('#sk-statusOperasi', 'Beroperasi'); await c.set('#sk-misi', MISI);
   await c.click('#sk-kumpulanSasar-0'); await c.click('#sk-kumpulanSasar-8');
@@ -313,6 +319,7 @@ try {
   await c.click('#done-saya'); await c.waitFor(`document.querySelectorAll('#saya-rows tr[data-id]').length===1`);
   ok((await c.ev(`document.querySelector('#saya-rows tr[data-id] .pill').textContent`)) === 'Dihantar' && (await c.ev(`document.querySelector('#saya-rows tr').dataset.id`)) === id && await c.ev(`document.getElementById('saya-empty').hidden`), 'Permohonan Saya shows the application as Dihantar');
   ok(await c.ev(`document.querySelector('#saya-rows b, #saya-rows i')===null`) && (await c.text('#saya-rows')).includes(NAMA), 'Permohonan Saya: applicant text is not parsed as HTML');
+  ok((await c.text('#saya-rows .st-help')) === 'Diterima. INSKEN akan menyaring permohonan anda.', 'Permohonan Saya: the status says what happens next');
   await unlabelled('pemohon Permohonan Saya');
   await noScroll('pemohon Permohonan Saya');
   await brand('pemohon.html'); await c.shot(SHOTS, '10-saya');
@@ -371,6 +378,7 @@ try {
   ok(true, 'staff login lands on admin.html with one application in the list');
   ok((await c.ev(`document.querySelector('#rows tr td').textContent`)) === id && await c.ev(`document.querySelector('#rows tr').textContent.includes('Dihantar')`), 'admin list: the new application, status Dihantar');
   ok(await c.ev(`!!document.querySelector('#rows button[aria-label="Buka ${id}"]')`), 'admin list: row button named "Buka <id>"');
+  ok(await c.ev(`document.getElementById('filter').value==='TINDAKAN'`), 'admin list: opens on the "Perlu tindakan" queue');
   await c.set('#f-cari', 'tiada-padanan'); ok((await count('#rows tr')) === 0 && await c.ev(`!document.getElementById('rows-empty').hidden`), 'admin list: search with no match shows the empty note');
   await c.set('#f-cari', ''); await c.set('#filter', 'DISAHKAN'); ok((await count('#rows tr')) === 0, 'admin list: status filter hides the Dihantar row');
   await c.set('#filter', '');
@@ -378,6 +386,7 @@ try {
   await noScroll('admin.html list');
   await brand('admin.html'); await c.shot(SHOTS, '12-admin-list');
   await c.click('#rows button'); await c.waitFor(`document.getElementById('drawer').classList.contains('open') && document.getElementById('d-status')`);
+  ok(await c.ev(`document.getElementById('dr-prev').disabled && document.getElementById('dr-next').disabled`), 'drawer: previous and next are off with one application in the list');
   ok(await c.ev(`document.getElementById('d-status').textContent==='Dihantar'`), 'drawer opens with status Dihantar');
   ok(await c.ev(`document.getElementById('d-org').textContent.includes(${JSON.stringify(ORG.no.replace(/-/g, ''))}) && document.getElementById('d-org').textContent.includes('SSM')`), 'drawer shows the organisation login (#d-org)');
   ok(await c.ev(`document.querySelector('#v-butiran').textContent.includes(${JSON.stringify(NAMA)}) && !document.querySelector('#v-butiran i')`), 'admin page shows applicant text escaped');
@@ -389,6 +398,7 @@ try {
   // The screening runs in the background and the page polls every 3 s. A 20 s wait was flaky on CI: poll the chip for up to 60 s.
   await c.waitFor(`document.querySelector('#d-status') && document.querySelector('#d-status').textContent==='Disaring'`, 60000);
   console.log(`INFO screening took ${((Date.now() - tScreen) / 1000).toFixed(1)} s`);
+  ok(await c.ev(`(()=>{const v=document.getElementById('d-verdict'),p=[...document.querySelectorAll('#v-butiran h3')].find(x=>x.textContent==='Profil');return !!v&&!!p&&!!(v.compareDocumentPosition(p)&Node.DOCUMENT_POSITION_FOLLOWING)&&/skor/.test(v.textContent)})()`), 'drawer: verdict line comes before the profile');
   await c.sleep(500);
   ok(await c.ev(`document.getElementById('btn-saring').textContent==='Jalankan Saringan Semula'`), 'after screening the button says "... Semula"');
   ok((await c.ev(`document.getElementById('k-kat').value`)) === 'seb', 'real rules: screening gives SE.B and the decision form preselects it');
@@ -481,6 +491,9 @@ try {
   }
   await c.shot(SHOTS, '14b-admin-decided');
   await c.click('#tutup'); await c.waitFor(`!document.getElementById('drawer').classList.contains('open')`);
+  await c.waitFor(`document.querySelectorAll('#rows tr').length===0`);
+  ok(true, 'admin list: a decided application leaves the "Perlu tindakan" queue');
+  await c.set('#filter', '');
   await c.waitFor(`document.querySelector('#rows tr') && document.querySelector('#rows tr').textContent.includes('Disahkan')`);
   ok(true, 'drawer closes and the list shows Disahkan');
   await c.click('#tabs [data-v=bajet]'); await c.waitFor(`document.getElementById('bj-salur').textContent==='RM 2,500'`);

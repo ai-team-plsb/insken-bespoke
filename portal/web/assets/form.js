@@ -83,8 +83,24 @@
       }
       if (group) { wrap.setAttribute('role', 'group'); wrap.setAttribute('aria-labelledby', id + '-l'); }
       box.appendChild(wrap);
-      rows.push({ f: f, wrap: wrap, err: err, focusEl: focusEl, read: read });
+      var row = { f: f, wrap: wrap, err: err, focusEl: focusEl, read: read, label: f.label };
+      rows.push(row);
+      // An error goes away as soon as the field is changed; the next submit checks again.
+      function fixed() { if (wrap.classList.contains('has-error')) setErr(row, ''); }
+      wrap.addEventListener('input', fixed); wrap.addEventListener('change', fixed);
     });
+    function setErr(r, msg) {
+      r.err.hidden = !msg; r.err.textContent = msg;
+      r.wrap.classList.toggle('has-error', !!msg);
+      [].forEach.call(r.wrap.querySelectorAll('input,select,textarea'), function (el) { el.setAttribute('aria-invalid', msg ? 'true' : 'false'); });
+      var link = summary && summary.querySelector('[data-for="' + r.focusEl.id + '"]');
+      if (!msg && link) { link.parentNode.remove(); if (!summary.querySelector('li')) summary.hidden = true; }
+    }
+    // Error summary above the form: one link per field, focused after a failed submit.
+    var summary = h('div', { class: 'err-sum', id: pre + '-sum', role: 'alert', tabindex: '-1', hidden: true });
+    var old = document.getElementById(pre + '-sum');
+    if (old) old.remove();
+    if (box.parentNode) box.parentNode.insertBefore(summary, box);
     function sync() { rows.forEach(function (r) { r.wrap.hidden = !visible(r.f); }); }
     box.addEventListener('change', sync);
     sync();
@@ -97,7 +113,7 @@
         return o;
       },
       validate: function () {
-        var first = null, tiada = badan() === 'Tiada Pendaftaran Organisasi';
+        var first = null, bad = [], tiada = badan() === 'Tiada Pendaftaran Organisasi';
         rows.forEach(function (r) {
           var msg = '';
           if (visible(r.f)) {
@@ -108,12 +124,19 @@
             else if (!kosong && f.type === 'money' && (isNaN(val) || val < 0)) msg = 'Masukkan jumlah RM yang sah (0 atau lebih).';
             else if (!kosong && f.type === 'pct' && (isNaN(val) || val < 0 || val > 100)) msg = 'Masukkan nilai antara 0 hingga 100.';
           }
-          r.err.hidden = !msg; r.err.textContent = msg;
-          r.wrap.classList.toggle('has-error', !!msg);
-          [].forEach.call(r.wrap.querySelectorAll('input,select,textarea'), function (el) { el.setAttribute('aria-invalid', msg ? 'true' : 'false'); });
+          setErr(r, msg);
+          if (msg) bad.push(r);
           if (msg && !first) first = r.focusEl;
         });
-        if (first) first.focus();
+        clear(summary);
+        summary.hidden = !bad.length;
+        if (bad.length) {
+          summary.appendChild(h('p', {}, h('strong', {}, 'Sila betulkan ' + bad.length + ' ruangan:')));
+          summary.appendChild(h('ul', {}, bad.map(function (r) {
+            return h('li', {}, h('a', { href: '#' + r.focusEl.id, 'data-for': r.focusEl.id, onclick: function (e) { e.preventDefault(); r.focusEl.focus(); } }, r.label));
+          })));
+          summary.focus();
+        }
         return !first;
       },
       lock: function () { [].forEach.call(box.querySelectorAll('input,select,textarea'), function (el) { el.disabled = true; }); }
@@ -175,24 +198,29 @@
     var card = h('div', { class: 'result ' + (ok ? 'ok' : 'no'), id: 'kad-kelayakan' },
       h('span', { class: 'tag' }, 'Keputusan 1 · Kelayakan'),
       h('h4', { id: 'kad-tajuk' }, ok && t ? 'Layak: ' + t.ringkas : 'Belum layak'));
-    if (ok && t) card.appendChild(h('div', { id: 'kad-tahap' }, t.nama + '. Tempoh sah ' + t.sah + ', yuran ' + t.yuran + '.'));
+    if (ok && t) card.appendChild(h('p', { id: 'kad-tahap', class: 'kad-ayat' }, 'Anda layak ' + t.ringkas + ' (' + t.nama + '). Tempoh sah ' + t.sah + ', yuran ' + t.yuran + '.'));
     if (r.sebab) card.appendChild(h('p', { class: 'sebab', id: 'kad-sebab' }, r.sebab));
     if (r.semua && r.semua.length) {
       var pills = h('div', { class: 'pills', id: 'kad-pill' });
       r.semua.forEach(function (s) { pills.appendChild(h('span', { class: 'pill ' + (s.layak ? 'ok' : 'g'), 'data-tahap': s.id }, s.ringkas + (s.layak ? ' ✓' : ''))); });
       card.appendChild(pills);
     }
+    // Warnings stay as their own notes; the information notes become one short list.
+    var info = (r.bendera || []).filter(function (b) { return b.tahap !== 'amaran'; });
+    (r.bendera || []).forEach(function (b) { if (b.tahap === 'amaran') card.appendChild(h('div', { class: 'note' }, b.teks)); });
+    if (info.length) {
+      card.appendChild(h('div', { class: 'note info kad-naik' }, h('strong', {}, ok ? 'Untuk naik tahap' : 'Catatan'),
+        h('ul', {}, info.map(function (b) { return h('li', {}, b.teks); }))));
+    }
+    // The rule-by-rule detail is there for whoever wants it, folded by default.
     if (r.kriteria && r.kriteria.length) {
       var ul = h('ul', { class: 'ck', id: 'kad-kriteria' });
       r.kriteria.forEach(function (k) {
         var lulus = k.status === 'LULUS', gagal = k.status === 'GAGAL';
         ul.appendChild(ckItem(lulus ? 'y' : gagal ? 'x' : 'q', lulus ? '✓' : gagal ? '✗' : '?', [h('span', { class: 'lbl-id' }, k.id + ' '), k.label], k.status));
       });
-      card.appendChild(ul);
+      card.appendChild(h('details', { class: 'kad-butiran' }, h('summary', {}, 'Lihat butiran semakan (' + r.kriteria.length + ' kriteria)'), ul));
     }
-    (r.bendera || []).forEach(function (b) {
-      card.appendChild(h('div', { class: 'note ' + (b.tahap === 'amaran' ? '' : 'info') }, b.teks));
-    });
     return card;
   };
 

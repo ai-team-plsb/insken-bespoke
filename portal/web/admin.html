@@ -32,6 +32,7 @@
     <div class="filters filters--left">
       <div class="field"><label for="filter">Status</label>
         <select id="filter">
+          <option value="TINDAKAN" selected>Perlu tindakan (Dihantar, sedang disaring, Disaring)</option>
           <option value="">Semua status</option>
           <option value="DIHANTAR">Dihantar</option>
           <option value="SARINGAN_BERJALAN">Saringan berjalan</option>
@@ -46,7 +47,7 @@
     </div>
     <div class="bulk"><button type="button" class="btn line sm" id="saring-semua" hidden></button><span class="hint" id="saring-semua-st" role="status" aria-live="polite"></span></div>
     <div class="tablewrap"><table class="table">
-      <thead><tr><th scope="col">No.</th><th scope="col">Nama</th><th scope="col">Negeri</th><th scope="col">Bidang</th><th scope="col">Badan</th><th scope="col">Dihantar</th><th scope="col">Status</th><th scope="col">Kategori</th><th scope="col" class="num">Skor</th><th scope="col" class="num">Disalurkan</th><th scope="col"><span class="sr">Tindakan</span></th></tr></thead>
+      <thead><tr><th scope="col">No.</th><th scope="col">Nama</th><th scope="col">Dihantar</th><th scope="col">Status</th><th scope="col">Kategori</th><th scope="col" class="num">Skor</th><th scope="col" class="num">Disalurkan</th><th scope="col"><span class="sr">Tindakan</span></th></tr></thead>
       <tbody id="rows"></tbody>
     </table></div>
     <p class="empty" id="rows-empty" hidden>Tiada permohonan.</p>
@@ -108,7 +109,8 @@
 </main>
 
 <div class="drawer" id="drawer"><div class="in" id="drawer-in" role="dialog" aria-modal="true" aria-labelledby="dr-title" tabindex="-1">
-  <div class="drawer__bar"><h2 id="dr-title" class="drawer__title">Butiran</h2><button type="button" class="btn line sm" id="tutup">Tutup</button></div>
+  <div class="drawer__bar"><div class="drawer__head"><h2 id="dr-title" class="drawer__title">Butiran</h2><span id="dr-pill"></span></div>
+    <div class="drawer__nav"><button type="button" class="btn line sm" id="dr-prev" aria-label="Permohonan sebelumnya">&#8249; Sebelumnya</button><button type="button" class="btn line sm" id="dr-next" aria-label="Permohonan seterusnya">Seterusnya &#8250;</button><button type="button" class="btn line sm" id="tutup">Tutup</button></div></div>
   <div id="v-butiran"></div>
 </div></div>
 

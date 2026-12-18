@@ -52,6 +52,15 @@
   };
   P.bytes = function (n) { return n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB'; };
   P.STATUS_BM = { DRAF: 'Draf', DIHANTAR: 'Dihantar', SARINGAN_BERJALAN: 'Saringan berjalan', DISARING: 'Disaring', PERLU_PEMBETULAN: 'Perlu pembetulan', DISAHKAN: 'Disahkan' };
+  // What each status means for the applicant, and what happens next.
+  P.STATUS_HELP = {
+    DRAF: 'Belum dihantar. Lengkapkan dan hantar borang anda.',
+    DIHANTAR: 'Diterima. INSKEN akan menyaring permohonan anda.',
+    SARINGAN_BERJALAN: 'INSKEN sedang menyaring permohonan anda.',
+    DISARING: 'Saringan selesai. Pegawai INSKEN sedang membuat keputusan.',
+    PERLU_PEMBETULAN: 'Lihat catatan pegawai, betulkan dan hantar semula.',
+    DISAHKAN: 'Keputusan telah dibuat. Lihat butiran untuk maklumat lanjut.'
+  };
   P.chipClass = function (s) { return s === 'LULUS' ? 'chip--LULUS' : s === 'GAGAL' ? 'chip--GAGAL' : s === 'T/B' ? 'chip--TB' : 'chip--TIADA'; };
 
   var cfgPromise = null;

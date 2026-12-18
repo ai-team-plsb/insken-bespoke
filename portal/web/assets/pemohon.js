@@ -210,11 +210,13 @@
       var tb = clear($('saya-rows')), items = res.items || [];
       $('saya-empty').hidden = items.length > 0;
       items.forEach(function (a) {
-        tb.appendChild(h('tr', { 'data-id': a.id }, h('td', {}, a.id), h('td', {}, a.nama || '\u2014'),
-          h('td', {}, h('span', { class: 'pill' + (a.status === 'PERLU_PEMBETULAN' ? ' warn' : '') }, a.statusLabel || P.STATUS_BM[a.status] || a.status),
+        var help = P.STATUS_HELP[a.status];
+        tb.appendChild(h('tr', { 'data-id': a.id }, h('td', { 'data-label': 'No.' }, a.id), h('td', { 'data-label': 'Nama' }, a.nama || '\u2014'),
+          h('td', { 'data-label': 'Status' }, h('span', { class: 'pill' + (a.status === 'PERLU_PEMBETULAN' ? ' warn' : a.status === 'DISAHKAN' ? ' ok' : '') }, a.statusLabel || P.STATUS_BM[a.status] || a.status),
+            help ? h('div', { class: 'hint st-help' }, help) : null,
             a.catatanPembetulan ? h('div', { class: 'hint' }, 'Catatan pegawai: ' + a.catatanPembetulan) : null),
-          h('td', {}, P.tarikh(a.createdAt)), h('td', {}, P.tarikh(a.submittedAt)),
-          h('td', {}, h('button', { type: 'button', class: 'btn line sm', 'aria-label': 'Butiran ' + a.id, onclick: function () { butiran(a.id); } }, 'Butiran'))));
+          h('td', { 'data-label': 'Dicipta' }, P.tarikh(a.createdAt)), h('td', { 'data-label': 'Dihantar' }, P.tarikh(a.submittedAt)),
+          h('td', { class: 'td-act' }, h('button', { type: 'button', class: 'btn line sm', 'aria-label': 'Butiran ' + a.id, onclick: function () { butiran(a.id); } }, 'Butiran'))));
       });
     }).catch(function (e) { if (e.status !== 401) setErr($('saya-err'), e.message); });
   }
@@ -226,6 +228,7 @@
       clear(box).hidden = false;
       box.appendChild(h('h2', { id: 'sd-h', tabindex: '-1' }, 'Permohonan ' + r.id));
       box.appendChild(h('p', {}, 'Status: ', h('strong', {}, r.statusLabel || r.status)));
+      if (P.STATUS_HELP[r.status]) box.appendChild(h('p', { class: 'hint', id: 'sd-help' }, P.STATUS_HELP[r.status]));
       if (r.status === 'PERLU_PEMBETULAN') {
         var nota = ''; (r.sejarah || []).forEach(function (x) { if (x.status === 'PERLU_PEMBETULAN' && x.catatan) nota = x.catatan; });
         box.appendChild(h('div', { class: 'fixnote' }, 'Catatan pegawai: ' + (nota || '-')));
