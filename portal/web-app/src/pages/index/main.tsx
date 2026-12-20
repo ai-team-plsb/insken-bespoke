@@ -1,4 +1,4 @@
 import { mount } from '@/components/shell/mount';
+import { IndexPage } from './IndexPage';
 
-// Placeholder until this page is built.
-mount(<p>Halaman ini sedang dibina.</p>);
+mount(<IndexPage />);
