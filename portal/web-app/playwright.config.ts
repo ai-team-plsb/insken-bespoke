@@ -8,7 +8,7 @@ export default defineConfig({
   testDir: 'tests',
   testMatch: '*.spec.ts',
   outputDir: process.env.PW_OUTPUT || 'test-results',
-  // One spec file per worker, tests inside a file in order: each file has its own servers and data.
+  // Tests inside a file run in order. Every test has its own servers and data (tests/support/fixtures.ts).
   fullyParallel: false,
   workers: process.env.CI ? 2 : 3,
   forbidOnly: !!process.env.CI,

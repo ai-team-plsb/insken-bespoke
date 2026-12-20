@@ -1,4 +1,4 @@
-// Test servers, one set per spec file:
+// Test servers, one set per test:
 //  1. the real local API server (portal/api/local.mjs) on a free port with a fresh, empty data folder;
 //  2. a small static + proxy server in front of it. It serves the built pages (dist), forwards /api and /_local to the
 //     API and adds the Content-Security-Policy header of CONTRACT section 15 to every response.

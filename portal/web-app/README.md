@@ -54,7 +54,7 @@ makes the tests serve another build folder, for example after `npx vite build --
 7. **The tier is never worked out in the browser.** It comes from the API (CONTRACT decision 7).
 8. **Accessibility:** every field has a label, every button and link a name, errors use `role="alert"`, status notes
    `role="status"`, a heading that receives focus has `tabIndex={-1}`. No visible text below 12 px.
-9. **Tests:** import `test` and `expect` from `tests/support/fixtures.ts`. A test fails on any console error or
+9. **Tests:** import `test` and `expect` from `tests/support/fixtures.ts`. Every test starts with its own empty data. A test fails on any console error or
    Content-Security-Policy violation it did not declare with `expectErrors(/.../)`.
 
 ## Content Security Policy

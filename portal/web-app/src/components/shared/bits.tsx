@@ -64,8 +64,8 @@ export function Field({ id, label, hint, error, wide, className, children }: { i
   );
 }
 
-/** A password box with a Tunjuk / Sembunyi button. `toggleId` is the id of that button. */
-export function PasswordInput({ toggleId, className, ...props }: ComponentProps<typeof Input> & { toggleId?: string }) {
+/** A password box with a Tunjuk / Sembunyi button. `toggleId` is the id of that button, `hideLabel` its name while the password shows. */
+export function PasswordInput({ toggleId, hideLabel = 'Sembunyi kata laluan', className, ...props }: ComponentProps<typeof Input> & { toggleId?: string; hideLabel?: string }) {
   const [show, setShow] = useState(false);
   return (
     <div className="relative">
@@ -74,7 +74,7 @@ export function PasswordInput({ toggleId, className, ...props }: ComponentProps<
         type="button"
         id={toggleId}
         className="absolute top-1/2 right-3 -translate-y-1/2 border-0 bg-transparent text-sm font-semibold text-brand"
-        aria-label={show ? 'Sembunyi kata laluan' : 'Tunjuk kata laluan'}
+        aria-label={show ? hideLabel : 'Tunjuk kata laluan'}
         aria-pressed={show}
         onClick={() => setShow((v) => !v)}
       >

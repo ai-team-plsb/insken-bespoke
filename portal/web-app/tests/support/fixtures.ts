@@ -1,5 +1,5 @@
 // Shared Playwright setup. Import { test, expect } from here, not from '@playwright/test'.
-// Each spec file gets its own local API (empty data) and its own page server, so files do not affect each other.
+// Each test gets its own local API (empty data) and its own page server, so tests do not affect each other.
 import fs from 'node:fs';
 import path from 'node:path';
 import { test as base, expect, type Page } from '@playwright/test';
@@ -15,14 +15,14 @@ interface PageGuard {
   expectErrors: (re: RegExp) => void;
 }
 
-export const test = base.extend<PageGuard, { stack: Stack }>({
-  stack: [async ({}, use) => {
+export const test = base.extend<PageGuard & { stack: Stack }>({
+  stack: async ({}, use) => {
     const api = await startApi();
     const proxy = await startProxy(api.base);
     await use({ api, proxy, origin: proxy.origin });
     await proxy.stop();
     await api.stop();
-  }, { scope: 'worker' }],
+  },
   baseURL: async ({ stack }, use) => { await use(stack.origin); },
 
   // Every test fails on a console error, a page error or a Content-Security-Policy violation it did not declare.
