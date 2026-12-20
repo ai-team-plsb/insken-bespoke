@@ -40,8 +40,10 @@ export function SiteHeader({ subtitle, brandHref, navLabel, children }: { subtit
         >
           &#9776;
         </button>
+        {/* Picking an entry closes the phone menu. */}
         <nav
           aria-label={navLabel}
+          onClick={(e) => { if ((e.target as HTMLElement).closest('a,button')) setOpen(false); }}
           className={cn(
             'menu flex flex-1 items-center gap-1',
             'max-[980px]:absolute max-[980px]:inset-x-0 max-[980px]:top-16 max-[980px]:flex-col max-[980px]:items-stretch max-[980px]:border-b max-[980px]:border-line max-[980px]:bg-white max-[980px]:px-4 max-[980px]:pt-2 max-[980px]:pb-4 max-[980px]:shadow-float',
