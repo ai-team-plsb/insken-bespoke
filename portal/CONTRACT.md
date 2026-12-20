@@ -22,7 +22,8 @@ Hosting: AWS account 141287515082 (CLI profile `kuskop`), region `ap-southeast-2
 | Folder | Owner | Contents |
 |---|---|---|
 | `portal/api/` | API worker | Node.js Lambda (one function), tests, local server |
-| `portal/web/` | Web worker | Static pages, plain JS and CSS, no build step, no framework |
+| `portal/web-app/` | Web worker | The web pages since 2026-12-20: React, Vite, TypeScript, Tailwind, shadcn/ui. Builds to static files in `dist/`. See `portal/web-app/README.md` |
+| `portal/web/` | nobody | The old pages (plain JS and CSS, no build step). Kept until `poc` runs the new pages; do not change them |
 | `portal/infra/`, `portal/*.cmd` | Infra worker | CloudFormation template, deploy scripts |
 | `portal/api/src/rules/semy360-agent.js` | nobody | Copied as is from the prototype branch. Do not edit. |
 
@@ -260,7 +261,7 @@ Each table sits alone in its own folder because Athena reads a folder as one tab
 
 ## 10. Web pages
 
-Flat files, served from the site root:
+Built by `portal/web-app` (one HTML file per page, with hashed CSS and JS files under `/assets/`). Flat files, served from the site root:
 
 | File | Who | What |
 |---|---|---|
@@ -276,7 +277,7 @@ Cognito is called straight from the browser with `fetch` (no library): `POST htt
 
 ## 11. Local development
 
-`portal/api/local.mjs` (API worker) runs the real handler on `http://127.0.0.1:8787` with a file-based store instead of S3, fake Bedrock, fake Quick, and serves `portal/web` as static files. In local mode `/api/config` returns `"local": true`. In local mode the web pages skip Cognito: the email login form accepts any email and sends `Authorization: Bearer local:<email>` (pemohon) or `Bearer local-staf:<email>` (staff). The local server turns that into claims. `/api/auth/*` uses a fake Cognito held in memory; after a restart an organisation number already on disk logs in with any password, like the local email login.
+`portal/api/local.mjs` (API worker) runs the real handler on `http://127.0.0.1:8787` with a file-based store instead of S3, fake Bedrock, fake Quick, and serves the built pages (`portal/web-app/dist`, after `npm run build` there) and `portal/samples` under `/samples/` as static files. Without a build it serves the old `portal/web`; `WEB_DIR` picks another folder. In local mode `/api/config` returns `"local": true`. In local mode the web pages skip Cognito: the email login form accepts any email and sends `Authorization: Bearer local:<email>` (pemohon) or `Bearer local-staf:<email>` (staff). The local server turns that into claims. `/api/auth/*` uses a fake Cognito held in memory; after a restart an organisation number already on disk logs in with any password, like the local email login.
 
 ## 12. Environments
 
@@ -371,7 +372,9 @@ So the pages may hold no inline `<script>` and no inline event handler attribute
 | `portal/api` | `npm run samples` | Rebuild `portal/samples/` |
 | `portal/api` | `npm run local` | Local server on 127.0.0.1:8787 (`PORT` overrides). `npm run local -- --seed` starts it with the seed data |
 | `portal/api` | `node test/live.mjs` | Runs the real handler against the real AWS services of the `test` environment. Refuses any other environment |
-| `portal/web` | `node test/browser.mjs` | Starts the local server and a headless browser, walks both flows, exits non-zero on a failed check. `BROWSER_PATH` overrides browser detection |
-| `portal` | `npm run lint` | ESLint over `api` and `web` |
+| `portal/web-app` | `npm run dev` | Vite dev server with hot reload; needs `npm run local` running in `portal/api` |
+| `portal/web-app` | `npm run build` | Type check, then build the pages to `dist/` |
+| `portal/web-app` | `npm test` | Playwright tests of every page against the real local API (build first). Uses the installed Edge or Chrome |
+| `portal` | `npm run lint` | ESLint over `api` and the old `web` |
 | `portal` | `DEPLOY.cmd`, `DEPLOY TEST.cmd` | Deploy `poc` or `test` |
 | `portal` | `RESET TEST DATA.cmd` | `reset-test` on the `test` environment, after typing YES |

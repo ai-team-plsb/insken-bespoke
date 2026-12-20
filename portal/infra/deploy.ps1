@@ -104,50 +104,45 @@ try {
         Write-Host 'Already set.'
     }
 
-    Say 'Step 6 of 9: uploading the web pages...'
-    # CloudFront caching is disabled, but browsers can reuse old files. Revalidate
-    # every page and version its CSS/JS links to bypass earlier cached assets.
-    # Copy first so unchanged files also receive the header (sync skips them).
-    $web = Join-Path $PortalDir 'web'
+    Say 'Step 6 of 9: building and uploading the web pages...'
+    # The pages are a React app (portal\web-app). The build type-checks it and writes plain files to web-app\dist.
+    $app = Join-Path $PortalDir 'web-app'
+    Push-Location $app
+    cmd /c npm ci --no-audit --no-fund
+    $npmExit = $LASTEXITCODE
+    if ($npmExit -eq 0) { cmd /c npm run build; $npmExit = $LASTEXITCODE }
+    Pop-Location
+    if ($npmExit -ne 0) { Fail 'Building the web pages failed. Read the lines above; nothing was uploaded.' }
+    # CloudFront caching is disabled, but browsers can reuse old files, so every file is sent with a
+    # revalidate header. The build names each CSS and JS file after its content, so a changed file has a new address.
+    # Copy (not sync) so unchanged files also receive the header.
+    $web = Join-Path $app 'dist'
     $bucket = "s3://$($o['SiteBucketName'])/"
     $cache = 'no-cache, max-age=0, must-revalidate'
     $pages = Get-ChildItem -LiteralPath $web -Filter '*.html' -File
     if (!$pages) { Fail 'No portal pages found.' }
-    $stage = Join-Path $BuildDir "pages-$Env"
-    New-Item -ItemType Directory -Path $stage -Force -ErrorAction Stop | Out-Null
-    foreach ($page in $pages) {
-        $html = [IO.File]::ReadAllText($page.FullName)
-        $html = [regex]::Replace($html, '(?:src|href)="(/assets/[\w./-]+\.(?:css|js))"', {
-            param($asset)
-            $file = Join-Path $web $asset.Groups[1].Value.TrimStart('/')
-            $hash = (Get-FileHash -LiteralPath $file -Algorithm SHA256 -ErrorAction Stop).Hash.Substring(0, 16)
-            return $asset.Value.TrimEnd('"') + '?v=' + $hash + '"'
-        })
-        [IO.File]::WriteAllText((Join-Path $stage $page.Name), $html, [Text.UTF8Encoding]::new($false))
-    }
-    # Publish assets before pages. Never include web/test or touch samples here.
+    # Publish assets before pages. Never touch samples here.
     # Retired objects are removed after the upload (below).
-    $out = Invoke-Aws s3 cp $web $bucket --recursive --exclude 'test/*' --exclude 'samples/*' --exclude '*.html' --cache-control $cache
+    $out = Invoke-Aws s3 cp $web $bucket --recursive --exclude 'samples/*' --exclude '*.html' --cache-control $cache
     Write-Host $out
     if ($script:AwsExit -ne 0) { Fail 'Uploading portal assets failed.' }
     # The AWS CLI may not know these two types; set them explicitly.
     foreach ($t in @(@('*.woff2', 'font/woff2'), @('*.webp', 'image/webp'))) {
-        $out = Invoke-Aws s3 cp $web $bucket --recursive --exclude '*' --include $t[0] --exclude 'test/*' --exclude 'samples/*' --cache-control $cache --content-type $t[1]
+        $out = Invoke-Aws s3 cp $web $bucket --recursive --exclude '*' --include $t[0] --exclude 'samples/*' --cache-control $cache --content-type $t[1]
         Write-Host $out
         if ($script:AwsExit -ne 0) { Fail "Uploading $($t[0]) files failed." }
     }
     foreach ($page in $pages) {
-        $out = Invoke-Aws s3 cp (Join-Path $stage $page.Name) "$bucket$($page.Name)" --cache-control $cache --content-type 'text/html; charset=utf-8'
+        $out = Invoke-Aws s3 cp $page.FullName "$bucket$($page.Name)" --cache-control $cache --content-type 'text/html; charset=utf-8'
         Write-Host $out
         if ($script:AwsExit -ne 0) { Fail "Uploading $($page.Name) failed." }
     }
 
-    # Remove site objects that no longer exist in web/, including any web/test/* uploaded by older deploys.
+    # Remove site objects that are not in this build: files of earlier builds and of the old static pages.
     # samples/* is managed by step 6b and is never touched here.
     $keep = @{}
     Get-ChildItem -LiteralPath $web -Recurse -File | ForEach-Object {
-        $rel = $_.FullName.Substring($web.Length + 1).Replace('\', '/')
-        if ($rel -notlike 'test/*') { $keep[$rel] = $true }
+        $keep[$_.FullName.Substring($web.Length + 1).Replace('\', '/')] = $true
     }
     $out = Invoke-Aws s3api list-objects-v2 --bucket $o['SiteBucketName'] --query 'Contents[].Key' --output json
     if ($script:AwsExit -ne 0) { Fail 'Listing the site bucket failed.' }

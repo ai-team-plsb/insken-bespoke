@@ -97,7 +97,7 @@ Run from the folder shown.
 | `portal/api` | `npm run samples` | Rebuild `portal/samples/` |
 | `portal/api` | `npm run local` | Local server on 127.0.0.1:8787 (add `-- --seed` for seed data) |
 | `portal/api` | `node test/live.mjs` | Real handler against the `test` environment on AWS |
-| `portal/web` | `node test/browser.mjs` | Headless browser walk of both flows (`BROWSER_PATH` sets the browser) |
+| `portal/web-app` | `npm run build`, then `npm test` | Browser tests of every page (Playwright, with the installed Edge or Chrome) |
 | `portal` | `npm run lint` | ESLint over `api` and `web` |
 | `portal` | `DEPLOY.cmd`, `DEPLOY TEST.cmd` | Deploy `poc` or `test` |
 | `portal` | `RESET TEST DATA.cmd` | Reset the `test` data |

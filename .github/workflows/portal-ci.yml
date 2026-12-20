@@ -97,22 +97,41 @@ jobs:
           }
           if ($failed) { exit 1 }
 
-  browser:
-    name: Browser test (Chrome)
+  web:
+    name: Web pages (type check, build, browser tests)
     runs-on: ubuntu-latest
-    timeout-minutes: 15
-    env:
-      BROWSER_PATH: /usr/bin/google-chrome
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: portal/api/package-lock.json
+          cache-dependency-path: |
+            portal/api/package-lock.json
+            portal/web-app/package-lock.json
+      # The browser tests run the pages against the real local API.
       - name: Install API dependencies
         working-directory: portal/api
         run: npm ci
+      - name: Install web dependencies
+        working-directory: portal/web-app
+        run: npm ci
+      - name: Type check and build
+        working-directory: portal/web-app
+        run: npm run build
       - name: Show Chrome version
         run: google-chrome --version
-      - run: node portal/web/test/browser.mjs
+      # The tests use the Chrome already on the runner (playwright.config.ts).
+      - name: Browser tests
+        working-directory: portal/web-app
+        run: npm test
+      - name: Keep traces of failed tests
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-traces
+          path: portal/web-app/test-results
+          retention-days: 7
+      - working-directory: portal/web-app
+        run: npm audit --omit=dev --audit-level=high

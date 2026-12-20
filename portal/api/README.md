@@ -22,7 +22,7 @@ cmd /c npm run test:lambda   # same tests with the module flags of the Lambda No
 cmd /c npm run local        # same as: node local.mjs
 ```
 
-- http://127.0.0.1:8787 (loopback only). Serves `portal/web` and `/api/*`.
+- http://127.0.0.1:8787 (loopback only). Serves the built pages of `portal/web-app` (run `npm run build` there first) and `/api/*`.
 - Data is kept as files in `portal/api/.local-data/` (git-ignored). Delete it to reset.
 - Fake Bedrock reads the declared values back (jumlahHasil 10% lower, liputan missing).
 - Login: `Authorization: Bearer local:<email>` (pemohon) or `Bearer local-staf:<email>` (staff).
