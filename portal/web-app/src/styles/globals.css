@@ -1,0 +1,126 @@
+/* SEMy Portal visual system on Tailwind and shadcn/ui.
+   Brand assets (logo, hero mosaic, icons, colours, Open Sans) come from semy.com.my (INSKEN).
+   One strong colour (SEMy navy), a teal leaf as decoration only, four status roles: ok, warn, no, info. */
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@font-face { font-family: "Open Sans"; font-style: normal; font-weight: 400; font-display: swap; src: url(../assets/fonts/opensans-400.woff2) format("woff2"); }
+@font-face { font-family: "Open Sans"; font-style: normal; font-weight: 600; font-display: swap; src: url(../assets/fonts/opensans-600.woff2) format("woff2"); }
+@font-face { font-family: "Open Sans"; font-style: normal; font-weight: 700; font-display: swap; src: url(../assets/fonts/opensans-700.woff2) format("woff2"); }
+
+@custom-variant dark (&:is(.dark *));
+
+/* shadcn/ui roles, fed by the variables in :root. */
+@theme inline {
+  --font-sans: "Open Sans", system-ui, "Segoe UI", Arial, sans-serif;
+  --font-heading: var(--font-sans);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+  --radius-sm: calc(var(--radius) * 0.5);
+  --radius-md: calc(var(--radius) * 2 / 3);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+}
+
+/* SEMy tokens as Tailwind names: bg-brand, text-ink-2, border-line, bg-ok-bg, text-h1 ... */
+@theme {
+  --color-brand: #2B2E66;
+  --color-brand-hover: #1F2150;
+  --color-leaf: #00B8A2;
+  --color-ink: #1A1C2E;
+  --color-ink-2: #5B5F76;
+  --color-line: #E2E4EC;
+  --color-line-2: #C9CCDA;
+  --color-canvas: #F5F6F8;
+  --color-band: #F2F2F2;
+  --color-ok: #1B805F;
+  --color-ok-bg: #E8F4EF;
+  --color-warn: #9A5B00;
+  --color-warn-bg: #FFF4E0;
+  --color-no: #C2333B;
+  --color-no-bg: #FCEBEC;
+  --color-info: #2B2E66;
+  --color-info-bg: #EEEFF8;
+  /* Type scale: text-xs 12, text-sm 14, text-base 16 are Tailwind's own. */
+  --text-h3: 1.125rem;
+  --text-h2: 1.5rem;
+  --text-h1: 2rem;
+  --text-display: 2.75rem;
+  --shadow-card: 0 1px 2px rgba(26, 28, 46, 0.04);
+  --shadow-float: 0 12px 40px rgba(26, 28, 46, 0.16);
+}
+
+:root {
+  --background: #fff;
+  --foreground: #1A1C2E;
+  --card: #fff;
+  --card-foreground: #1A1C2E;
+  --popover: #fff;
+  --popover-foreground: #1A1C2E;
+  --primary: #2B2E66;
+  --primary-foreground: #fff;
+  --secondary: #F5F6F8;
+  --secondary-foreground: #2B2E66;
+  --muted: #F5F6F8;
+  --muted-foreground: #5B5F76;
+  --accent: #EEEFF8;
+  --accent-foreground: #2B2E66;
+  --destructive: #C2333B;
+  --border: #E2E4EC;
+  --input: #C9CCDA;
+  --ring: #2B2E66;
+  --radius: 0.75rem;
+}
+
+@layer base {
+  * { @apply border-border outline-ring/50; }
+  [hidden] { display: none !important; }
+  html { @apply font-sans; scroll-behavior: smooth; scroll-padding-top: 80px; }
+  body { @apply bg-background text-foreground text-base; line-height: 1.6; -webkit-font-smoothing: antialiased; }
+  h1, h2, h3, h4 { line-height: 1.25; }
+  a { @apply text-brand underline underline-offset-2 hover:text-brand-hover; }
+  img, table { max-width: 100%; }
+  button:not(:disabled), [role="button"]:not(:disabled) { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; }
+  /* Headings and boxes that receive focus from script do not need a ring. */
+  [tabindex="-1"]:focus, [tabindex="-1"]:focus-visible { outline: none; }
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+  }
+}
+
+/* Page width: max 1160 px with side padding. */
+@utility wrap { @apply mx-auto w-full max-w-[1160px] px-6; }
+
+/* The SEMy leaf marks the main action of a view: <Button className="leaf">. */
+@utility leaf {
+  position: relative;
+  margin-right: 10px;
+  &::after { content: ""; position: absolute; right: -10px; top: -6px; width: 18px; height: 24px; background: var(--color-leaf); border-radius: 0 100% 0 100%; }
+}
+
+/* A long action: <Button aria-busy> shows a spinner. */
+[data-slot="button"][aria-busy="true"] { cursor: progress; opacity: 0.85; }
+[data-slot="button"][aria-busy="true"]::before { content: ""; width: 14px; height: 14px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: btn-spin 0.7s linear infinite; }
+@keyframes btn-spin { to { transform: rotate(360deg); } }
+
+/* A document slot that needs attention flashes twice. */
+.slot--flash { animation: slot-flash 1s ease-in-out 2; }
+@keyframes slot-flash { 50% { box-shadow: 0 0 0 4px var(--color-warn); } }

@@ -19,6 +19,8 @@ export default [
       "web/assets/vendor/quick-2.12.1.min.js",
       "infra/.build/**",
       "api/.local-data/**",
+      // The React pages have their own check: npm run typecheck in web-app.
+      "web-app/**",
     ],
   },
   js.configs.recommended,

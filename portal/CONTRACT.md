@@ -354,13 +354,13 @@ The seed is deterministic (fixed pseudo-random seed, fixed reference date passed
 In environments where it is switched on (template parameter `Csp`, `on` or `off`), CloudFront adds this header to every response, next to the security headers already sent:
 
 ```
-default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self';
+default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self';
 connect-src 'self' https://cognito-idp.ap-southeast-2.amazonaws.com https://<data bucket>.s3.ap-southeast-2.amazonaws.com;
 frame-src https://ap-southeast-2.quicksight.aws.amazon.com; frame-ancestors 'none';
 base-uri 'self'; form-action 'self'; object-src 'none'
 ```
 
-So the pages may hold no inline `<script>`, no inline event handler attributes, no `style` attributes and no `<style>` blocks. Setting `element.style.x` from JavaScript is allowed. `test` gets `Csp=on` first; `poc` follows after it is proven on `test`.
+So the pages may hold no inline `<script>` and no inline event handler attributes. Scripts stay limited to the portal's own files. Styles allow `'unsafe-inline'` since 2026-12-20: the React UI libraries (sonner toasts, Radix) add `<style>` elements at run time, and the owner chose not to weigh the CSP in the framework choice. `test` gets `Csp=on` first; `poc` follows after it is proven on `test`.
 
 ## 16. Commands
 

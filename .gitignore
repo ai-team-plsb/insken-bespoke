@@ -14,3 +14,6 @@ _research/
 node_modules/
 portal/api/.local-data/
 portal/infra/.build/
+portal/web-app/dist*/
+portal/web-app/test-results*/
+portal/web-app/playwright-report/

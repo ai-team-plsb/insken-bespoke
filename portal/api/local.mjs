@@ -1,6 +1,7 @@
-// Local server (CONTRACT 11): real handler, file store, fake Bedrock and Quick, static portal/web.
+// Local server (CONTRACT 11): real handler, file store, fake Bedrock and Quick, and the web pages as static files.
 // Binds 127.0.0.1 only. Auth: "Bearer local:<email>" (pemohon) or "Bearer local-staf:<email>" (staff).
 import http from 'node:http';
+import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -11,7 +12,11 @@ import { createFakeAi, createFakeQuick, createFakeCognito } from './src/fakes.mj
 const HOST = '127.0.0.1';
 const PORT = Number(process.env.PORT || 8787);
 const here = path.dirname(fileURLToPath(import.meta.url));
-const WEB = path.resolve(here, '..', 'web');
+// The built React pages (portal/web-app/dist, after `npm run build` there) when they exist, otherwise the old static pages.
+// WEB_DIR picks another folder.
+const DIST = path.resolve(here, '..', 'web-app', 'dist');
+const WEB = process.env.WEB_DIR ? path.resolve(process.env.WEB_DIR) : existsSync(path.join(DIST, 'index.html')) ? DIST : path.resolve(here, '..', 'web');
+const SAMPLES = path.resolve(here, '..', 'samples');
 const MAX_BODY = 5 * 1024 * 1024;
 const BASE = `http://${HOST}:${PORT}`;
 
@@ -22,7 +27,7 @@ const handler = createHandler({
   invokeSelf: async (payload) => { setImmediate(() => handler(payload).catch(() => {})); }
 });
 
-const MIME = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.ico': 'image/x-icon' };
+const MIME = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.ico': 'image/x-icon', '.webp': 'image/webp', '.woff2': 'font/woff2', '.pdf': 'application/pdf' };
 const EMAIL_RE = /^[^\s@]{1,64}@[^\s@]{1,200}$/;
 
 function claimsFrom(auth) {
@@ -65,11 +70,11 @@ function parseMultipart(buf, contentType) {
   return { fields, file };
 }
 
-async function serveStatic(urlPath, res) {
+async function serveStatic(urlPath, res, root = WEB) {
   let rel = decodeURIComponent(urlPath);
   if (rel.endsWith('/')) rel += 'index.html';
-  const file = path.resolve(WEB, '.' + rel);
-  if (file !== WEB && !file.startsWith(WEB + path.sep)) { res.writeHead(403).end('Dilarang'); return; }
+  const file = path.resolve(root, '.' + rel);
+  if (file !== root && !file.startsWith(root + path.sep)) { res.writeHead(403).end('Dilarang'); return; }
   try {
     const data = await readFile(file);
     res.writeHead(200, { 'content-type': MIME[path.extname(file)] || 'application/octet-stream' }).end(data);
@@ -108,6 +113,8 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(out.statusCode, out.headers).end(out.body);
       return;
     }
+    // Dokumen Contoh (CONTRACT 13): the deploy copies portal/samples to /samples/ on the test site.
+    if (req.method === 'GET' && url.pathname.startsWith('/samples/')) { await serveStatic(url.pathname.slice('/samples'.length), res, SAMPLES); return; }
     if (req.method === 'GET') { await serveStatic(url.pathname, res); return; }
     res.writeHead(404).end();
   } catch (e) {

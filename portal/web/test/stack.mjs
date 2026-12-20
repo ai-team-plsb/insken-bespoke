@@ -91,7 +91,7 @@ export async function startProxy(apiBase, opts = {}) {
   // Uploads go to the local API's /_local/upload. The proxy rewrites the API origin to its own in /api JSON, so the pages
   // upload to `origin`, and that is what replaces <data bucket>.s3... in the header.
   const csp = contractCsp().replace('https://<data bucket>.s3.ap-southeast-2.amazonaws.com', origin);
-  if (csp.includes('<') || /unsafe-/.test(csp) || !/script-src 'self'/.test(csp)) throw new Error('unexpected CSP: ' + csp);
+  if (csp.includes('<') || /script-src[^;]*unsafe-/.test(csp) || !/script-src 'self'/.test(csp)) throw new Error('unexpected CSP: ' + csp);
   const state = { env: undefined, envAdded: false, samples: 'on', csp, origin, hits: {} };
 
   function send(res, code, headers, body) {
